@@ -48,5 +48,8 @@ if args.check:
         raise SystemExit('Snapshot AOT catalog is stale; run Tools/generate_snapshot_catalog.py')
     print(f'Snapshot AOT catalog covers {len(entries)} component/buffer types')
 else:
-    target.write_text(output)
-    print(f'Generated {len(entries)} snapshot codecs')
+    if not target.exists() or target.read_text() != output:
+        target.write_text(output)
+        print(f'Updated {len(entries)} snapshot codecs')
+    else:
+        print('Snapshot AOT catalog already up to date')

@@ -21,11 +21,11 @@ namespace Archeus.Battle.Buffers.Input
 
     public struct BattleInputCommand : IBufferElementData
     {
-        public ulong Sequence;
+        public uint Sequence;
         public ulong BattleID;
         public BattleSide Side;
         public BattleInputCommandType Type;
-        public ulong StageRevision;
+        public uint StageRevision;
         public uint ContextID;
         public uint PhaseEpoch;
         public uint TargetRuntimeID;

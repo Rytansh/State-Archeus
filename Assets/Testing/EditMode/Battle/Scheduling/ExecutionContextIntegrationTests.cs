@@ -19,11 +19,42 @@ namespace Archeus.Testing.Battle.Scheduling
 {
     public sealed class ExecutionContextIntegrationTests
     {
-        private static void Request<T>(SchedulerTestFixture f, T request)
+        // Ordered Drawing requests are part of the simulation input contract.
+        // Each test starts with a fresh sequence, mirroring a new input stream.
+        private uint nextDrawingRequestSequence;
+
+        [SetUp]
+        public void ResetDrawingRequestSequence()
+        {
+            nextDrawingRequestSequence = 1;
+        }
+
+        private void Request<T>(SchedulerTestFixture f, T request)
             where T : unmanaged, IComponentData
         {
             Entity entity = f.EM.CreateEntity();
             f.EM.AddComponentData(entity, request);
+
+            // Focused simulation tests construct stage requests directly rather
+            // than passing through DrawingInputHandler.Fence(). Reproduce the
+            // two metadata components the production handler attaches.
+            if (
+                typeof(T) != typeof(DrawCardsRequest)
+                && typeof(T) != typeof(PlaceCardRequest)
+                && typeof(T) != typeof(RetreatCardRequest)
+                && typeof(T) != typeof(EndDrawingRequest)
+            )
+                return;
+
+            var status = f.EM.GetComponentData<StageSnapshotStatus>(f.Battle);
+            f.EM.AddComponentData(
+                entity,
+                new StageCommandOwner { Battle = f.Battle, Revision = status.Revision }
+            );
+            f.EM.AddComponentData(
+                entity,
+                new DrawingRequestOrder { NextRequestNumber = nextDrawingRequestSequence++ }
+            );
         }
 
         private static Entity BeginChild(
@@ -279,7 +310,7 @@ namespace Archeus.Testing.Battle.Scheduling
             Entity parent = f.Context;
             Entity child = BeginChild(f, ActionControlKind.ExtraAction, f.Mei);
             uint childID = f.ContextID;
-            ulong revision = f.Snapshot.Open();
+            uint revision = f.Snapshot.Open();
             f.Plan(f.Mei, f.Enemy);
             f.EM.DestroyEntity(parent);
             Assert.That(f.Snapshot.Snapshots.TryRevert(f.Player, revision), Is.True);
@@ -314,7 +345,7 @@ namespace Archeus.Testing.Battle.Scheduling
             f.Commit();
             BeginChild(f, ActionControlKind.ExtraTurn, f.Mei);
             uint child = f.ContextID;
-            ulong revision = f.Snapshot.Open();
+            uint revision = f.Snapshot.Open();
             Request(f, new DrawCardsRequest { Player = f.Player });
             f.Drawing.Update(f.World.Unmanaged);
             Assert.That(f.EM.GetBuffer<HandCard>(f.Player).Length, Is.EqualTo(1));

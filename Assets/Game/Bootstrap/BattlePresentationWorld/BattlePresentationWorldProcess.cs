@@ -22,7 +22,6 @@ namespace Archeus.Game.Bootstrap
                 typeof(PresentationFactImportSystem),
                 typeof(ActionOrderFactImportSystem),
                 typeof(PresentationStageReversionSystem),
-                typeof(BattlePresenterRegistrationSystem),
                 typeof(BattlePresentationGroup),
                 typeof(BattlePresentationAssemblySystem),
                 typeof(PresentationPlanCompilerSystem),
@@ -31,6 +30,8 @@ namespace Archeus.Game.Bootstrap
                 typeof(TimelinePresentationExecutorSystem),
                 typeof(PresentationSnapshotImportSystem),
                 typeof(PresentationUpdateImportSystem),
+                // Dynamic field occupancy and instantiation.
+                typeof(BattleFieldViewBindingSystem),
                 typeof(CharacterViewBindingSystem),
                 typeof(PlayerViewBindingSystem),
             };
@@ -45,35 +46,45 @@ namespace Archeus.Game.Bootstrap
             BattlePresentationWorld presentationWorld = new BattlePresentationWorld(ecsWorld);
 
             rootContext.Register(presentationWorld);
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             var actionOrderDebug = new UnityEngine.GameObject("Action Order Debug View");
+
             UnityEngine.Object.DontDestroyOnLoad(actionOrderDebug);
+
             actionOrderDebug.AddComponent<Archeus.Battle.Presentation.ActionOrderDebugView>();
 #endif
 
-            // Create reference to the presentation bridge
             BattlePresentationBridge bridge = rootContext.Resolve<BattlePresentationBridge>();
+
             EntityManager entityManager = presentationWorld.EcsWorld.EntityManager;
+
             Entity bridgeEntity = entityManager.CreateEntity();
+
             entityManager.SetName(bridgeEntity, "Battle Presentation Bridge Reference");
+
             entityManager.AddComponentObject(
                 bridgeEntity,
                 new BattlePresentationBridgeReference { Bridge = bridge }
             );
 
-            // Create reference to the presentation registry
             PresentationRegistry registry = new PresentationRegistry();
+
             Entity registryEntity = entityManager.CreateEntity();
+
             entityManager.SetName(registryEntity, "Presentation Registry Reference");
+
             entityManager.AddComponentObject(
                 registryEntity,
                 new PresentationRegistryReference { Registry = registry }
             );
 
-            // Create reference to the presentation RECIPE registry
             PresentationRecipeRegistry recipeRegistry = new PresentationRecipeRegistry();
+
             Entity recipeRegistryEntity = entityManager.CreateEntity();
+
             entityManager.SetName(recipeRegistryEntity, "Presentation Recipe Registry Reference");
+
             entityManager.AddComponentObject(
                 recipeRegistryEntity,
                 new PresentationRecipeRegistryReference { Registry = recipeRegistry }
@@ -81,7 +92,7 @@ namespace Archeus.Game.Bootstrap
 
             Logging.Info(
                 LogCategory.Setup,
-                $"Battle Presentation created using ECS World: {ecsWorld.Name}"
+                $"Battle Presentation created using ECS World: " + $"{ecsWorld.Name}"
             );
         }
     }

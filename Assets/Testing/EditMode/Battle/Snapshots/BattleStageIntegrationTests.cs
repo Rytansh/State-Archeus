@@ -33,10 +33,12 @@ namespace Archeus.Testing.Battle.Snapshots
         private SystemHandle drawing;
         private SystemHandle planning;
         private SystemHandle transition;
+        private uint nextDrawingRequestSequence;
 
         [SetUp]
         public void SetUp()
         {
+            nextDrawingRequestSequence = 1;
             fixture = new SnapshotTestFixture();
             drawing = fixture.World.CreateSystem<DrawingStageSystem>();
             planning = fixture.World.CreateSystem<PlanningStageSystem>();
@@ -51,6 +53,26 @@ namespace Archeus.Testing.Battle.Snapshots
         {
             Entity request = Entities.CreateEntity();
             Entities.AddComponentData(request, value);
+
+            // Direct requests in these snapshot tests must satisfy the same
+            // metadata contract as requests routed by DrawingInputHandler.
+            if (
+                typeof(T) != typeof(DrawCardsRequest)
+                && typeof(T) != typeof(PlaceCardRequest)
+                && typeof(T) != typeof(RetreatCardRequest)
+                && typeof(T) != typeof(EndDrawingRequest)
+            )
+                return;
+
+            var status = Entities.GetComponentData<StageSnapshotStatus>(fixture.Battle);
+            Entities.AddComponentData(
+                request,
+                new StageCommandOwner { Battle = fixture.Battle, Revision = status.Revision }
+            );
+            Entities.AddComponentData(
+                request,
+                new DrawingRequestOrder { NextRequestNumber = nextDrawingRequestSequence++ }
+            );
         }
 
         private void Draw()
@@ -92,7 +114,7 @@ namespace Archeus.Testing.Battle.Snapshots
         {
             Entity second = fixture.CreateCard(101);
             Entities.GetBuffer<DeckCard>(fixture.Player).Add(new DeckCard { Card = second });
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             var baseline = BattleStateSnapshot.Capture(Entities, fixture.Battle);
             Draw();
             Entity firstDrawn = Entities.GetBuffer<HandCard>(fixture.Player)[0].Card;
@@ -125,7 +147,7 @@ namespace Archeus.Testing.Battle.Snapshots
         [Test]
         public void PlanningRevertPreservesCommittedDrawingAndDoesNotRefillAP()
         {
-            ulong drawingRevision = fixture.Open();
+            uint drawingRevision = fixture.Open();
             Draw();
             Request(
                 new PlaceCardRequest
@@ -140,7 +162,8 @@ namespace Archeus.Testing.Battle.Snapshots
             drawing.Update(fixture.World.Unmanaged);
             Assert.That(fixture.Snapshots.TryRevert(fixture.Player, drawingRevision), Is.False);
             transition.Update(fixture.World.Unmanaged);
-            ulong planningRevision = fixture.Open();
+
+            uint planningRevision = fixture.Open();
             var baseline = BattleStateSnapshot.Capture(Entities, fixture.Battle);
             Entities.SetComponentData(fixture.Player, new RemainingActionPoints { Value = 0 });
             Entities.SetComponentData(fixture.Card, new CurrentHealth { Value = 12 });
@@ -177,7 +200,7 @@ namespace Archeus.Testing.Battle.Snapshots
                 fixture.Battle,
                 new BattleState { Phase = BattlePhase.Planning }
             );
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             Request(new EndPlanningRequest { Player = fixture.Player });
             planning.Update(fixture.World.Unmanaged);
             Assert.That(Entities.HasComponent<BattlePlanningCompleteTag>(fixture.Battle), Is.True);
@@ -201,7 +224,7 @@ namespace Archeus.Testing.Battle.Snapshots
                 fixture.Battle,
                 new BattleState { Phase = BattlePhase.Planning }
             );
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             Entities
                 .GetBuffer<PlannedAction>(fixture.Context)
                 .Add(
@@ -230,7 +253,7 @@ namespace Archeus.Testing.Battle.Snapshots
         [Test]
         public void RevertInputWinsOverQueuedPlacementAndFencesDelayedInput()
         {
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             Entity inbox = Entities.CreateEntity();
             Entities.AddComponent<BattleInputInboxTag>(inbox);
             Entities.AddBuffer<BattleInputCommand>(inbox);
@@ -297,7 +320,7 @@ namespace Archeus.Testing.Battle.Snapshots
         [Test]
         public void OpponentCannotRevertTheActivePlayersStage()
         {
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             Assert.That(fixture.Snapshots.TryRevert(fixture.Opponent, revision), Is.False);
             Assert.That(fixture.Snapshots.TryRevert(fixture.Player, revision + 1), Is.False);
         }
@@ -305,7 +328,7 @@ namespace Archeus.Testing.Battle.Snapshots
         [Test]
         public void NewRequestTypesInheritCancellationAndStaleGenerationFencing()
         {
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             Entity future = Entities.CreateEntity();
             Entities.AddComponentData(future, new FutureRequest { Value = 9 });
             Entities.AddComponentData(
@@ -331,7 +354,7 @@ namespace Archeus.Testing.Battle.Snapshots
         [Test]
         public void InvalidOpponentRevertCannotSuppressAValidDrawingCommand()
         {
-            ulong revision = fixture.Open();
+            uint revision = fixture.Open();
             Entity inbox = Entities.CreateEntity();
             Entities.AddComponent<BattleInputInboxTag>(inbox);
             Entities.AddBuffer<BattleInputCommand>(inbox);

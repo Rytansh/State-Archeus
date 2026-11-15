@@ -111,7 +111,7 @@ namespace Archeus.Testing.Battle.Scheduling
             f.World.GetOrCreateSystemManaged<PresentationSnapshotExportSystem>().Update();
             var imports = presentation.GetOrCreateSystemManaged<PresentationSnapshotImportSystem>();
             imports.Update();
-            ulong revision = f.Snapshot.Open();
+            uint revision = f.Snapshot.Open();
             f.Plan(f.Mei, f.Enemy);
             f.World.GetOrCreateSystemManaged<ActionOrderExportSystem>().Update();
             presentation.GetOrCreateSystemManaged<PresentationUpdateImportSystem>().Update();

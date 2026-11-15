@@ -143,10 +143,8 @@ namespace Archeus.Battle.Snapshots
 
         private bool HasPendingEntryWork(Entity battle) =>
             (
-                EntityManager.HasBuffer<Archeus.Battle.Buffers.Actions.ActionExecutionState>(battle)
-                && EntityManager
-                    .GetBuffer<Archeus.Battle.Buffers.Actions.ActionExecutionState>(battle)
-                    .Length != 0
+                EntityManager.HasBuffer<ActionExecutionState>(battle)
+                && EntityManager.GetBuffer<ActionExecutionState>(battle).Length != 0
             )
             || (
                 EntityManager.HasBuffer<ActionControlRequest>(battle)
@@ -172,7 +170,7 @@ namespace Archeus.Battle.Snapshots
             SetStatus(battle, entry.Window.Revision, false);
         }
 
-        private void SetStatus(Entity battle, ulong revision, bool valid)
+        private void SetStatus(Entity battle, uint revision, bool valid)
         {
             var status = new StageSnapshotStatus { Revision = revision, IsValid = valid };
             if (EntityManager.HasComponent<StageSnapshotStatus>(battle))
@@ -181,7 +179,7 @@ namespace Archeus.Battle.Snapshots
                 EntityManager.AddComponentData(battle, status);
         }
 
-        public bool TryRevert(Entity player, ulong expectedRevision)
+        public bool TryRevert(Entity player, uint expectedRevision)
         {
             if (!EntityManager.Exists(player) || !EntityManager.HasComponent<OwnedBattle>(player))
                 return false;

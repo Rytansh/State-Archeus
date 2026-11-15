@@ -1,30 +1,39 @@
-using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Requests;
+using Archeus.Game.BattleLoading;
 using Archeus.Game.Bootstrap;
 using Unity.Entities;
 using UnityEngine;
 
-public class BattleTestHarness : MonoBehaviour
+public sealed class BattleTestHarness : MonoBehaviour
 {
+    [SerializeField]
+    private BattleLaunchCoordinator coordinator;
+
     private void Start()
     {
-        EntityManager world = BattleSimulationBootstrap.SimulationEcsWorld.EntityManager;
+        if (coordinator == null)
+            coordinator = GetComponent<BattleLaunchCoordinator>();
 
-        Entity request = world.CreateEntity();
+        if (coordinator == null)
+        {
+            Debug.LogError("BattleTestHarness needs a BattleLaunchCoordinator.");
+            return;
+        }
 
-        // BATTLE REQUEST
-        world.AddComponentData(
-            request,
-            new StartBattleRequest
-            {
-                BattleID = 1,
-                BattleSeed = 12345678,
-                BattleConfigID = 0,
-            }
-        );
+        World world = BattleSimulationBootstrap.SimulationEcsWorld;
 
-        // PLAYER CONFIGURATIONS
-        DynamicBuffer<BattlePlayerEntry> players = world.AddBuffer<BattlePlayerEntry>(request);
+        if (world == null || !world.IsCreated)
+        {
+            Debug.LogError("Battle Simulation world has not been bootstrapped.");
+            return;
+        }
+
+        EntityManager em = world.EntityManager;
+
+        // Create the loadout, but DO NOT submit it yet.
+        Entity loadout = em.CreateEntity();
+
+        DynamicBuffer<BattlePlayerEntry> players = em.AddBuffer<BattlePlayerEntry>(loadout);
 
         players.Add(
             new BattlePlayerEntry
@@ -42,10 +51,8 @@ public class BattleTestHarness : MonoBehaviour
             }
         );
 
-        // PLAYER DECK CONFIGURATIONS
-        DynamicBuffer<PlayerDeckEntry> deck = world.AddBuffer<PlayerDeckEntry>(request);
+        DynamicBuffer<PlayerDeckEntry> deck = em.AddBuffer<PlayerDeckEntry>(loadout);
 
-        // PLAYER 1001
         deck.Add(
             new PlayerDeckEntry
             {
@@ -64,7 +71,6 @@ public class BattleTestHarness : MonoBehaviour
             }
         );
 
-        // Repeated definitions are permitted in this test fixture.
         deck.Add(
             new PlayerDeckEntry
             {
@@ -74,7 +80,6 @@ public class BattleTestHarness : MonoBehaviour
             }
         );
 
-        // PLAYER 1002
         deck.Add(
             new PlayerDeckEntry
             {
@@ -90,6 +95,19 @@ public class BattleTestHarness : MonoBehaviour
                 PlayerID = 1002,
                 CardDefinitionID = StableHash32.HashFromString("C1"),
                 CardType = RuntimeCardType.Character,
+            }
+        );
+
+        // The coordinator submits StartBattleRequest
+        // only after the Addressable assets are ready.
+        coordinator.Begin(
+            world,
+            loadout,
+            new StartBattleRequest
+            {
+                BattleID = 1,
+                BattleSeed = 12345678,
+                BattleConfigID = 0,
             }
         );
     }

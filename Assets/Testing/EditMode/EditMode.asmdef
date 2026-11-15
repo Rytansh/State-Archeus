@@ -6,7 +6,9 @@
         "UnityEditor.TestRunner",
         "GameAssembly",
         "Unity.Entities",
-        "Unity.Collections"
+        "Unity.Collections",
+        "Unity.Addressables",
+        "Unity.ResourceManager"
     ],
     "includePlatforms": [
         "Editor"

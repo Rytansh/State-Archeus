@@ -13,21 +13,4 @@ namespace Archeus.Battle.Components.Requests
         public Entity CardToPlace;
         public FieldPosition Position;
     }
-
-    public struct PlayActionRequest : IComponentData
-    {
-        public Entity Player;
-    }
-
-    public struct CycleTargetRequest : IComponentData
-    {
-        public Entity Player;
-        public int Direction;
-    }
-
-    public struct CycleCharacterRequest : IComponentData
-    {
-        public Entity Player;
-        public int Direction;
-    }
 }

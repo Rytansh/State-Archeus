@@ -11,7 +11,7 @@ namespace Archeus.Battle.Snapshots
     /// <summary>Pure deterministic lifecycle; deliberately independent of ECS and presentation.</summary>
     public sealed class StageSnapshotWindow
     {
-        public ulong Revision { get; private set; }
+        public uint Revision { get; private set; }
         public ulong BattleID { get; private set; }
         public ulong PlayerID { get; private set; }
         public int Turn { get; private set; }
@@ -29,7 +29,7 @@ namespace Archeus.Battle.Snapshots
             uint phaseEpoch = 0
         )
         {
-            if (Revision == ulong.MaxValue)
+            if (Revision == uint.MaxValue)
                 throw new InvalidOperationException("Snapshot revision exhausted.");
             Revision++;
             BattleID = battleID;

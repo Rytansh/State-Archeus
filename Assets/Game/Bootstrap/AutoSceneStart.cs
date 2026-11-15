@@ -6,16 +6,20 @@ public static class AutoSceneStart
 {
     static AutoSceneStart()
     {
-        EditorApplication.playModeStateChanged += OnPlayModeChanged;
+        // No automatic override.
     }
 
-    private static void OnPlayModeChanged(PlayModeStateChange state)
+    [MenuItem("Archeus/Play Mode/Use Bootstrap Scene")]
+    private static void UseBootstrap()
     {
-        if (state != PlayModeStateChange.ExitingEditMode)
-            return;
-
         EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(
             "Assets/Scenes/BootstrapScene.unity"
         );
+    }
+
+    [MenuItem("Archeus/Play Mode/Use Current Scene (Tests)")]
+    private static void UseCurrentScene()
+    {
+        EditorSceneManager.playModeStartScene = null;
     }
 }

@@ -47,9 +47,6 @@ namespace Archeus.Battle.Snapshots
             Cancel<RetreatCardRequest>(entities, battle, value => value.Player);
             Cancel<EndDrawingRequest>(entities, battle, value => value.Player);
             Cancel<EndPlanningRequest>(entities, battle, value => value.Player);
-            Cancel<PlayActionRequest>(entities, battle, value => value.Player);
-            Cancel<CycleTargetRequest>(entities, battle, value => value.Player);
-            Cancel<CycleCharacterRequest>(entities, battle, value => value.Player);
         }
 
         private static void CancelOwned(EntityManager entities, Entity battle)

@@ -17,4 +17,9 @@ namespace Archeus.Battle.Components.Requests
     {
         public Entity Player;
     }
+
+    public struct DrawingRequestOrder : IComponentData
+    {
+        public uint NextRequestNumber;
+    }
 }

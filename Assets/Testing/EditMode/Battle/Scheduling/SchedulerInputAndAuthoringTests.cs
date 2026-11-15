@@ -59,7 +59,7 @@ namespace Archeus.Testing.Battle.Scheduling
         public void PlanningRevertRestoresQueueStableIDCounterAndFencesOldQueueInput()
         {
             using var f = new SchedulerTestFixture(false);
-            ulong revision = f.Snapshot.Open();
+            uint revision = f.Snapshot.Open();
             uint first = f.Plan(f.Mei, f.Enemy);
             Entity inbox = f.EM.CreateEntity();
             f.EM.AddComponent<BattleInputInboxTag>(inbox);

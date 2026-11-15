@@ -143,10 +143,17 @@ namespace Archeus.Battle.Input
             Entity request,
             in BattleInputCommand command,
             in BattleInputContext context
-        ) =>
+        )
+        {
             ecb.AddComponent(
                 request,
                 new StageCommandOwner { Battle = context.Battle, Revision = command.StageRevision }
             );
+
+            ecb.AddComponent(
+                request,
+                new DrawingRequestOrder { NextRequestNumber = command.Sequence }
+            );
+        }
     }
 }

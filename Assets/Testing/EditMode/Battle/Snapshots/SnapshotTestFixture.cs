@@ -127,7 +127,7 @@ namespace Archeus.Testing.Battle.Snapshots
             return card;
         }
 
-        public ulong Open()
+        public uint Open()
         {
             Snapshots.Update();
             return Entities.GetComponentData<StageSnapshotStatus>(Battle).Revision;

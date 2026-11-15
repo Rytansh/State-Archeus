@@ -102,12 +102,10 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.BattleStartFailed));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.BattleStartRequest>();
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.BattleStartRequest));
-            SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.CycleCharacterRequest>();
-            registered.Add(typeof(global::Archeus.Battle.Components.Requests.CycleCharacterRequest));
-            SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.CycleTargetRequest>();
-            registered.Add(typeof(global::Archeus.Battle.Components.Requests.CycleTargetRequest));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.DrawCardsRequest>();
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.DrawCardsRequest));
+            SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.DrawingRequestOrder>();
+            registered.Add(typeof(global::Archeus.Battle.Components.Requests.DrawingRequestOrder));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.EndBattleRequest>();
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.EndBattleRequest));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.EndDrawingRequest>();
@@ -116,8 +114,6 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.EndPlanningRequest));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.PlaceCardRequest>();
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.PlaceCardRequest));
-            SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.PlayActionRequest>();
-            registered.Add(typeof(global::Archeus.Battle.Components.Requests.PlayActionRequest));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.RetreatCardRequest>();
             registered.Add(typeof(global::Archeus.Battle.Components.Requests.RetreatCardRequest));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Requests.StartBattleRequest>();

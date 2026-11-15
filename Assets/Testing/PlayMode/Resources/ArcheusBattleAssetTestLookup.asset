@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb94b27961ee43444b9d64d41c38ffc2, type: 3}
+  m_Name: ArcheusBattleAssetTestLookup
+  m_EditorClassIdentifier: 
+  entries:
+  - definition: {fileID: 11400000, guid: f96339e245bad7749b3722fb1af20a33, type: 2}
+    prefab:
+      m_AssetGUID: 6ca044eaaee77944aa04143741d1dc2c
+      m_SubObjectName: 
+      m_SubObjectGUID: 
+      m_SubObjectType: 
+      m_EditorAssetChanged: 0
+  - definition: {fileID: 11400000, guid: 725356a27aaa77a41a4bb35e7f9215eb, type: 2}
+    prefab:
+      m_AssetGUID: 6ca044eaaee77944aa04143741d1dc2c
+      m_SubObjectName: 
+      m_SubObjectGUID: 
+      m_SubObjectType: 
+      m_EditorAssetChanged: 0
+  - definition: {fileID: 11400000, guid: 3f4bb745cf49c4f478e5e75e9e1c2787, type: 2}
+    prefab:
+      m_AssetGUID: 60c9756fb2698b249a126a159ac6732e
+      m_SubObjectName: 
+      m_SubObjectGUID: 
+      m_SubObjectType: 
+      m_EditorAssetChanged: 0
+  - definition: {fileID: 11400000, guid: a4bfcfa13b6857a469df75d2ee42db55, type: 2}
+    prefab:
+      m_AssetGUID: 00000000000000000000000000000001
+      m_SubObjectName: 
+      m_SubObjectGUID: 
+      m_SubObjectType: 
+      m_EditorAssetChanged: 0
+  - definition: {fileID: 11400000, guid: ed536e2d79c60bc4ead959b9f70b7031, type: 2}
+    prefab:
+      m_AssetGUID: 30ff041158f71c3438302172ac35c761
+      m_SubObjectName: 
+      m_SubObjectGUID: 
+      m_SubObjectType: 
+      m_EditorAssetChanged: 0

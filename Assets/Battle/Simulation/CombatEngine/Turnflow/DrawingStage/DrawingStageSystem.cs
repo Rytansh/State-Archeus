@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Ownership;
@@ -5,6 +6,7 @@ using Archeus.Battle.Components.Requests;
 using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Runtime;
+using Archeus.Battle.Snapshots;
 using Archeus.Core.Debugging;
 using Unity.Collections;
 using Unity.Entities;
@@ -15,327 +17,299 @@ namespace Archeus.Battle.Systems.Turnflow
     [UpdateInGroup(typeof(DrawingStageGroup))]
     public partial struct DrawingStageSystem : ISystem
     {
+        private EntityQuery requestQuery;
+
+        public void OnCreate(ref SystemState state)
+        {
+            requestQuery = state.GetEntityQuery(
+                ComponentType.ReadOnly<DrawingRequestOrder>(),
+                ComponentType.ReadOnly<StageCommandOwner>()
+            );
+            state.RequireForUpdate(requestQuery);
+        }
+
         public void OnUpdate(ref SystemState state)
         {
-            EntityCommandBuffer ecb = new EntityCommandBuffer(Allocator.Temp);
+            EntityManager em = state.EntityManager;
 
-            ProcessDrawCardRequests(ref state, ecb);
-            ProcessPlaceCardRequests(ref state, ecb);
-            ProcessRetreatCardRequests(ref state, ecb);
-            ProcessEndDrawingRequests(ref state, ecb);
+            // The input router preserves the gateway's sequence on each transient request.
+            // Work from an entity array so handlers can make structural changes immediately.
+            using NativeArray<Entity> requestEntities = requestQuery.ToEntityArray(Allocator.Temp);
 
-            ecb.Playback(state.EntityManager);
-            ecb.Dispose();
-        }
-
-        private void ProcessDrawCardRequests(ref SystemState state, EntityCommandBuffer ecb)
-        {
-            foreach (
-                var (request, requestEntity) in SystemAPI
-                    .Query<RefRO<DrawCardsRequest>>()
-                    .WithEntityAccess()
-            )
+            var ordered = new List<(uint Sequence, Entity Entity)>(requestEntities.Length);
+            foreach (Entity entity in requestEntities)
             {
-                Entity player = request.ValueRO.Player;
+                uint sequence = em.GetComponentData<DrawingRequestOrder>(entity).NextRequestNumber;
+                ordered.Add((sequence, entity));
+            }
 
-                if (
-                    !TurnCommandValidator.TryGetActiveBattle(
-                        ref state,
-                        player,
-                        BattlePhase.Drawing,
-                        out Entity battle
-                    )
-                    || SystemAPI.HasComponent<BattleDrawingCompleteTag>(battle)
-                    || !SystemAPI.HasComponent<MaxHandSize>(player)
-                    || !SystemAPI.HasBuffer<DeckCard>(player)
-                    || !SystemAPI.HasBuffer<HandCard>(player)
-                    || !SystemAPI.HasComponent<BattleRNG>(battle)
-                )
+            // Gateway sequences are unique. The entity tie-breaker also makes malformed/test
+            // batches with duplicate sequences deterministic rather than relying on query order.
+            ordered.Sort(
+                (left, right) =>
                 {
-                    ecb.DestroyEntity(requestEntity);
+                    int comparison = left.Sequence.CompareTo(right.Sequence);
+                    if (comparison != 0)
+                        return comparison;
+
+                    comparison = left.Entity.Index.CompareTo(right.Entity.Index);
+                    return comparison != 0
+                        ? comparison
+                        : left.Entity.Version.CompareTo(right.Entity.Version);
+                }
+            );
+
+            // Destruction can be deferred; gameplay changes that later requests must see cannot.
+            using var ecb = new EntityCommandBuffer(Allocator.Temp);
+            foreach (var entry in ordered)
+            {
+                Entity requestEntity = entry.Entity;
+                if (!em.Exists(requestEntity))
                     continue;
+
+                StageCommandOwner owner = em.GetComponentData<StageCommandOwner>(requestEntity);
+
+                if (em.Exists(owner.Battle) && em.HasComponent<StageSnapshotStatus>(owner.Battle))
+                {
+                    StageSnapshotStatus snapshot = em.GetComponentData<StageSnapshotStatus>(
+                        owner.Battle
+                    );
+
+                    if (snapshot.IsValid && snapshot.Revision == owner.Revision)
+                    {
+                        if (em.HasComponent<DrawCardsRequest>(requestEntity))
+                        {
+                            ProcessDrawCardRequest(
+                                ref state,
+                                em.GetComponentData<DrawCardsRequest>(requestEntity)
+                            );
+                        }
+                        else if (em.HasComponent<PlaceCardRequest>(requestEntity))
+                        {
+                            ProcessPlaceCardRequest(
+                                ref state,
+                                em.GetComponentData<PlaceCardRequest>(requestEntity)
+                            );
+                        }
+                        else if (em.HasComponent<RetreatCardRequest>(requestEntity))
+                        {
+                            ProcessRetreatCardRequest(
+                                ref state,
+                                em.GetComponentData<RetreatCardRequest>(requestEntity)
+                            );
+                        }
+                        else if (em.HasComponent<EndDrawingRequest>(requestEntity))
+                        {
+                            ProcessEndDrawingRequest(
+                                ref state,
+                                em.GetComponentData<EndDrawingRequest>(requestEntity)
+                            );
+                        }
+                    }
                 }
 
-                RefRW<BattleRNG> battleRNG = SystemAPI.GetComponentRW<BattleRNG>(battle);
-                MaxHandSize maxHandSize = SystemAPI.GetComponent<MaxHandSize>(player);
-                DynamicBuffer<DeckCard> deck = SystemAPI.GetBuffer<DeckCard>(player);
-                DynamicBuffer<HandCard> hand = SystemAPI.GetBuffer<HandCard>(player);
+                // Valid and stale requests are both one-shot.
+                ecb.DestroyEntity(requestEntity);
+            }
 
-                while (hand.Length < maxHandSize.Value && deck.Length > 0)
-                {
-                    bool drawn = CardZoneResolver.TryDrawRandomCard(
-                        ref battleRNG.ValueRW,
+            ecb.Playback(em);
+        }
+
+        private static bool TryGetDrawingBattle(
+            ref SystemState state,
+            Entity player,
+            out Entity battle
+        )
+        {
+            return TurnCommandValidator.TryGetActiveBattle(
+                    ref state,
+                    player,
+                    BattlePhase.Drawing,
+                    out battle
+                ) && !state.EntityManager.HasComponent<BattleDrawingCompleteTag>(battle);
+        }
+
+        private void ProcessDrawCardRequest(ref SystemState state, in DrawCardsRequest request)
+        {
+            EntityManager em = state.EntityManager;
+            Entity player = request.Player;
+
+            if (
+                !TryGetDrawingBattle(ref state, player, out Entity battle)
+                || !em.HasComponent<MaxHandSize>(player)
+                || !em.HasBuffer<DeckCard>(player)
+                || !em.HasBuffer<HandCard>(player)
+                || !em.HasComponent<BattleRNG>(battle)
+            )
+                return;
+
+            BattleRNG rng = em.GetComponentData<BattleRNG>(battle);
+            int maxHandSize = em.GetComponentData<MaxHandSize>(player).Value;
+            DynamicBuffer<DeckCard> deck = em.GetBuffer<DeckCard>(player);
+            DynamicBuffer<HandCard> hand = em.GetBuffer<HandCard>(player);
+
+            while (hand.Length < maxHandSize && deck.Length > 0)
+            {
+                if (
+                    !CardZoneResolver.TryDrawRandomCard(
+                        ref rng,
                         ref deck,
                         ref hand,
-                        maxHandSize.Value,
+                        maxHandSize,
                         out Entity drawnCard
-                    );
-
-                    if (!drawn)
-                        break;
-
-                    if (SystemAPI.HasComponent<CardRuntimeID>(drawnCard))
-                    {
-                        uint runtimeID = SystemAPI.GetComponent<CardRuntimeID>(drawnCard).Value;
-
-                        Logging.Info(
-                            LogCategory.Combat,
-                            $"Card {runtimeID} drawn by player {player.Index}."
-                        );
-                    }
-                }
-
-                ecb.DestroyEntity(requestEntity);
-            }
-        }
-
-        private void ProcessPlaceCardRequests(ref SystemState state, EntityCommandBuffer ecb)
-        {
-            foreach (
-                var (request, requestEntity) in SystemAPI
-                    .Query<RefRO<PlaceCardRequest>>()
-                    .WithEntityAccess()
-            )
-            {
-                Entity player = request.ValueRO.Player;
-                Entity card = request.ValueRO.CardToPlace;
-
-                if (
-                    !TurnCommandValidator.TryGetActiveBattle(
-                        ref state,
-                        player,
-                        BattlePhase.Drawing,
-                        out Entity battle
                     )
-                    || SystemAPI.HasComponent<BattleDrawingCompleteTag>(battle)
-                    || !SystemAPI.HasComponent<RemainingActionPoints>(player)
-                    || !SystemAPI.HasBuffer<HandCard>(player)
-                    || !SystemAPI.HasBuffer<FieldCard>(player)
                 )
+                    break;
+
+                if (em.HasComponent<CardRuntimeID>(drawnCard))
                 {
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
+                    uint id = em.GetComponentData<CardRuntimeID>(drawnCard).Value;
+                    Logging.Info(LogCategory.Combat, $"Card {id} drawn by player {player.Index}.");
                 }
-
-                if (card == Entity.Null || !state.EntityManager.Exists(card))
-                {
-                    Logging.Warn(LogCategory.Combat, "Attempted to place an invalid card.");
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                RefRW<RemainingActionPoints> remainingAP =
-                    SystemAPI.GetComponentRW<RemainingActionPoints>(player);
-
-                if (remainingAP.ValueRO.Value <= 0)
-                {
-                    Logging.Warn(LogCategory.Combat, "Not enough AP to place card.");
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                if (SystemAPI.HasComponent<RetreatedThisTurn>(card))
-                {
-                    Logging.Warn(
-                        LogCategory.Combat,
-                        "This card was retreated during the current turn."
-                    );
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                DynamicBuffer<HandCard> hand = SystemAPI.GetBuffer<HandCard>(player);
-
-                DynamicBuffer<FieldCard> field = SystemAPI.GetBuffer<FieldCard>(player);
-
-                bool deployed = CardZoneResolver.TryDeployCard(
-                    card,
-                    request.ValueRO.Position,
-                    ref hand,
-                    ref field
-                );
-
-                if (deployed)
-                {
-                    remainingAP.ValueRW.Value--;
-
-                    Logging.Info(
-                        LogCategory.Combat,
-                        $"Card {card.Index} deployed to {request.ValueRO.Position}."
-                    );
-
-                    // Later:
-                    // - emit CardPlaced / CharacterDeployed
-                    // - resolve placement-triggered behaviours
-                }
-                else
-                {
-                    Logging.Warn(LogCategory.Combat, "Card could not be deployed.");
-                }
-
-                ecb.DestroyEntity(requestEntity);
             }
+
+            // Persist the advanced RNG state, even if drawing was only partial.
+            em.SetComponentData(battle, rng);
         }
 
-        private void ProcessRetreatCardRequests(ref SystemState state, EntityCommandBuffer ecb)
+        private void ProcessPlaceCardRequest(ref SystemState state, in PlaceCardRequest request)
         {
-            foreach (
-                var (request, requestEntity) in SystemAPI
-                    .Query<RefRO<RetreatCardRequest>>()
-                    .WithEntityAccess()
+            EntityManager em = state.EntityManager;
+            Entity player = request.Player;
+            Entity card = request.CardToPlace;
+
+            if (
+                !TryGetDrawingBattle(ref state, player, out _)
+                || !em.HasComponent<RemainingActionPoints>(player)
+                || !em.HasBuffer<HandCard>(player)
+                || !em.HasBuffer<FieldCard>(player)
             )
+                return;
+
+            if (card == Entity.Null || !em.Exists(card))
             {
-                Entity player = request.ValueRO.Player;
-                Entity card = request.ValueRO.CardToRetreat;
-
-                if (
-                    !TurnCommandValidator.TryGetActiveBattle(
-                        ref state,
-                        player,
-                        BattlePhase.Drawing,
-                        out Entity battle
-                    )
-                    || SystemAPI.HasComponent<BattleDrawingCompleteTag>(battle)
-                    || !SystemAPI.HasComponent<RemainingActionPoints>(player)
-                    || !SystemAPI.HasComponent<MaxHandSize>(player)
-                    || !SystemAPI.HasBuffer<FieldCard>(player)
-                    || !SystemAPI.HasBuffer<HandCard>(player)
-                )
-                {
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                if (card == Entity.Null || !state.EntityManager.Exists(card))
-                {
-                    Logging.Warn(LogCategory.Combat, "Attempted to retreat an invalid card.");
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                // The designated lead character can NEVER retreat.
-                // This is a permanent gameplay invariant, not a
-                // removable status effect or character-specific rule.
-                if (
-                    SystemAPI.HasComponent<LeadCharacter>(player)
-                    && SystemAPI.GetComponent<LeadCharacter>(player).Value == card
-                )
-                {
-                    Logging.Warn(LogCategory.Combat, "The lead character cannot retreat.");
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                // Skills, Primordial Blizzard, etc. can use this generic
-                // restriction rather than hard-coding card types here.
-                if (SystemAPI.HasComponent<CannotRetreatTag>(card))
-                {
-                    Logging.Warn(LogCategory.Combat, "This card cannot retreat.");
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                if (SystemAPI.HasComponent<RetreatedThisTurn>(card))
-                {
-                    Logging.Warn(
-                        LogCategory.Combat,
-                        "This card has already retreated during the current turn."
-                    );
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                RefRW<RemainingActionPoints> remainingAP =
-                    SystemAPI.GetComponentRW<RemainingActionPoints>(player);
-
-                if (remainingAP.ValueRO.Value <= 0)
-                {
-                    Logging.Warn(LogCategory.Combat, "Not enough AP to retreat card.");
-
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                MaxHandSize maxHandSize = SystemAPI.GetComponent<MaxHandSize>(player);
-
-                DynamicBuffer<FieldCard> field = SystemAPI.GetBuffer<FieldCard>(player);
-
-                DynamicBuffer<HandCard> hand = SystemAPI.GetBuffer<HandCard>(player);
-
-                bool retreated = CardZoneResolver.TryRetreatCard(
-                    card,
-                    ref field,
-                    ref hand,
-                    maxHandSize.Value
-                );
-
-                if (retreated)
-                {
-                    remainingAP.ValueRW.Value--;
-
-                    if (!SystemAPI.HasComponent<RetreatedThisTurn>(card))
-                    {
-                        ecb.AddComponent<RetreatedThisTurn>(card);
-                    }
-
-                    Logging.Info(LogCategory.Combat, $"Card {card.Index} retreated.");
-
-                    // Later:
-                    // - clear effects where appropriate
-                    // - clear supercharged energy
-                    // - destroy attached skills
-                    // - update retreat counters
-                    // - emit CharacterRetreated
-                    // - resolve resulting behaviours
-                }
-                else
-                {
-                    Logging.Warn(LogCategory.Combat, "Card could not be retreated.");
-                }
-
-                ecb.DestroyEntity(requestEntity);
+                Logging.Warn(LogCategory.Combat, "Attempted to place an invalid card.");
+                return;
             }
-        }
 
-        private void ProcessEndDrawingRequests(ref SystemState state, EntityCommandBuffer ecb)
-        {
-            foreach (
-                var (request, requestEntity) in SystemAPI
-                    .Query<RefRO<EndDrawingRequest>>()
-                    .WithEntityAccess()
-            )
+            RemainingActionPoints ap = em.GetComponentData<RemainingActionPoints>(player);
+            if (ap.Value <= 0)
             {
-                Entity player = request.ValueRO.Player;
+                Logging.Warn(LogCategory.Combat, "Not enough AP to place card.");
+                return;
+            }
 
-                if (
-                    !TurnCommandValidator.TryGetActiveBattle(
-                        ref state,
-                        player,
-                        BattlePhase.Drawing,
-                        out Entity battle
-                    ) || SystemAPI.HasComponent<BattleDrawingCompleteTag>(battle)
-                )
-                {
-                    ecb.DestroyEntity(requestEntity);
-                    continue;
-                }
-
-                ecb.AddComponent<BattleDrawingCompleteTag>(battle);
-
-                Logging.Info(
+            if (em.HasComponent<RetreatedThisTurn>(card))
+            {
+                Logging.Warn(
                     LogCategory.Combat,
-                    $"Player {player.Index} completed the Drawing Stage."
+                    "This card was retreated during the current turn."
                 );
-
-                ecb.DestroyEntity(requestEntity);
+                return;
             }
+
+            DynamicBuffer<HandCard> hand = em.GetBuffer<HandCard>(player);
+            DynamicBuffer<FieldCard> field = em.GetBuffer<FieldCard>(player);
+
+            if (!CardZoneResolver.TryDeployCard(card, request.Position, ref hand, ref field))
+            {
+                Logging.Warn(LogCategory.Combat, "Card could not be deployed.");
+                return;
+            }
+
+            ap.Value--;
+            em.SetComponentData(player, ap);
+            Logging.Info(LogCategory.Combat, $"Card {card.Index} deployed to {request.Position}.");
+
+            // Future gameplay integration: placement events and deployment-triggered behaviours.
+        }
+
+        private void ProcessRetreatCardRequest(ref SystemState state, in RetreatCardRequest request)
+        {
+            EntityManager em = state.EntityManager;
+            Entity player = request.Player;
+            Entity card = request.CardToRetreat;
+
+            if (
+                !TryGetDrawingBattle(ref state, player, out _)
+                || !em.HasComponent<RemainingActionPoints>(player)
+                || !em.HasComponent<MaxHandSize>(player)
+                || !em.HasBuffer<FieldCard>(player)
+                || !em.HasBuffer<HandCard>(player)
+            )
+                return;
+
+            if (card == Entity.Null || !em.Exists(card))
+            {
+                Logging.Warn(LogCategory.Combat, "Attempted to retreat an invalid card.");
+                return;
+            }
+
+            // The designated lead character can never retreat.
+            if (
+                em.HasComponent<LeadCharacter>(player)
+                && em.GetComponentData<LeadCharacter>(player).Value == card
+            )
+            {
+                Logging.Warn(LogCategory.Combat, "The lead character cannot retreat.");
+                return;
+            }
+
+            if (em.HasComponent<CannotRetreatTag>(card))
+            {
+                Logging.Warn(LogCategory.Combat, "This card cannot retreat.");
+                return;
+            }
+
+            if (em.HasComponent<RetreatedThisTurn>(card))
+            {
+                Logging.Warn(
+                    LogCategory.Combat,
+                    "This card has already retreated during the current turn."
+                );
+                return;
+            }
+
+            RemainingActionPoints ap = em.GetComponentData<RemainingActionPoints>(player);
+            if (ap.Value <= 0)
+            {
+                Logging.Warn(LogCategory.Combat, "Not enough AP to retreat card.");
+                return;
+            }
+
+            int maxHandSize = em.GetComponentData<MaxHandSize>(player).Value;
+            DynamicBuffer<FieldCard> field = em.GetBuffer<FieldCard>(player);
+            DynamicBuffer<HandCard> hand = em.GetBuffer<HandCard>(player);
+
+            if (!CardZoneResolver.TryRetreatCard(card, ref field, ref hand, maxHandSize))
+            {
+                Logging.Warn(LogCategory.Combat, "Card could not be retreated.");
+                return;
+            }
+
+            ap.Value--;
+            em.SetComponentData(player, ap);
+
+            // Immediate structural change: a later request in this same batch must see it.
+            em.AddComponent<RetreatedThisTurn>(card);
+
+            Logging.Info(LogCategory.Combat, $"Card {card.Index} retreated.");
+
+            // Future gameplay integration: retreat cleanup, events and passive behaviours.
+        }
+
+        private void ProcessEndDrawingRequest(ref SystemState state, in EndDrawingRequest request)
+        {
+            EntityManager em = state.EntityManager;
+            Entity player = request.Player;
+
+            if (!TryGetDrawingBattle(ref state, player, out Entity battle))
+                return;
+
+            // Immediate structural change: later requests in this same batch must be rejected.
+            em.AddComponent<BattleDrawingCompleteTag>(battle);
+
+            Logging.Info(LogCategory.Combat, $"Player {player.Index} completed the Drawing Stage.");
         }
     }
 }
