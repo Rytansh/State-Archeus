@@ -21,6 +21,7 @@ namespace Archeus.Game.Input
     {
         private readonly EntityManager entityManager;
         private readonly Entity inbox;
+        private readonly World world;
         private readonly HashSet<ulong> blockedBattles = new();
         private uint nextSequence = 1;
 
@@ -28,21 +29,19 @@ namespace Archeus.Game.Input
         {
             this.entityManager = entityManager;
             this.inbox = inbox;
+            world = entityManager.World;
         }
 
         public bool IsBattleInputAllowed(ulong battleID) => !blockedBattles.Contains(battleID);
 
-        /// <summary>Fail closed for this battle; discard commands already queued.</summary>
         public void BlockBattle(ulong battleID)
         {
             blockedBattles.Add(battleID);
             DiscardPending(battleID);
         }
 
-        /// <summary>Only the launch coordinator should call this after the battlefield is ready.</summary>
         public void AllowBattle(ulong battleID) => blockedBattles.Remove(battleID);
 
-        /// <summary>Remove pending inputs without changing the current gate.</summary>
         public void DiscardPending(ulong battleID)
         {
             if (!InboxAvailable())
@@ -54,10 +53,15 @@ namespace Archeus.Game.Input
                     commands.RemoveAt(i);
         }
 
-        private bool InboxAvailable() =>
-            inbox != Entity.Null
-            && entityManager.Exists(inbox)
-            && entityManager.HasBuffer<BattleInputCommand>(inbox);
+        private bool InboxAvailable()
+        {
+            if (world == null || !world.IsCreated)
+                return false;
+
+            return inbox != Entity.Null
+                && entityManager.Exists(inbox)
+                && entityManager.HasBuffer<BattleInputCommand>(inbox);
+        }
 
         public void RequestDrawCards(ulong battleID, BattleSide side) =>
             Enqueue(

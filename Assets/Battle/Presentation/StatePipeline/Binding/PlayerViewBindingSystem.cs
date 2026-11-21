@@ -1,3 +1,5 @@
+using Archeus.Battle.Components.Core;
+using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Presentation.Presenters;
 using Archeus.Battle.Presentation.State;
 using Unity.Entities;
@@ -16,19 +18,25 @@ namespace Archeus.Battle.Systems.Presentation
             EnsureBattleUIView();
 
             if (battleUIView == null)
-            {
                 return;
-            }
 
             battleUIView.BeginRefresh();
 
             BindPlayers();
-
             BindHands();
-
             BindCards();
 
             battleUIView.EndRefresh();
+
+            bool showHand =
+                SystemAPI.TryGetSingleton(out BattlePresentationState battle)
+                && SystemAPI.TryGetSingleton(out PresentationMirrorRevision revision)
+                && revision.BattleRuntimeID == battle.BattleRuntimeID
+                && revision.Status == PresentationMirrorSyncStatus.Synchronized
+                && battle.Phase == BattlePhase.Drawing;
+
+            SetHandVisible(BattleSide.SideA, showHand && battle.ActiveSide == BattleSide.SideA);
+            SetHandVisible(BattleSide.SideB, showHand && battle.ActiveSide == BattleSide.SideB);
         }
 
         private void BindPlayers()
@@ -102,6 +110,19 @@ namespace Archeus.Battle.Systems.Presentation
             }
 
             battleUIView = Object.FindFirstObjectByType<BattleUIView>();
+        }
+
+        private void SetHandVisible(BattleSide side, bool visible)
+        {
+            if (!battleUIView.TryGetPlayer(side, out PlayerView player))
+                return;
+
+            if (player.Hand == null)
+                return;
+
+            // Avoid repeatedly toggling the GameObject every frame.
+            if (player.Hand.gameObject.activeSelf != visible)
+                player.Hand.SetVisible(visible);
         }
     }
 }

@@ -23,6 +23,9 @@ namespace Archeus.Battle.Presentation.Presenters
         [SerializeField]
         private CharacterHealthView healthBar;
 
+        [SerializeField]
+        private GameObject selectionHighlight;
+
         public uint RuntimeID => runtimeID;
 
         public Animator Animator => animator;
@@ -37,6 +40,14 @@ namespace Archeus.Battle.Presentation.Presenters
         public void Initialise(uint newRuntimeID)
         {
             runtimeID = newRuntimeID;
+        }
+
+        public void SetSelectionHighlighted(bool highlighted)
+        {
+            if (selectionHighlight != null && selectionHighlight.activeSelf != highlighted)
+            {
+                selectionHighlight.SetActive(highlighted);
+            }
         }
     }
 }

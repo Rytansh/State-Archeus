@@ -18,6 +18,18 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
 
     private void OnGUI()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+
+        if (
+            GUI.Button(
+                new Rect(10, 10, 190, 26),
+                showDebugPanel ? "Hide snapshot debug" : "Show snapshot debug"
+            )
+        )
+        {
+            showDebugPanel = !showDebugPanel;
+        }
+
         if (!showDebugPanel)
             return;
 
@@ -30,7 +42,7 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
             || !RunBootstrap.RootContext.TryResolve<BattleInputGateway>(out var gateway)
         )
         {
-            GUI.Box(new Rect(10, 10, 430, 55), "Waiting for battle bootstrap...");
+            GUI.Box(new Rect(10, 42, 430, 55), "Waiting for battle bootstrap...");
             return;
         }
 
@@ -48,7 +60,7 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
 
         if (battles.Length == 0)
         {
-            GUI.Box(new Rect(10, 10, 430, 55), "Waiting for an active battle...");
+            GUI.Box(new Rect(10, 42, 430, 55), "Waiting for an active battle...");
             return;
         }
 
@@ -80,7 +92,10 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
 
         int deckCount = hasDeck ? em.GetBuffer<DeckCard>(player).Length : 0;
 
-        GUILayout.BeginArea(new Rect(10, 10, 440, 700), GUI.skin.box);
+        GUILayout.BeginArea(
+            new Rect(10, 42, 440, Mathf.Min(700, Mathf.Max(100, Screen.height - 52))),
+            GUI.skin.box
+        );
 
         GUILayout.Label("STATE: ARCHEUS - SNAPSHOT DEBUG");
         GUILayout.Space(5);
@@ -239,6 +254,8 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
         GUI.enabled = oldEnabled;
 
         GUILayout.EndArea();
+
+#endif
     }
 
     private static string GetCardID(EntityManager em, Entity card)

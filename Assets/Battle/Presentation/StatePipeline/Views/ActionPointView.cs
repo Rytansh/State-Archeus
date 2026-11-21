@@ -17,7 +17,7 @@ namespace Archeus.Battle.Presentation.Views
                 return;
             }
 
-            text.text = value.ToString();
+            text.text = $"Remaining AP: {value}";
         }
     }
 }

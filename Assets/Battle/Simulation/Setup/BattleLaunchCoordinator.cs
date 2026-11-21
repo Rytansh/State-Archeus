@@ -376,8 +376,10 @@ namespace Archeus.Game.BattleLoading
             if (cleanedUp || !ownsLaunch)
                 return;
             cleanedUp = true;
-            // Stop new commands FIRST. Also discards commands already queued in the input inbox.
-            inputGateway?.BlockBattle(startRequest.BattleID);
+            if (simulationWorld != null && simulationWorld.IsCreated)
+            {
+                inputGateway?.BlockBattle(startRequest.BattleID);
+            }
             if (presentationWorld != null && presentationWorld.IsCreated)
                 fieldBinding?.ClearBinding();
 
