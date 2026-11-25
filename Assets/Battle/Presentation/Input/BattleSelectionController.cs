@@ -57,6 +57,7 @@ namespace Archeus.Battle.Presentation.Input
                 || sideBHand == null
                 || battlefieldRaycaster == null
                 || handSelectionPanel == null
+                || fieldSelectionPanel == null
                 || launchCoordinator == null
             )
             {
@@ -72,6 +73,7 @@ namespace Archeus.Battle.Presentation.Input
             battlefieldRaycaster.CharacterClicked += OnCharacterClicked;
 
             handSelectionPanel.CloseRequested += ClearSelection;
+            fieldSelectionPanel.CloseRequested += ClearSelection;
 
             battlefieldRaycaster.BackgroundClicked += OnBackgroundClicked;
             battlefieldRaycaster.SlotClicked += OnSlotClickedForDismissal;
@@ -96,6 +98,9 @@ namespace Archeus.Battle.Presentation.Input
 
             if (handSelectionPanel != null)
                 handSelectionPanel.CloseRequested -= ClearSelection;
+
+            if (fieldSelectionPanel != null)
+                fieldSelectionPanel.CloseRequested -= ClearSelection;
 
             ClearSelection();
         }
@@ -273,8 +278,6 @@ namespace Archeus.Battle.Presentation.Input
             }
 
             SelectionChanged?.Invoke(selection);
-
-            SelectionChanged?.Invoke(selection);
         }
 
         private bool IsStillValid(CardPresentationState card)
@@ -335,6 +338,12 @@ namespace Archeus.Battle.Presentation.Input
 
         public void ClearSelection()
         {
+            if (HasSelection)
+            {
+                Debug.LogWarning(
+                    $"[Selection] Clearing selection.\n" + System.Environment.StackTrace
+                );
+            }
             bool hadSelection = HasSelection;
 
             if (selectedPresenter != null)

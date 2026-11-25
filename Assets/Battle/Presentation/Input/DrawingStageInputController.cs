@@ -165,6 +165,8 @@ namespace Archeus.Battle.Presentation.Input
                 {
                     if (!IsValidHandCharacter(selection, em))
                         return;
+                    if (handView == null)
+                        return;
 
                     choosingDeployment = true;
 
@@ -233,9 +235,6 @@ namespace Archeus.Battle.Presentation.Input
                 slot.Position
             );
 
-            // Prevent duplicate submissions from extra clicks.
-            // Keep the card selected until the mirror confirms
-            // it has moved out of the hand.
             CancelDeployment();
             ConfigureActions(selection, em);
         }
@@ -250,34 +249,6 @@ namespace Archeus.Battle.Presentation.Input
 
             gateway.RequestDrawCards(battle.BattleRuntimeID, controlledSide);
         }
-
-        // private void OnRevertRequested()
-        // {
-        //     if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
-        //         return;
-
-        //     if (!TryGetGateway(battle.BattleRuntimeID, out BattleInputGateway gateway))
-        //         return;
-
-        //     gateway.RequestEndDrawing(battle.BattleRuntimeID, controlledSide);
-
-        //     CancelDeployment();
-        //     selectionController.ClearSelection();
-        // }
-
-        // private void OnCommitRequested()
-        // {
-        //     if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
-        //         return;
-
-        //     if (!TryGetGateway(battle.BattleRuntimeID, out BattleInputGateway gateway))
-        //         return;
-
-        //     gateway.RequestEndDrawing(battle.BattleRuntimeID, controlledSide);
-
-        //     CancelDeployment();
-        //     selectionController.ClearSelection();
-        // }
 
         private bool IsValidHandCharacter(BattleSelection selection, EntityManager em)
         {

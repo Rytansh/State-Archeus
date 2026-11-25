@@ -187,7 +187,7 @@ namespace Archeus.Battle.Systems.Presentation
                 );
                 EntityManager.AddComponent<PresentationPacketCompiledTag>(pending.PacketEntity);
 
-                //LogCompiledPlan(pending.Plan);
+                LogCompiledPlan(pending.Plan);
             }
         }
 

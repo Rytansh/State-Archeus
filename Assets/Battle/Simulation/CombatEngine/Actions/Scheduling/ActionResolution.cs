@@ -134,6 +134,14 @@ namespace Archeus.Battle.Scheduling
             }
             state.ProgramQueued = true;
             ctx.ActionExecutionStates[index] = state;
+
+            UnityEngine.Debug.Log(
+                $"[ACTION PROGRAM] "
+                    + $"Type={state.ActionType} | "
+                    + $"DefinitionID={state.Action.DefinitionID} | "
+                    + $"ProgramIndex={definition.ProgramIndex} | "
+                    + $"TargetMode={definition.TargetMode}"
+            );
             if (definition.ProgramIndex >= 0)
             {
                 ctx.ExecutionRequests.Add(
