@@ -20,14 +20,14 @@ namespace Archeus.Battle.Events.Resolvers
         )
         {
             Entity attacker = evt.Source;
-            Entity target = evt.Target;
 
-            float finalDamage = evt.Payload.Damage.FinalDamage;
+            float amplifiedDamage = evt.Payload.Damage.FinalDamage;
+
             float criticalRate = StatResolver.Resolve(attacker, StatType.CritRate, ref ctx);
             float critMultiplier = 1f;
 
-            //apply multipliers, modifiers, etc all to inflictedDamage.
-            finalDamage *= evt.Payload.Damage.AttackMultiplier;
+            //apply multipliers, modifiers, etc all to amplifiedDamage.
+            amplifiedDamage *= evt.Payload.Damage.AttackMultiplier;
 
             BattleRNG battleRNG = ctx.RNGLookup[ctx.Battle];
             bool didCrit = BattleRNGService.RollChance(ref battleRNG, criticalRate);
@@ -37,7 +37,7 @@ namespace Archeus.Battle.Events.Resolvers
             {
                 float criticalDamage = StatResolver.Resolve(attacker, StatType.CritDamage, ref ctx);
                 critMultiplier = 1 + criticalDamage / 100;
-                finalDamage *= critMultiplier;
+                amplifiedDamage *= critMultiplier;
             }
 
             BattleEvent damageMitigatedEvent = new BattleEvent
@@ -45,14 +45,14 @@ namespace Archeus.Battle.Events.Resolvers
                 Type = BattleEventType.DamageMitigated,
                 Scope = evt.Scope,
                 Source = attacker,
-                Target = target,
+                Target = evt.Target,
                 Payload = new EventPayload
                 {
                     Damage = new DamagePayload
                     {
                         AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
                         BaseDamage = evt.Payload.Damage.BaseDamage,
-                        FinalDamage = finalDamage,
+                        FinalDamage = amplifiedDamage,
                         DidCrit = didCrit,
                         CritMultiplier = critMultiplier,
                     },

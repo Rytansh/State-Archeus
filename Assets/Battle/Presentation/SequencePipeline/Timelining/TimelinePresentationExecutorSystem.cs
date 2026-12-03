@@ -525,11 +525,7 @@ namespace Archeus.Battle.Systems.Presentation
 
             FallbackConsumeUnconsumedImpacts(plan);
 
-            characterReconciler.Reconcile(
-                EntityManager,
-                characterStateQuery,
-                plan.ActionExecutionID
-            );
+            characterReconciler.Reconcile(EntityManager, characterStateQuery, plan);
 
             ClearTimelineBindings(plan, runner.PrimaryDirector);
 

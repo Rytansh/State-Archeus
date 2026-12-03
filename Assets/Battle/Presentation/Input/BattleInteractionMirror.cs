@@ -56,8 +56,41 @@ namespace Archeus.Battle.Presentation.Input
             PresentationMirrorRevision revision =
                 revisionQuery.GetSingleton<PresentationMirrorRevision>();
 
-            return revision.Status == PresentationMirrorSyncStatus.Synchronized
-                && revision.BattleRuntimeID == battle.BattleRuntimeID;
+            if (
+                revision.Status != PresentationMirrorSyncStatus.Synchronized
+                || revision.BattleRuntimeID != battle.BattleRuntimeID
+            )
+            {
+                return false;
+            }
+
+            Entity battleEntity = battleQuery.GetSingletonEntity();
+
+            if (!em.HasComponent<BattleVisibleState>(battleEntity))
+                return false;
+
+            var visible = em.GetComponentData<BattleVisibleState>(battleEntity);
+
+            using var orderQuery = em.CreateEntityQuery(
+                ComponentType.ReadOnly<ActionOrderMirror>()
+            );
+
+            if (orderQuery.CalculateEntityCount() != 1)
+                return false;
+
+            var order = em.GetComponentObject<ActionOrderMirror>(
+                orderQuery.GetSingletonEntity()
+            ).State;
+
+            if (order == null || order.BattleID != battle.BattleRuntimeID)
+                return false;
+
+            return visible.State.BattleRuntimeID == battle.BattleRuntimeID
+                && visible.State.Phase == battle.Phase
+                && visible.State.TurnNumber == battle.TurnNumber
+                && visible.State.ActiveSide == battle.ActiveSide
+                && visible.ActiveContextID == order.ActiveContextID
+                && visible.PhaseEpoch == order.PhaseEpoch;
         }
 
         public static bool TryGetCard(

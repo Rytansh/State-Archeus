@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2494f1200661793489592767f4062554, type: 3}
+  m_Name: MeiNormalAttack
+  m_EditorClassIdentifier: 
+  ID: C1_NormalAttack
+  ActionType: 1
+  Program: {fileID: 11400000, guid: 6181a99d49d2eae4793e24f992180090, type: 2}
+  TargetMode: 2
+  EnergyCost: 0
+  DisplayName: Mei Normal
+  PresentationProfile: Attack
+  Recipe: {fileID: 11400000, guid: 2fd710a748e617f43a1506f98fe89957, type: 2}

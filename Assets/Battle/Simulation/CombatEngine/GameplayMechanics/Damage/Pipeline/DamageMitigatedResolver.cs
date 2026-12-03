@@ -1,33 +1,42 @@
 using System;
 using Archeus.Battle.Buffers.Events;
+using Archeus.Battle.Components.Combat;
+using Archeus.Battle.Components.Ownership;
+using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Data.Effects;
 using Archeus.Battle.Data.Events;
-using Archeus.Battle.Events.Payloads;
 using Archeus.Battle.Events.Context;
+using Archeus.Battle.Events.Factory;
+using Archeus.Battle.Events.Payloads;
+using Archeus.Battle.Scheduling;
 using Archeus.Battle.Stats;
 using Unity.Entities;
-using Archeus.Battle.Events.Factory;
 
 namespace Archeus.Battle.Events.Resolvers
 {
     public static class DamageMitigatedResolver
     {
-        public static void Resolve(ref BattleContext ctx, BattleEvent evt, in EventEmissionContext emissionContext)
+        public static void Resolve(
+            ref BattleContext ctx,
+            BattleEvent evt,
+            in EventEmissionContext emissionContext
+        )
         {
-            Entity attacker = evt.Source;
             Entity target = evt.Target;
 
-            float finalDamageToTarget = evt.Payload.Damage.FinalDamage;
+            float mitigatedDamageToTarget = evt.Payload.Damage.FinalDamage;
 
             float finalDefense = StatResolver.Resolve(target, StatType.Defense, ref ctx);
-            //apply damage reduction, modifiers etc all to finalDamageToTarget.
-            finalDamageToTarget = Math.Max(1f, finalDamageToTarget - finalDefense);
-            
-            BattleEvent damageResolvedEvent = new BattleEvent
+
+            mitigatedDamageToTarget = Math.Max(1f, mitigatedDamageToTarget - finalDefense);
+
+            // add stability interactions, a more complex defense and damage calculation formula, and a higher damage floor depending on gameplay
+
+            BattleEvent damageFinalisedEvent = new BattleEvent
             {
-                Type = BattleEventType.DamageResolved,
+                Type = BattleEventType.DamageFinalised,
                 Scope = evt.Scope,
-                Source = attacker,
+                Source = evt.Source,
                 Target = target,
                 Payload = new EventPayload
                 {
@@ -35,16 +44,19 @@ namespace Archeus.Battle.Events.Resolvers
                     {
                         AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
                         BaseDamage = evt.Payload.Damage.BaseDamage,
-                        FinalDamage = finalDamageToTarget,
+                        FinalDamage = mitigatedDamageToTarget,
                         DidCrit = evt.Payload.Damage.DidCrit,
-                        CritMultiplier = evt.Payload.Damage.CritMultiplier
-                    }
+                        CritMultiplier = evt.Payload.Damage.CritMultiplier,
+                    },
                 },
-                StructuralData = evt.StructuralData
+                StructuralData = evt.StructuralData,
             };
 
-            BattleEventEmitter.EmitContinuationEvent(damageResolvedEvent, ref ctx.ChainedEventQueue, in emissionContext);
-
+            BattleEventEmitter.EmitContinuationEvent(
+                damageFinalisedEvent,
+                ref ctx.ChainedEventQueue,
+                in emissionContext
+            );
         }
     }
 }

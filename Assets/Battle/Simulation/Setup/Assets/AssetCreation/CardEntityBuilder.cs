@@ -1,4 +1,5 @@
 using Archeus.Battle.Buffers.Events;
+using Archeus.Battle.Scheduling;
 using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Components.Tags;
@@ -53,6 +54,9 @@ public static class CardEntityBuilder
         );
 
         ecb.AddBuffer<ActiveEffect>(character);
+        var actions = ecb.AddBuffer<ActionProgramBinding>(character);
+        for (int i = 0; i < definition.Actions.Length; i++)
+            actions.Add(definition.Actions[i]);
 
         for (int i = 0; i < definition.BehaviourIndices.Length; i++)
         {

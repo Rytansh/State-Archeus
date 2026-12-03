@@ -122,6 +122,24 @@ namespace Archeus.Battle.Systems.Presentation
                                 .Plan.BattleRuntimeID == battleID
                         )
                             EntityManager.DestroyEntity(plan);
+
+                using var boundaryQuery = EntityManager.CreateEntityQuery(
+                    ComponentType.ReadOnly<PresentationPhaseBoundary>()
+                );
+
+                using var boundaries = boundaryQuery.ToEntityArray(Allocator.Temp);
+
+                foreach (Entity entity in boundaries)
+                {
+                    var boundary = EntityManager.GetComponentData<PresentationPhaseBoundary>(
+                        entity
+                    );
+
+                    if (boundary.VisibleState.State.BattleRuntimeID == battleID)
+                    {
+                        EntityManager.DestroyEntity(entity);
+                    }
+                }
             }
         }
     }

@@ -84,6 +84,22 @@ public partial struct BattlePresentationAssemblySystem : ISystem
     {
         PresentationFactMetadata metadata = fact.FactMetadata;
 
+        if (fact.FactType == PresentationFactType.PhaseChanged)
+        {
+            Entity boundary = state.EntityManager.CreateEntity();
+
+            state.EntityManager.AddComponentData(
+                boundary,
+                new PresentationPhaseBoundary
+                {
+                    Sequence = metadata.Sequence,
+                    VisibleState = fact.FactPayload.PhaseState,
+                }
+            );
+
+            return;
+        }
+
         if (metadata.ActionExecutionID == PresentationFactMetadata.NoAction)
         {
             // standalone route later

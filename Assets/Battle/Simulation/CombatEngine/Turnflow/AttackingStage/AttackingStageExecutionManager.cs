@@ -1,6 +1,10 @@
+using Archeus.Battle.Buffers.Presentation;
 using Archeus.Battle.Components.Core;
+using Archeus.Battle.Components.Ownership;
+using Archeus.Battle.Components.Presentation;
 using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Components.Turns;
+using Archeus.Battle.Presentation.Facts;
 using Archeus.Battle.Presentation.State;
 using Archeus.Battle.Scheduling;
 using Unity.Entities;
@@ -34,6 +38,7 @@ namespace Archeus.Battle.Runtime
             epoch.Value++;
             em.SetComponentData(battle, epoch);
             em.SetComponentData(battle, new BattleState { Phase = phase });
+            EmitPhaseChanged(em, battle, epoch.Value);
             return true;
         }
 
@@ -212,6 +217,81 @@ namespace Archeus.Battle.Runtime
                 data
             );
             return true;
+        }
+
+        private static void EmitPhaseChanged(EntityManager em, Entity battle, uint phaseEpoch)
+        {
+            if (
+                !em.HasBuffer<PresentationFact>(battle)
+                || !em.HasComponent<PresentationSequenceCounter>(battle)
+                || !em.HasComponent<BattleID>(battle)
+                || !em.HasComponent<TurnCounter>(battle)
+                || !em.HasComponent<ActiveTurnPlayer>(battle)
+            )
+            {
+                return;
+            }
+
+            var activePlayer = em.GetComponentData<ActiveTurnPlayer>(battle).Player;
+
+            if (!em.Exists(activePlayer) || !em.HasComponent<BattleSideAssignment>(activePlayer))
+            {
+                return;
+            }
+
+            var counter = em.GetComponentData<PresentationSequenceCounter>(battle);
+
+            if (counter.NextSequence == uint.MaxValue)
+            {
+                ActionQueueService.Fail(em, battle, SchedulerFailure.IdentityExhausted);
+
+                return;
+            }
+
+            uint contextID = 0;
+
+            if (ActionQueueService.TryActive(em, battle, out _, out var context))
+            {
+                contextID = context.ContextID;
+            }
+
+            ulong battleID = em.GetComponentData<BattleID>(battle).Value;
+
+            var projectedState = PresentationStateBuilder.BuildBattle(
+                battleID,
+                em.GetComponentData<BattleState>(battle),
+                em.GetComponentData<TurnCounter>(battle),
+                em.GetComponentData<BattleSideAssignment>(activePlayer).Side
+            );
+
+            var fact = new PresentationFact
+            {
+                FactType = PresentationFactType.PhaseChanged,
+
+                FactMetadata = new PresentationFactMetadata
+                {
+                    BattleRuntimeID = battleID,
+                    Sequence = counter.NextSequence++,
+
+                    ActionExecutionID = PresentationFactMetadata.NoAction,
+                    ActionResultIndex = PresentationFactMetadata.NoActionResult,
+                    HitIndex = PresentationFactMetadata.NoHit,
+                },
+
+                FactPayload = new PresentationFactPayload
+                {
+                    PhaseState = new BattleVisibleState
+                    {
+                        State = projectedState,
+                        ActiveContextID = contextID,
+                        PhaseEpoch = phaseEpoch,
+                    },
+                },
+            };
+
+            em.GetBuffer<PresentationFact>(battle).Add(fact);
+
+            em.SetComponentData(battle, counter);
         }
 
         private static void SetActivePlayer(EntityManager em, Entity battle, Entity player)

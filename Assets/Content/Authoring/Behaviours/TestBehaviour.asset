@@ -14,12 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ID: TestBehaviour
   Triggers:
-  - EventType: 0
-    Phase: 0
-    OwnerType: 1
-    VMProgramID: TestAOEAttack
-    Priority: 0
-    Conditions: []
   - EventType: 13
     Phase: 0
     OwnerType: 2
@@ -29,9 +23,11 @@ MonoBehaviour:
     - Type: 0
       Target: 0
       Value: 80
+      ReferenceID: 0
     - Type: 4
       Target: 1
       Value: 100
+      ReferenceID: 0
   - EventType: 1
     Phase: 0
     OwnerType: 0

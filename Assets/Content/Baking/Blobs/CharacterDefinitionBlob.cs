@@ -1,4 +1,5 @@
 using Archeus.Content.Lookup;
+using Archeus.Battle.Scheduling;
 using Unity.Entities;
 
 namespace Archeus.Content.Blobs
@@ -18,6 +19,7 @@ namespace Archeus.Content.Blobs
         public uint SuperchargedAttackID;
         public uint FinalTrumpSkillID;
         public BlobArray<int> BehaviourIndices;
+        public BlobArray<ActionProgramBinding> Actions;
     }
 
     public struct CharacterBlobBaseStats

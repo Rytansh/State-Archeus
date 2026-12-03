@@ -23,6 +23,7 @@ namespace Archeus.Battle.Data.Events
         DamageConfirmed,
         DamageCalculated,
         DamageMitigated,
+        DamageFinalised,
         DamageResolved,
         DamageApplied,
         DamageReceived,

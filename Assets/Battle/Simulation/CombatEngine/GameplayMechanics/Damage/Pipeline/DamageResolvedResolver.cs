@@ -25,13 +25,14 @@ namespace Archeus.Battle.Events.Resolvers
             Entity target = evt.Target;
 
             CurrentHealth hp = ctx.HealthLookup[target];
-            float oldHp = hp.Value;
 
+            float oldHp = hp.Value;
             float damageToApply = evt.Payload.Damage.FinalDamage;
 
             // Apply the damage
             hp.Value = Math.Max(0f, hp.Value - damageToApply);
             ctx.HealthLookup[target] = hp;
+
             Archeus.Battle.Scheduling.ActionResolution.MarkApplied(
                 ref ctx,
                 evt.ActionData.ActionExecutionID
@@ -67,6 +68,9 @@ namespace Archeus.Battle.Events.Resolvers
             {
                 Damage = damageToApply,
                 IsCrit = didCrit,
+
+                HealthBefore = oldHp,
+                HealthAfter = hp.Value,
             };
 
             PresentationFactContext factContext = new PresentationFactContext

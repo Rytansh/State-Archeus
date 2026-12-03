@@ -9,6 +9,7 @@ using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Presentation.State;
+using Archeus.Gameplay.Stats;
 using Unity.Entities;
 
 namespace Archeus.Battle.Scheduling
@@ -135,6 +136,68 @@ namespace Archeus.Battle.Scheduling
             return false;
         }
 
+        public static bool MeetsLeadActionRestriction(EntityManager em, Entity actor, Entity battle)
+        {
+            Entity owner = em.GetComponentData<CardOwner>(actor).Player;
+
+            if (!em.HasComponent<LeadCharacter>(owner))
+                return true;
+
+            Entity lead = em.GetComponentData<LeadCharacter>(owner).Value;
+
+            if (actor != lead)
+                return true;
+
+            if (HasPrimeLeadPrivilege(em, actor, battle))
+                return true;
+
+            foreach (FieldCard field in em.GetBuffer<FieldCard>(owner))
+            {
+                if (field.Card == actor)
+                    continue;
+
+                if (!IsLivingFieldActor(em, field.Card, battle))
+                    continue;
+
+                if (!em.HasComponent<CharacterTag>(field.Card))
+                    continue;
+
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool HasPrimeLeadPrivilege(EntityManager em, Entity actor, Entity battle)
+        {
+            if (
+                !em.HasComponent<CardDefinitionID>(actor)
+                || !em.HasComponent<BattleContentRegistry>(battle)
+            )
+                return false;
+
+            uint definitionID = em.GetComponentData<CardDefinitionID>(actor).Value;
+
+            var registry = em.GetComponentData<BattleContentRegistry>(
+                battle
+            ).BattleRegistryReference;
+
+            if (!registry.IsCreated)
+                return false;
+
+            ref var characters = ref registry.Value.Characters;
+
+            for (int i = 0; i < characters.Length; i++)
+            {
+                ref var definition = ref characters[i];
+
+                if (definition.ID == definitionID)
+                    return definition.Rarity == (byte)CharacterRarity.PUS;
+            }
+
+            return false;
+        }
+
         public static bool IsLivingFieldActor(EntityManager em, Entity actor, Entity battle)
         {
             return Belongs(em, actor, battle)
@@ -154,6 +217,7 @@ namespace Archeus.Battle.Scheduling
         public static bool CanReceiveExtraAction(EntityManager em, Entity actor, Entity battle)
         {
             return IsLivingFieldActor(em, actor, battle)
+                && MeetsLeadActionRestriction(em, actor, battle)
                 && (
                     !em.HasComponent<ActionEligibility>(actor)
                     || em.GetComponentData<ActionEligibility>(actor).ManualMask != 0
@@ -182,16 +246,22 @@ namespace Archeus.Battle.Scheduling
         )
         {
             definition = default;
+            bool hasAuthoredType = false;
             if (em.HasBuffer<ActionProgramBinding>(action.Source))
                 foreach (var binding in em.GetBuffer<ActionProgramBinding>(action.Source))
-                    if (
-                        binding.Type == action.CharacterAction
-                        && binding.DefinitionID == action.DefinitionID
-                    )
+                {
+                    if (binding.Type != action.CharacterAction)
+                        continue;
+                    hasAuthoredType = true;
+                    if (binding.DefinitionID == action.DefinitionID)
                     {
                         definition = binding;
                         return binding.ProgramIndex >= 0 && binding.EnergyCost >= 0;
                     }
+                }
+            // A stale/legacy ID 0 must not bypass a character's real authored attack.
+            if (hasAuthoredType)
+                return false;
             if (
                 action.DefinitionID != 0
                 || (
@@ -265,6 +335,10 @@ namespace Archeus.Battle.Scheduling
                 && action.SubmittedByPlayer != owner
             )
                 return false;
+
+            if (!MeetsLeadActionRestriction(em, action.Source, battle))
+                return false;
+
             if (em.HasComponent<ActionEligibility>(action.Source))
             {
                 var eligibility = em.GetComponentData<ActionEligibility>(action.Source);
@@ -349,15 +423,18 @@ namespace Archeus.Battle.Scheduling
         private static Entity contextEntity(EntityManager em, Entity battle) =>
             em.GetComponentData<AttackingStageExecutionInstance>(battle).Context;
 
-        public static bool TryPlan(
+        // Read-only validation shared by queue insertion and UI projection.
+        public static bool TryPreparePlan(
             EntityManager em,
             Entity battle,
             Entity player,
-            PlannedAction action,
-            out uint id
+            ref PlannedAction action,
+            out Entity context,
+            out AttackingStageExecutionContext data
         )
         {
-            id = 0;
+            context = Entity.Null;
+            data = default;
             if (
                 !Healthy(em, battle)
                 || em.GetComponentData<BattleState>(battle).Phase != BattlePhase.Planning
@@ -371,7 +448,7 @@ namespace Archeus.Battle.Scheduling
                 || !em.GetComponentData<Archeus.Battle.Snapshots.StageSnapshotStatus>(
                     battle
                 ).IsValid
-                || !TryActive(em, battle, out Entity context, out var data)
+                || !TryActive(em, battle, out context, out data)
                 || data.ActingPlayer != player
                 || !em.HasComponent<RemainingActionPoints>(player)
                 || em.GetComponentData<RemainingActionPoints>(player).Value <= 0
@@ -395,6 +472,21 @@ namespace Archeus.Battle.Scheduling
                     && pending.PrimaryTarget == action.PrimaryTarget
                 )
                     return false;
+            return buffer.Length < ActionQueueAlgorithms.MaximumPendingActions;
+        }
+
+        public static bool TryPlan(
+            EntityManager em,
+            Entity battle,
+            Entity player,
+            PlannedAction action,
+            out uint id
+        )
+        {
+            id = 0;
+            if (!TryPreparePlan(em, battle, player, ref action, out Entity context, out var data))
+                return false;
+            var buffer = em.GetBuffer<PlannedAction>(context);
             action.ReservedAP = 1;
             if (
                 !TryInsert(

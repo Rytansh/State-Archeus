@@ -131,7 +131,25 @@ namespace Archeus.Battle.Systems.Presentation
                 && actionOrder.State.BattleID != snapshot.Battle.BattleRuntimeID
             )
                 actionOrder.Transitions.Clear();
+
             actionOrder.State = snapshot.ActionOrder;
+
+            Entity battleEntity = battleStateQuery.GetSingletonEntity();
+
+            if (!EntityManager.HasComponent<BattleVisibleState>(battleEntity))
+            {
+                EntityManager.AddComponentData(
+                    battleEntity,
+                    new BattleVisibleState
+                    {
+                        State = snapshot.Battle,
+
+                        ActiveContextID = snapshot.ActionOrder?.ActiveContextID ?? 0,
+
+                        PhaseEpoch = snapshot.ActionOrder?.PhaseEpoch ?? 0,
+                    }
+                );
+            }
             ApplyMirrorRevision(snapshot.Battle.BattleRuntimeID, snapshot.Revision);
 
             Logging.Info(

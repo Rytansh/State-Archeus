@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using Archeus.Battle.Buffers.Presentation;
+using Archeus.Battle.Presentation.Facts;
+using Archeus.Battle.Presentation.Plans;
 using Archeus.Battle.Presentation.State;
 using Archeus.Core.Debugging;
 using Unity.Collections;
@@ -13,46 +17,39 @@ namespace Archeus.Battle.Presentation.Presenters
         public int Reconcile(
             EntityManager entityManager,
             EntityQuery characterStateQuery,
-            ulong actionExecutionID
+            PresentationExecutionPlan plan
         )
         {
+            var expectedHealth = CollectExpectedHealth(plan);
+
             using NativeArray<Entity> entities = characterStateQuery.ToEntityArray(Allocator.Temp);
 
             int correctedCount = 0;
+            int checkedCount = 0;
 
-            for (int i = 0; i < entities.Length; i++)
+            foreach (Entity entity in entities)
             {
-                Entity entity = entities[i];
+                var characterState = entityManager.GetComponentData<CharacterPresentationState>(
+                    entity
+                );
 
-                CharacterPresentationState authoritative =
-                    entityManager.GetComponentData<CharacterPresentationState>(entity);
+                if (!expectedHealth.TryGetValue(characterState.RuntimeID, out var expected))
+                {
+                    continue;
+                }
 
-                CharacterVisibleState visible =
-                    entityManager.GetComponentData<CharacterVisibleState>(entity);
+                checkedCount++;
 
-                bool healthMismatch =
-                    math.abs(visible.Health - authoritative.CurrentHealth) > HealthEpsilon;
+                var visible = entityManager.GetComponentData<CharacterVisibleState>(entity);
 
-                bool aliveMismatch = visible.IsAlive != authoritative.IsAlive;
-
-                if (!healthMismatch && !aliveMismatch)
+                if (math.abs(visible.Health - expected.Health) <= HealthEpsilon)
                 {
                     continue;
                 }
 
                 float previousHealth = visible.Health;
 
-                bool previousAlive = visible.IsAlive;
-
-                /*
-                 * Reconciliation does not calculate gameplay.
-                 *
-                 * It copies already-authoritative projected
-                 * state into the visible presentation state.
-                 */
-                visible.Health = authoritative.CurrentHealth;
-
-                visible.IsAlive = authoritative.IsAlive;
+                visible.Health = expected.Health;
 
                 entityManager.SetComponentData(entity, visible);
 
@@ -61,29 +58,64 @@ namespace Archeus.Battle.Presentation.Presenters
                 Logging.Warn(
                     LogCategory.Presentation,
                     $"[VISIBLE STATE RECONCILE] "
-                        + $"Action={actionExecutionID} | "
-                        + $"Character="
-                        + $"{authoritative.RuntimeID} | "
-                        + $"Health="
-                        + $"{previousHealth}"
-                        + $" -> "
-                        + $"{visible.Health} | "
-                        + $"Alive="
-                        + $"{previousAlive}"
-                        + $" -> "
-                        + $"{visible.IsAlive}"
+                        + $"Action={plan.ActionExecutionID} | "
+                        + $"Character={characterState.RuntimeID} | "
+                        + $"Sequence={expected.Sequence} | "
+                        + $"Health={previousHealth} -> {visible.Health}"
                 );
             }
 
             Logging.Info(
                 LogCategory.Presentation,
                 $"[VISIBLE STATE RECONCILE COMPLETE] "
-                    + $"Action={actionExecutionID} | "
-                    + $"Checked={entities.Length} | "
+                    + $"Action={plan.ActionExecutionID} | "
+                    + $"Checked={checkedCount} | "
                     + $"Corrected={correctedCount}"
             );
 
             return correctedCount;
+        }
+
+        private static Dictionary<uint, (ulong Sequence, float Health)> CollectExpectedHealth(
+            PresentationExecutionPlan plan
+        )
+        {
+            var expectedHealth = new Dictionary<uint, (ulong Sequence, float Health)>();
+
+            foreach (PresentationFact fact in plan.SourceFacts)
+            {
+                if (!TryReadHealthAfter(in fact, out float health))
+                    continue;
+
+                uint targetID = fact.FactMetadata.TargetRuntimeID;
+                ulong sequence = fact.FactMetadata.Sequence;
+
+                if (
+                    expectedHealth.TryGetValue(targetID, out var previous)
+                    && previous.Sequence >= sequence
+                )
+                {
+                    continue;
+                }
+
+                expectedHealth[targetID] = (sequence, health);
+            }
+
+            return expectedHealth;
+        }
+
+        private static bool TryReadHealthAfter(in PresentationFact fact, out float health)
+        {
+            switch (fact.FactType)
+            {
+                case PresentationFactType.DamageApplied:
+                    health = fact.FactPayload.HitPayload.HealthAfter;
+                    return true;
+
+                default:
+                    health = default;
+                    return false;
+            }
         }
     }
 }

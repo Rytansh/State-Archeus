@@ -90,6 +90,8 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Components.Presentation.PresentationActionPacket));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Presentation.PresentationPacketCompiledTag>();
             registered.Add(typeof(global::Archeus.Battle.Components.Presentation.PresentationPacketCompiledTag));
+            SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Presentation.PresentationPhaseBoundary>();
+            registered.Add(typeof(global::Archeus.Battle.Components.Presentation.PresentationPhaseBoundary));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Presentation.PresentationPlanPlaybackState>();
             registered.Add(typeof(global::Archeus.Battle.Components.Presentation.PresentationPlanPlaybackState));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Presentation.PresentationSequenceCounter>();
@@ -174,6 +176,8 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Input.SchedulerDebugAuthority));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Presentation.State.BattlePresentationState>();
             registered.Add(typeof(global::Archeus.Battle.Presentation.State.BattlePresentationState));
+            SnapshotComponents.RegisterComponent<global::Archeus.Battle.Presentation.State.BattleVisibleState>();
+            registered.Add(typeof(global::Archeus.Battle.Presentation.State.BattleVisibleState));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Presentation.State.CardPresentationState>();
             registered.Add(typeof(global::Archeus.Battle.Presentation.State.CardPresentationState));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Presentation.State.CharacterPresentationState>();

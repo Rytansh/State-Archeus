@@ -80,6 +80,7 @@ namespace Archeus.Game.Bootstrap
             );
 
             PresentationRecipeRegistry recipeRegistry = new PresentationRecipeRegistry();
+            rootContext.Register(new ActionPresentationLibrary(recipeRegistry));
 
             Entity recipeRegistryEntity = entityManager.CreateEntity();
 

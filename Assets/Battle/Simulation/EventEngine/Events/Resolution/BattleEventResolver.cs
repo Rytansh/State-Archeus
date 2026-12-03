@@ -40,6 +40,9 @@ namespace Archeus.Battle.Events.Resolvers
                 case BattleEventType.DamageMitigated:
                     DamageMitigatedResolver.Resolve(ref context, evt, in emissionContext);
                     break;
+                case BattleEventType.DamageFinalised:
+                    DamageFinalisedResolver.Resolve(ref context, evt, in emissionContext);
+                    break;
                 case BattleEventType.DamageResolved:
                     DamageResolvedResolver.Resolve(ref context, evt, in emissionContext);
                     break;

@@ -27,6 +27,28 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             );
         List<EffectDefinition> validEffectDefinitions =
             EffectDefinitionParser.FilterValidEffectDefinitions(authoring.EffectDefinitions);
+        // Track referenced assets so edits invalidate the baked registry.
+        foreach (var character in validCharacterDefinitions)
+        {
+            DependsOn(character);
+            if (character.Actions == null) continue;
+            foreach (var action in character.Actions)
+            {
+                DependsOn(action);
+                if (action != null)
+                {
+                    DependsOn(action.Program);
+#if UNITY_EDITOR
+                    string path = UnityEditor.AssetDatabase.GetAssetPath(action);
+                    if (!path.Contains("/Resources/Archeus/Actions/"))
+                        throw new System.InvalidOperationException(
+                            $"Action {action.ID} must be in Resources/Archeus/Actions for the MVP presentation lookup.");
+#endif
+                }
+            }
+        }
+        CharacterActionBaking.CollectPrograms(validCharacterDefinitions, validAbilityProgramDefinitions);
+        foreach (var program in validAbilityProgramDefinitions) DependsOn(program);
         Entity ContentRegistryEntity = GetEntity(TransformUsageFlags.None);
 
         var programIDToIndex = new Dictionary<uint, int>();
@@ -79,7 +101,8 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                 validCharacterDefinitions,
                 ref charactersToBake,
                 builder,
-                behaviourIDToIndex
+                behaviourIDToIndex,
+                programIDToIndex
             );
             BakeAllSkills(validSkillDefinitions, ref skillsToBake, builder, behaviourIDToIndex);
             BakeAllBehaviours(
@@ -111,12 +134,13 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         List<CharacterDefinition> characterDefs,
         ref BlobBuilderArray<CharacterDefinitionBlob> outputArray,
         BlobBuilder builder,
-        Dictionary<uint, int> behaviourMap
+        Dictionary<uint, int> behaviourMap,
+        Dictionary<uint, int> programMap
     )
     {
         for (int i = 0; i < characterDefs.Count; i++)
         {
-            WriteCharacter(ref outputArray[i], characterDefs[i], ref builder, behaviourMap);
+            WriteCharacter(ref outputArray[i], characterDefs[i], ref builder, behaviourMap, programMap);
             Logging.Info(
                 LogCategory.Content,
                 "Baked character " + characterDefs[i].Name + " successfully."
@@ -197,7 +221,8 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         ref CharacterDefinitionBlob blob,
         CharacterDefinition def,
         ref BlobBuilder builder,
-        Dictionary<uint, int> behaviourMap
+        Dictionary<uint, int> behaviourMap,
+        Dictionary<uint, int> programMap
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
@@ -224,6 +249,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         blob.NormalAttackID = StableHash32.HashFromString(def.NormalAttackID);
         blob.SuperchargedAttackID = StableHash32.HashFromString(def.SuperchargedAttackID);
         blob.FinalTrumpSkillID = StableHash32.HashFromString(def.FinalTrumpSkillID);
+        CharacterActionBaking.WriteBindings(ref blob.Actions, def, builder, programMap);
 
         var behaviourIndices = builder.Allocate(ref blob.BehaviourIndices, def.BehaviourIDs.Count);
 

@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Data.Actions;
+using Archeus.Battle.Presentation;
 using Archeus.Battle.Presentation.Presenters;
 using Archeus.Battle.Presentation.State;
 using Archeus.Battle.Scheduling;
 using Archeus.Game.BattleLoading;
 using Archeus.Game.Bootstrap;
 using Archeus.Game.Input;
-using Unity.Collections;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -61,10 +61,6 @@ namespace Archeus.Battle.Presentation.Input
         [SerializeField]
         private BattleSide controlledSide = BattleSide.SideA;
 
-        [Header("Action offers (authoring-time MVP)")]
-        [SerializeField]
-        private PlanningActionCatalog actionCatalog;
-
         private readonly List<BattlePanelButton> buttons = new();
         private bool choosingTarget;
         private PendingAction pending;
@@ -73,6 +69,12 @@ namespace Archeus.Battle.Presentation.Input
         public event Action<PlanningTargetingRequest> TargetingStarted;
         public event Action TargetingEnded;
 
+        // Zero means no manually selected primary target. AoE target highlights
+        // can be derived by a visual presenter from TargetingStarted + mirror.
+        public event Action<uint> TargetSelectionChanged;
+        public bool IsPreviewActive => choosingTarget;
+        public uint SelectedTargetRuntimeID => pending.TargetRuntimeID;
+
         private struct PendingAction
         {
             public ulong BattleID;
@@ -80,7 +82,8 @@ namespace Archeus.Battle.Presentation.Input
             public uint ContextID;
             public uint PhaseEpoch;
             public uint SourceRuntimeID;
-            public PlanningActionOption Offer;
+            public uint TargetRuntimeID;
+            public PlanningActionOffer Offer;
         }
 
         private void OnEnable()
@@ -90,7 +93,6 @@ namespace Archeus.Battle.Presentation.Input
                 || fieldSelectionPanel == null
                 || battlefieldRaycaster == null
                 || launchCoordinator == null
-                || actionCatalog == null
             )
             {
                 Debug.LogError("[Planning Interaction] Missing required references.", this);
@@ -149,11 +151,24 @@ namespace Archeus.Battle.Presentation.Input
                     || pending.ContextID != order.ActiveContextID
                     || pending.PhaseEpoch != order.PhaseEpoch
                     || selection.RuntimeID != pending.SourceRuntimeID
-                    || !CanSubmitFrom(selection, em, order)
+                    || !TryRefreshPendingOffer(order)
                 )
                 {
                     CancelTargeting(false);
                     selectionController.ClearSelection();
+                    return;
+                }
+
+                // Invalidate a previously selected target if state changes.
+                if (
+                    RequiresPrimaryTarget(pending.Offer.TargetMode)
+                    && pending.TargetRuntimeID != 0
+                    && !pending.Offer.AllowsTarget(pending.TargetRuntimeID)
+                )
+                {
+                    pending.TargetRuntimeID = 0;
+                    RefreshPreview();
+                    TargetSelectionChanged?.Invoke(0);
                 }
                 return;
             }
@@ -186,27 +201,22 @@ namespace Archeus.Battle.Presentation.Input
             lastRenderedOrder = order;
             buttons.Clear();
 
-            if (IsSelectableActor(selection, em, order))
+            if (
+                selection.Kind == BattleSelectionKind.FieldCharacter
+                && selection.Side == controlledSide
+            )
             {
-                bool hasAP = ActiveContextAP(order) > 0;
-                for (int i = 0; i < actionCatalog.Count; i++)
+                for (int i = 0; i < order.Offers.Length; i++)
                 {
-                    PlanningActionOption offer = actionCatalog.Get(i);
-                    if (offer == null || !offer.AppliesTo(selection.DefinitionID))
+                    PlanningActionOffer offer = order.Offers[i];
+                    if (offer.SourceRuntimeID != selection.RuntimeID)
                         continue;
-
-                    // Transformation currently must execute IN planning, while the
-                    // existing QueueAction command executes in attacking. Do not
-                    // surface a button that would violate that gameplay contract.
-                    if (offer.ActionType == CharacterActionType.Transformation)
-                        continue;
-
                     buttons.Add(
                         new BattlePanelButton(
                             BattlePanelAction.PlanCharacterAction,
-                            offer.Label,
+                            GetLabel(offer),
                             payload: i,
-                            enabled: hasAP
+                            enabled: offer.Enabled
                         )
                     );
                 }
@@ -223,11 +233,16 @@ namespace Archeus.Battle.Presentation.Input
                 return;
             }
 
+            if (button.Action == BattlePanelAction.ConfirmTargeting)
+            {
+                ConfirmTargeting();
+                return;
+            }
+
             if (
                 button.Action != BattlePanelAction.PlanCharacterAction
                 || choosingTarget
                 || button.Payload < 0
-                || button.Payload >= actionCatalog.Count
             )
                 return;
 
@@ -238,15 +253,21 @@ namespace Archeus.Battle.Presentation.Input
                 return;
 
             BattleSelection selection = selectionController.CurrentSelection;
-            if (!CanSubmitFrom(selection, em, order))
+            // The payload is an index into the exact snapshot rendered by the menu.
+            // A new snapshot can reorder offers, so never reinterpret a stale index.
+            if (!ReferenceEquals(order, lastRenderedOrder))
+            {
+                ConfigureActions(selection, em, order);
                 return;
-
-            PlanningActionOption offer = actionCatalog.Get(button.Payload);
+            }
             if (
-                offer == null
-                || !offer.AppliesTo(selection.DefinitionID)
-                || offer.ActionType == CharacterActionType.Transformation
+                selection.Kind != BattleSelectionKind.FieldCharacter
+                || selection.Side != controlledSide
+                || button.Payload >= order.Offers.Length
             )
+                return;
+            PlanningActionOffer offer = order.Offers[button.Payload];
+            if (!offer.Enabled || offer.SourceRuntimeID != selection.RuntimeID)
                 return;
 
             pending = new PendingAction
@@ -263,16 +284,14 @@ namespace Archeus.Battle.Presentation.Input
             {
                 case ActionTargetMode.SingleEnemy:
                 case ActionTargetMode.SingleAlly:
+                case ActionTargetMode.AllEnemies:
+                case ActionTargetMode.None:
                     BeginTargeting();
                     break;
 
                 case ActionTargetMode.Self:
-                    Submit(pending.SourceRuntimeID);
-                    break;
-
-                case ActionTargetMode.AllEnemies:
-                case ActionTargetMode.None:
-                    Submit(0);
+                    pending.TargetRuntimeID = pending.SourceRuntimeID;
+                    BeginTargeting();
                     break;
 
                 default:
@@ -285,27 +304,92 @@ namespace Archeus.Battle.Presentation.Input
             }
         }
 
+        private static bool RequiresPrimaryTarget(ActionTargetMode mode) =>
+            mode == ActionTargetMode.SingleEnemy || mode == ActionTargetMode.SingleAlly;
+
         private void BeginTargeting()
         {
-            Debug.Log("[Planning] Entering targeting mode.");
             choosingTarget = true;
-
-            // Prevent the normal selection controller from replacing our source
-            // with the clicked enemy/allied target.
             selectionController.SetDismissalSuppressed(true);
-
-            fieldSelectionPanel.SetDetails(pending.Offer.Label, "Choose a target");
-            buttons.Clear();
-            buttons.Add(new BattlePanelButton(BattlePanelAction.CancelTargeting, "Cancel"));
-            fieldSelectionPanel.SetActions(buttons);
+            RefreshPreview();
 
             TargetingStarted?.Invoke(
                 new PlanningTargetingRequest(
                     pending.SourceRuntimeID,
                     pending.Offer.TargetMode,
-                    pending.Offer.PresentationProfile
+                    GetProfile(pending.Offer)
                 )
             );
+            TargetSelectionChanged?.Invoke(pending.TargetRuntimeID);
+        }
+
+        private void RefreshPreview()
+        {
+            ActionTargetMode mode = pending.Offer.TargetMode;
+            string details = mode switch
+            {
+                ActionTargetMode.SingleEnemy => pending.TargetRuntimeID == 0
+                    ? "Choose an enemy"
+                    : $"Enemy {pending.TargetRuntimeID} selected",
+                ActionTargetMode.SingleAlly => pending.TargetRuntimeID == 0
+                    ? "Choose an ally"
+                    : $"Ally {pending.TargetRuntimeID} selected",
+                ActionTargetMode.AllEnemies => "Targets all enemies",
+                ActionTargetMode.Self => "Targets this character",
+                _ => "No target required",
+            };
+            fieldSelectionPanel.SetDetails(GetLabel(pending.Offer), details);
+            buttons.Clear();
+            buttons.Add(new BattlePanelButton(BattlePanelAction.CancelTargeting, "Cancel"));
+            buttons.Add(
+                new BattlePanelButton(
+                    BattlePanelAction.ConfirmTargeting,
+                    "Confirm",
+                    enabled: !RequiresPrimaryTarget(mode) || pending.TargetRuntimeID != 0
+                )
+            );
+            fieldSelectionPanel.SetActions(buttons);
+        }
+
+        private bool TryReadPending(out EntityManager em, out ActionOrderSnapshot order)
+        {
+            order = null;
+            if (!choosingTarget || pending.Offer == null)
+            {
+                em = default;
+                return false;
+            }
+            BattleSelection selection = selectionController.CurrentSelection;
+            return TryGetPlanningState(out BattlePresentationState battle, out em)
+                && TryGetActionOrder(em, battle, out order)
+                && pending.BattleID == battle.BattleRuntimeID
+                && pending.TurnNumber == battle.TurnNumber
+                && pending.ContextID == order.ActiveContextID
+                && pending.PhaseEpoch == order.PhaseEpoch
+                && pending.SourceRuntimeID == selection.RuntimeID
+                && TryRefreshPendingOffer(order);
+        }
+
+        public void ConfirmTargeting()
+        {
+            if (!choosingTarget)
+                return;
+            if (!TryReadPending(out EntityManager em, out ActionOrderSnapshot order))
+            {
+                CancelTargeting(false);
+                selectionController.ClearSelection();
+                return;
+            }
+
+            ActionTargetMode mode = pending.Offer.TargetMode;
+            if (RequiresPrimaryTarget(mode) && !pending.Offer.AllowsTarget(pending.TargetRuntimeID))
+            {
+                pending.TargetRuntimeID = 0;
+                RefreshPreview();
+                TargetSelectionChanged?.Invoke(0);
+                return;
+            }
+            Submit(pending.TargetRuntimeID);
         }
 
         private void OnCharacterClicked(CharacterPresenter clicked)
@@ -313,25 +397,23 @@ namespace Archeus.Battle.Presentation.Input
             if (!choosingTarget || clicked == null)
                 return;
 
-            if (
-                !TryGetPlanningState(out BattlePresentationState battle, out EntityManager em)
-                || !TryGetActionOrder(em, battle, out ActionOrderSnapshot order)
-                || pending.BattleID != battle.BattleRuntimeID
-                || pending.TurnNumber != battle.TurnNumber
-                || pending.ContextID != order.ActiveContextID
-                || pending.PhaseEpoch != order.PhaseEpoch
-                || !CanSubmitFrom(selectionController.CurrentSelection, em, order)
-            )
+            if (!TryReadPending(out EntityManager em, out ActionOrderSnapshot order))
             {
                 CancelTargeting(false);
                 selectionController.ClearSelection();
                 return;
             }
 
-            if (!IsValidTarget(clicked.RuntimeID, em, order, pending.Offer.TargetMode))
+            if (
+                !RequiresPrimaryTarget(pending.Offer.TargetMode)
+                || !pending.Offer.AllowsTarget(clicked.RuntimeID)
+            )
                 return;
 
-            Submit(clicked.RuntimeID);
+            // Choosing a target changes preview state only. Confirm submits.
+            pending.TargetRuntimeID = clicked.RuntimeID;
+            RefreshPreview();
+            TargetSelectionChanged?.Invoke(clicked.RuntimeID);
         }
 
         private void OnBackgroundClicked()
@@ -340,6 +422,7 @@ namespace Archeus.Battle.Presentation.Input
                 CancelTargeting(true);
         }
 
+        /// <summary>Also callable by a dedicated Cancel button or camera interaction UI.</summary>
         public void CancelTargeting() => CancelTargeting(true);
 
         private void CancelTargeting(bool restorePanel)
@@ -359,6 +442,8 @@ namespace Archeus.Battle.Presentation.Input
             )
             {
                 BattleSelection selection = selectionController.CurrentSelection;
+                if (selection.IsNone)
+                    return;
                 fieldSelectionPanel.Show(selection);
                 ConfigureActions(selection, em, order);
             }
@@ -381,107 +466,62 @@ namespace Archeus.Battle.Presentation.Input
                 pending.Offer.DefinitionID
             );
 
+            // The input gateway queues a command; the simulation still decides
+            // whether it is legal. Never deduct AP or mutate the queue here.
             CancelTargeting(false);
             pending = default;
             selectionController.ClearSelection();
         }
 
-        private bool IsSelectableActor(
-            BattleSelection selection,
-            EntityManager em,
-            ActionOrderSnapshot order
-        )
+        private bool TryRefreshPendingOffer(ActionOrderSnapshot order)
         {
-            if (
-                selection.Kind != BattleSelectionKind.FieldCharacter
-                || selection.Side != controlledSide
-                || selection.CardType != RuntimeCardType.Character
-                || !BattleInteractionMirror.TryGetCard(
-                    em,
-                    selection.RuntimeID,
-                    out CardPresentationState card
-                )
-                || card.Side != controlledSide
-                || card.CardType != RuntimeCardType.Character
-                || card.Location.Zone != CardPresentationZone.Field
-                || !IsAlive(em, selection.RuntimeID)
-                || order.Failure != SchedulerFailure.None
-                || order.ActiveContextID == 0
-                || !Contains(order.Actors, selection.RuntimeID)
-            )
+            if (pending.Offer == null)
                 return false;
-
-            ActionOrderContextView context = ActiveContext(order);
-            return context != null
-                && (context.RestrictedActor == 0 || context.RestrictedActor == selection.RuntimeID);
-        }
-
-        private bool CanSubmitFrom(
-            BattleSelection selection,
-            EntityManager em,
-            ActionOrderSnapshot order
-        ) => IsSelectableActor(selection, em, order) && ActiveContextAP(order) > 0;
-
-        private bool IsValidTarget(
-            uint runtimeID,
-            EntityManager em,
-            ActionOrderSnapshot order,
-            ActionTargetMode mode
-        )
-        {
-            if (
-                !BattleInteractionMirror.TryGetCard(em, runtimeID, out CardPresentationState card)
-                || card.CardType != RuntimeCardType.Character
-                || card.Location.Zone != CardPresentationZone.Field
-                || !IsAlive(em, runtimeID)
-            )
-                return false;
-
-            return mode switch
+            foreach (PlanningActionOffer offer in order.Offers)
             {
-                ActionTargetMode.SingleEnemy => card.Side != controlledSide
-                    && Contains(order.Targets, runtimeID),
-                ActionTargetMode.SingleAlly => card.Side == controlledSide
-                    && Contains(order.Actors, runtimeID),
-                _ => false,
-            };
-        }
-
-        private static bool IsAlive(EntityManager em, uint runtimeID)
-        {
-            using var query = em.CreateEntityQuery(
-                ComponentType.ReadOnly<CharacterPresentationState>()
-            );
-            using NativeArray<CharacterPresentationState> characters =
-                query.ToComponentDataArray<CharacterPresentationState>(Allocator.Temp);
-            foreach (CharacterPresentationState character in characters)
-                if (character.RuntimeID == runtimeID)
-                    return character.IsAlive;
+                if (
+                    offer.SourceRuntimeID != pending.SourceRuntimeID
+                    || offer.DefinitionID != pending.Offer.DefinitionID
+                    || offer.ActionType != pending.Offer.ActionType
+                    || offer.TargetMode != pending.Offer.TargetMode
+                )
+                    continue;
+                if (!offer.Enabled)
+                    return false;
+                pending.Offer = offer;
+                return true;
+            }
             return false;
         }
 
-        private static bool Contains(uint[] list, uint id)
+        private static CharacterActionDefinition FindPresentation(PlanningActionOffer offer)
         {
-            if (list == null)
-                return false;
-            for (int i = 0; i < list.Length; i++)
-                if (list[i] == id)
-                    return true;
-            return false;
-        }
-
-        private static ActionOrderContextView ActiveContext(ActionOrderSnapshot order)
-        {
-            if (order?.Contexts == null)
-                return null;
-            foreach (ActionOrderContextView context in order.Contexts)
-                if (context.ContextID == order.ActiveContextID)
-                    return context;
+            WorldContext context = RunBootstrap.RootContext;
+            if (
+                context != null
+                && context.TryResolve<ActionPresentationLibrary>(out var library)
+                && library.TryGet(offer.DefinitionID, out var definition)
+            )
+                return definition;
             return null;
         }
 
-        private static int ActiveContextAP(ActionOrderSnapshot order) =>
-            ActiveContext(order)?.RemainingAP ?? 0;
+        private static string GetLabel(PlanningActionOffer offer)
+        {
+            var definition = FindPresentation(offer);
+            if (definition != null && !string.IsNullOrWhiteSpace(definition.DisplayName))
+                return definition.DisplayName;
+            return offer.ActionType switch
+            {
+                CharacterActionType.NormalAttack => "Normal Attack",
+                CharacterActionType.SuperchargedAttack => "Supercharged Attack",
+                CharacterActionType.FinalTrumpSkill => "Final Trump Skill",
+                _ => offer.ActionType.ToString(),
+            };
+        }
+
+        private static string GetProfile(PlanningActionOffer offer) =>
+            FindPresentation(offer)?.PresentationProfile ?? "Attack";
 
         private static bool TryGetActionOrder(
             EntityManager em,

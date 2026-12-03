@@ -222,6 +222,7 @@ namespace Archeus.Battle.Scheduling
                     };
                 }
             }
+            result.Offers = PlanningActionPublication.Capture(em, battle);
             return result;
         }
 
@@ -315,6 +316,14 @@ namespace Archeus.Battle.Scheduling
                     .Append(armed.ActorRuntimeID)
                     .Append(':')
                     .Append(armed.TargetRuntimeID);
+            foreach (var offer in state.Offers)
+            {
+                text.Append('o').Append(offer.SourceRuntimeID).Append(':')
+                    .Append(offer.DefinitionID).Append(':').Append(offer.ActionType).Append(':')
+                    .Append(offer.TargetMode).Append(':').Append(offer.EnergyCost).Append(':')
+                    .Append(offer.Enabled);
+                foreach (uint target in offer.EligibleTargets) text.Append(',').Append(target);
+            }
             return text.ToString();
         }
 

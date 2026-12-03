@@ -45,6 +45,22 @@ namespace Archeus.Game.BattleLoading
                     if (em.GetComponentData<BattleID>(entity).Value == battleID)
                         battles.Add(entity);
 
+            using var boundaryQuery = em.CreateEntityQuery(
+                ComponentType.ReadOnly<PresentationPhaseBoundary>()
+            );
+
+            using var boundaries = boundaryQuery.ToEntityArray(Allocator.Temp);
+
+            foreach (Entity entity in boundaries)
+            {
+                var boundary = em.GetComponentData<PresentationPhaseBoundary>(entity);
+
+                if (boundary.VisibleState.State.BattleRuntimeID == battleID)
+                {
+                    em.DestroyEntity(entity);
+                }
+            }
+
             // Purge any queued commands for this battle even if no gateway instance is available.
             using (var query = em.CreateEntityQuery(ComponentType.ReadWrite<BattleInputCommand>()))
             using (NativeArray<Entity> inboxes = query.ToEntityArray(Allocator.Temp))

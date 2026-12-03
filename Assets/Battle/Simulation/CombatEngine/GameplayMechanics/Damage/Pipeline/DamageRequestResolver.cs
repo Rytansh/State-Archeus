@@ -1,40 +1,52 @@
-using System.Diagnostics;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Data.Events;
-using Archeus.Battle.Events.Payloads;
 using Archeus.Battle.Events.Context;
 using Archeus.Battle.Events.Factory;
+using Archeus.Battle.Events.Payloads;
+using Unity.Entities;
 
 namespace Archeus.Battle.Events.Resolvers
 {
     public static class DamageRequestResolver
     {
-        public static void Resolve(ref BattleContext ctx, BattleEvent evt, in EventEmissionContext emissionContext)
+        public static void Resolve(
+            ref BattleContext ctx,
+            BattleEvent evt,
+            in EventEmissionContext emissionContext
+        )
         {
-            var attacker = evt.Source;
-            var target = evt.Target;
+            Entity attacker = evt.Source;
+            Entity target = evt.Target;
 
-            if (!ctx.StatsLookup.HasComponent(target) || !ctx.StatsLookup.HasComponent(attacker)) return;
-            if (!ctx.HealthLookup.HasComponent(target) || !ctx.HealthLookup.HasComponent(attacker)) return;
+            //missing stats or health immediately fails the pipeline
+            if (!ctx.StatsLookup.HasComponent(target) || !ctx.StatsLookup.HasComponent(attacker))
+                return;
+            if (!ctx.HealthLookup.HasComponent(target) || !ctx.HealthLookup.HasComponent(attacker))
+                return;
+
+            // add evasion mechanics and other mechanics that could fail the hit here
 
             BattleEvent damageConfirmedEvent = new BattleEvent
+            {
+                Type = BattleEventType.DamageConfirmed,
+                Scope = evt.Scope,
+                Source = attacker,
+                Target = target,
+                Payload = new EventPayload
                 {
-                    Type = BattleEventType.DamageConfirmed,
-                    Scope = evt.Scope,
-                    Source = attacker,
-                    Target = target,
-                    Payload = new EventPayload
+                    Damage = new DamagePayload
                     {
-                        Damage = new DamagePayload
-                        {
-                            AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
-                        }
+                        AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
                     },
-                    StructuralData = evt.StructuralData
-                };
+                },
+                StructuralData = evt.StructuralData,
+            };
 
-            BattleEventEmitter.EmitContinuationEvent(damageConfirmedEvent, ref ctx.ChainedEventQueue, in emissionContext);
-
+            BattleEventEmitter.EmitContinuationEvent(
+                damageConfirmedEvent,
+                ref ctx.ChainedEventQueue,
+                in emissionContext
+            );
         }
     }
 }

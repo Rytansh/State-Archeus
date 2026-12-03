@@ -98,6 +98,7 @@ namespace Archeus.Battle.Presentation.State
         public ActionOrderContextView[] Contexts = Array.Empty<ActionOrderContextView>();
         public uint[] Actors = Array.Empty<uint>();
         public uint[] Targets = Array.Empty<uint>();
+        public PlanningActionOffer[] Offers = Array.Empty<PlanningActionOffer>();
         public InterruptSelectionView[] Selections = Array.Empty<InterruptSelectionView>();
         public ArmedControlView[] ArmedControls = Array.Empty<ArmedControlView>();
     }

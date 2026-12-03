@@ -34,6 +34,8 @@ MonoBehaviour:
   NormalAttackID: 
   SuperchargedAttackID: 
   FinalTrumpSkillID: 
+  Actions:
+  - {fileID: 11400000, guid: 23b662dd9cac9e742a7b6577522cf5dc, type: 2}
   BehaviourIDs:
   - TestBehaviour
   - IncreaseAttackBelow70Percent

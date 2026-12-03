@@ -147,16 +147,19 @@ namespace Archeus.Battle.Presentation
             GUILayout.EndHorizontal();
             if (battle.Phase == BattlePhase.Planning)
             {
-                if (GUILayout.Button("Plan Normal Attack"))
-                    gateway.RequestQueueAction(order.BattleID, battle.ActiveSide, actor, target);
-                if (GUILayout.Button("Plan Supercharged Attack"))
-                    gateway.RequestQueueAction(
-                        order.BattleID,
-                        battle.ActiveSide,
-                        actor,
-                        target,
-                        CharacterActionType.SuperchargedAttack
-                    );
+                foreach (var offer in order.Offers)
+                {
+                    if (offer.SourceRuntimeID != actor) continue;
+                    bool oldEnabled = GUI.enabled;
+                    GUI.enabled = oldEnabled && offer.Enabled
+                        && (!offer.RequiresPrimaryTarget || offer.AllowsTarget(target));
+                    if (GUILayout.Button($"Plan {offer.ActionType} (#{offer.DefinitionID})"))
+                        gateway.RequestQueueAction(order.BattleID, battle.ActiveSide, actor,
+                            offer.RequiresPrimaryTarget ? target
+                                : offer.TargetMode == ActionTargetMode.Self ? actor : 0,
+                            offer.ActionType, offer.DefinitionID);
+                    GUI.enabled = oldEnabled;
+                }
                 if (GUILayout.Button("Commit Planning"))
                     gateway.RequestEndPlanning(order.BattleID, battle.ActiveSide);
                 if (GUILayout.Button("Revert this Planning window"))

@@ -14,5 +14,7 @@ namespace Archeus.Battle.Presentation.Facts
         ActionInterrupted,
         ActionCancelled,
         ActionFailed,
+
+        PhaseChanged,
     }
 }

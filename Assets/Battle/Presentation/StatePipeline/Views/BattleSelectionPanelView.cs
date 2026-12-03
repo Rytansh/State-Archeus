@@ -12,6 +12,7 @@ namespace Archeus.Battle.Presentation.Input
         CancelPlacement,
         Retreat,
         PlanCharacterAction,
+        ConfirmTargeting,
         CancelTargeting,
     }
 

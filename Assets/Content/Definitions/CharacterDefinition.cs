@@ -13,9 +13,11 @@ public class CharacterDefinition : ScriptableObject
 
     public CharacterBaseStats CharacterBaseStats;
 
-    public string NormalAttackID;
-    public string SuperchargedAttackID;
-    public string FinalTrumpSkillID;
+    // Preserve old serialized fields during migration. Runtime uses Actions.
+    [HideInInspector] public string NormalAttackID;
+    [HideInInspector] public string SuperchargedAttackID;
+    [HideInInspector] public string FinalTrumpSkillID;
+    public List<CharacterActionDefinition> Actions = new();
     public List<string> BehaviourIDs;
 }
 
