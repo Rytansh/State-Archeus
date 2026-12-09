@@ -20,6 +20,11 @@ namespace Archeus.Battle.Systems.Presentation
             if (battleUIView == null)
                 return;
 
+            if (SystemAPI.TryGetSingleton(out BattleVisibleState visible))
+            {
+                battleUIView.SetDisplayedSide(visible.State.ActiveSide);
+            }
+
             battleUIView.BeginRefresh();
 
             BindPlayers();
@@ -28,15 +33,36 @@ namespace Archeus.Battle.Systems.Presentation
 
             battleUIView.EndRefresh();
 
-            bool showHand =
-                SystemAPI.TryGetSingleton(out BattlePresentationState battle)
-                && SystemAPI.TryGetSingleton(out PresentationMirrorRevision revision)
-                && revision.BattleRuntimeID == battle.BattleRuntimeID
-                && revision.Status == PresentationMirrorSyncStatus.Synchronized
-                && battle.Phase == BattlePhase.Drawing;
+            bool showHand = false;
+            BattleSide handSide = default;
 
-            SetHandVisible(BattleSide.SideA, showHand && battle.ActiveSide == BattleSide.SideA);
-            SetHandVisible(BattleSide.SideB, showHand && battle.ActiveSide == BattleSide.SideB);
+            if (
+                SystemAPI.TryGetSingleton(out BattlePresentationState battle)
+                && SystemAPI.TryGetSingleton(out BattleVisibleState visibleBattle)
+                && SystemAPI.TryGetSingleton(out PresentationMirrorRevision revision)
+            )
+            {
+                ActionOrderSnapshot order = ActionOrderMirrorAccess.Get(EntityManager).State;
+
+                handSide = visibleBattle.State.ActiveSide;
+
+                showHand =
+                    revision.BattleRuntimeID == battle.BattleRuntimeID
+                    && revision.Status == PresentationMirrorSyncStatus.Synchronized
+                    && visibleBattle.State.BattleRuntimeID == battle.BattleRuntimeID
+                    && visibleBattle.State.TurnNumber == battle.TurnNumber
+                    && visibleBattle.State.ActiveSide == battle.ActiveSide
+                    && visibleBattle.State.Phase == BattlePhase.Drawing
+                    && battle.Phase == BattlePhase.Drawing
+                    && order != null
+                    && order.BattleID == battle.BattleRuntimeID
+                    && order.ActiveContextID == visibleBattle.ActiveContextID
+                    && order.PhaseEpoch == visibleBattle.PhaseEpoch;
+            }
+
+            SetHandVisible(BattleSide.SideA, showHand && handSide == BattleSide.SideA);
+
+            SetHandVisible(BattleSide.SideB, showHand && handSide == BattleSide.SideB);
         }
 
         private void BindPlayers()

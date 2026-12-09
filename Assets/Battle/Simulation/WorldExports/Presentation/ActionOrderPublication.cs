@@ -27,10 +27,11 @@ namespace Archeus.Battle.Scheduling
             SchedulerFactKind kind,
             PlannedAction action,
             ActionOutcome outcome = ActionOutcome.Queued,
-            uint executionID = 0
+            uint executionID = 0,
+            int position = -1
         )
         {
-            var payload = new SchedulerFactPayload
+            SchedulerFactPayload payload = new SchedulerFactPayload
             {
                 Kind = kind,
                 QueueActionID = action.QueueActionID,
@@ -40,6 +41,9 @@ namespace Archeus.Battle.Scheduling
                 SourceRuntimeID = RuntimeID(em, action.Source),
                 TargetRuntimeID = RuntimeID(em, action.PrimaryTarget),
                 InheritedSourceRuntimeID = RuntimeID(em, action.InheritedSource),
+                DefinitionID = action.DefinitionID,
+                TargetMode = action.TargetMode,
+                Position = position,
                 ActionType = action.CharacterAction,
                 Origin = action.Origin,
                 Outcome = outcome,
@@ -51,7 +55,8 @@ namespace Archeus.Battle.Scheduling
             EntityManager em,
             Entity battle,
             SchedulerFactKind kind,
-            AttackingStageExecutionContext context
+            AttackingStageExecutionContext context,
+            ulong contextRequestID = 0
         )
         {
             uint parentID =
@@ -70,6 +75,10 @@ namespace Archeus.Battle.Scheduling
                     ContextID = context.ContextID,
                     ParentContextID = parentID,
                     ContextType = context.ExecutionType,
+                    ContextRequestID = contextRequestID,
+                    PlayerID = PlayerID(em, context.ActingPlayer),
+                    SourceRuntimeID = RuntimeID(em, context.ActingCharacter),
+                    Position = -1,
                 }
             );
         }
@@ -234,8 +243,8 @@ namespace Archeus.Battle.Scheduling
         private static uint[] FieldIDs(EntityManager em, Entity player)
         {
             var ids = new List<uint>();
-            if (em.Exists(player) && em.HasBuffer<FieldCard>(player))
-                foreach (var card in em.GetBuffer<FieldCard>(player))
+            if (em.Exists(player) && em.HasBuffer<BattleParticipant>(player))
+                foreach (var card in em.GetBuffer<BattleParticipant>(player))
                 {
                     uint id = RuntimeID(em, card.Card);
                     if (id != 0)
@@ -266,6 +275,54 @@ namespace Archeus.Battle.Scheduling
                 Outcome = outcome,
                 TargetMode = action.TargetMode,
             };
+
+        public static void EmitQueueSeed(EntityManager em, Entity battle)
+        {
+            if (!ActionQueueService.TryActive(em, battle, out Entity context, out var data))
+                return;
+
+            EmitContext(em, battle, SchedulerFactKind.QueueSeedStarted, data);
+
+            var pending = em.GetBuffer<PlannedAction>(context);
+
+            for (int i = 0; i < pending.Length; i++)
+            {
+                Emit(em, battle, SchedulerFactKind.QueueSeedItem, pending[i], position: i);
+            }
+        }
+
+        public static void EmitContextRequest(
+            EntityManager em,
+            Entity battle,
+            SchedulerFactKind kind,
+            PendingContextTransition request
+        )
+        {
+            uint parentID = em.GetComponentData<AttackingStageExecutionContext>(
+                request.Parent
+            ).ContextID;
+
+            EmitPayload(
+                em,
+                battle,
+                new SchedulerFactPayload
+                {
+                    Kind = kind,
+
+                    ContextRequestID = request.RequestID,
+                    ParentContextID = parentID,
+
+                    PlayerID = PlayerID(em, request.Player),
+
+                    SourceRuntimeID = RuntimeID(em, request.Character),
+
+                    ContextType = request.Type,
+                    CausingExecutionID = request.CausingExecutionID,
+
+                    Position = -1,
+                }
+            );
+        }
 
         public static string Fingerprint(ActionOrderSnapshot state)
         {
@@ -318,11 +375,20 @@ namespace Archeus.Battle.Scheduling
                     .Append(armed.TargetRuntimeID);
             foreach (var offer in state.Offers)
             {
-                text.Append('o').Append(offer.SourceRuntimeID).Append(':')
-                    .Append(offer.DefinitionID).Append(':').Append(offer.ActionType).Append(':')
-                    .Append(offer.TargetMode).Append(':').Append(offer.EnergyCost).Append(':')
+                text.Append('o')
+                    .Append(offer.SourceRuntimeID)
+                    .Append(':')
+                    .Append(offer.DefinitionID)
+                    .Append(':')
+                    .Append(offer.ActionType)
+                    .Append(':')
+                    .Append(offer.TargetMode)
+                    .Append(':')
+                    .Append(offer.EnergyCost)
+                    .Append(':')
                     .Append(offer.Enabled);
-                foreach (uint target in offer.EligibleTargets) text.Append(',').Append(target);
+                foreach (uint target in offer.EligibleTargets)
+                    text.Append(',').Append(target);
             }
             return text.ToString();
         }

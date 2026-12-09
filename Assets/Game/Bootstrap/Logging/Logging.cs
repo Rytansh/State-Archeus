@@ -107,10 +107,15 @@ namespace Archeus.Core.Debugging
             if (level < minimumLevel)
                 return false;
 
-            if (!enabledCategories.Contains(category))
-                return false;
+            if (level >= LogLevel.Warning)
+                return true;
 
-            return true;
+            return enabledCategories.Contains(category);
+        }
+
+        public static bool IsCategoryEnabled(LogCategory category)
+        {
+            return enabledCategories.Contains(category);
         }
 
         private static string Format(LogCategory category, string message)

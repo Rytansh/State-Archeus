@@ -147,7 +147,8 @@ namespace Archeus.Battle.Input
                     em,
                     input.Battle,
                     SchedulerFactKind.Moved,
-                    buffer[command.Position]
+                    buffer[command.Position],
+                    position: command.Position
                 );
                 return true;
             }

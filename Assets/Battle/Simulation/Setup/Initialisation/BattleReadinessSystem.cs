@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
@@ -193,7 +192,6 @@ namespace Archeus.Battle.Systems.Setup
                 || !entities.HasComponent<BattleRuntimeIDCounter>(battle)
                 || !entities.HasComponent<BattleContentRegistry>(battle)
                 || !entities.HasBuffer<BattlePlayerReference>(battle)
-                || !entities.HasBuffer<BattleParticipant>(battle)
             )
             {
                 reason = BattleReadinessFailureReason.InvalidBattle;
@@ -234,7 +232,6 @@ namespace Archeus.Battle.Systems.Setup
             var seenPlayers = new HashSet<Entity>();
             var seenCards = new HashSet<Entity>();
             var seenRuntimeIDs = new HashSet<uint>();
-            var leads = new HashSet<Entity>();
             var matchedDeckEntries = new bool[expectedDeck.Length];
             var observedSides = new HashSet<BattleSide>();
             uint nextRuntimeID = entities.GetComponentData<BattleRuntimeIDCounter>(battle).NextID;
@@ -250,7 +247,7 @@ namespace Archeus.Battle.Systems.Setup
                     || !entities.HasComponent<OwnedBattle>(player)
                     || !entities.HasComponent<BattleSideAssignment>(player)
                     || !entities.HasComponent<LeadCharacter>(player)
-                    || !entities.HasBuffer<FieldCard>(player)
+                    || !entities.HasBuffer<BattleParticipant>(player)
                     || !entities.HasBuffer<DeckCard>(player)
                     || !entities.HasBuffer<HandCard>(player)
                 )
@@ -286,10 +283,14 @@ namespace Archeus.Battle.Systems.Setup
                 }
 
                 Entity lead = entities.GetComponentData<LeadCharacter>(player).Value;
-                DynamicBuffer<FieldCard> field = entities.GetBuffer<FieldCard>(player);
+                DynamicBuffer<BattleParticipant> field = entities.GetBuffer<BattleParticipant>(player);
+                if (field.Length != 1)
+                {
+                    reason = BattleReadinessFailureReason.ParticipantMismatch;
+                    return false;
+                }
                 if (
-                    field.Length != 1
-                    || field[0].Position != FieldPosition.Lead
+                    field[0].Position != FieldPosition.Lead
                     || field[0].Card != lead
                     || !ValidateCard(
                         entities,
@@ -308,7 +309,6 @@ namespace Archeus.Battle.Systems.Setup
                     reason = BattleReadinessFailureReason.LeadMismatch;
                     return false;
                 }
-                leads.Add(lead);
 
                 // Cards haven't been drawn yet; the only field card is the Lead.
                 if (entities.GetBuffer<HandCard>(player).Length != 0)
@@ -398,28 +398,6 @@ namespace Archeus.Battle.Systems.Setup
                 if (!matchedDeckEntries[i])
                 {
                     reason = BattleReadinessFailureReason.DeckMismatch;
-                    return false;
-                }
-            }
-
-            // At initial readiness, exactly the Leads should participate.
-            DynamicBuffer<BattleParticipant> participants = entities.GetBuffer<BattleParticipant>(
-                battle
-            );
-            if (participants.Length != leads.Count)
-            {
-                reason = BattleReadinessFailureReason.ParticipantMismatch;
-                return false;
-            }
-            var participantEntities = new HashSet<Entity>();
-            foreach (BattleParticipant entry in participants)
-            {
-                if (
-                    !leads.Contains(entry.Participant)
-                    || !participantEntities.Add(entry.Participant)
-                )
-                {
-                    reason = BattleReadinessFailureReason.ParticipantMismatch;
                     return false;
                 }
             }

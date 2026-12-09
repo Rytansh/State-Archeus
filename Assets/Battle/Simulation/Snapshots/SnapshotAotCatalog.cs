@@ -16,8 +16,6 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Buffers.Actions.ActionExecutionRequest));
             SnapshotComponents.RegisterBuffer<global::Archeus.Battle.Buffers.Actions.ActionExecutionState>();
             registered.Add(typeof(global::Archeus.Battle.Buffers.Actions.ActionExecutionState));
-            SnapshotComponents.RegisterBuffer<global::Archeus.Battle.Buffers.Combat.BattleParticipant>();
-            registered.Add(typeof(global::Archeus.Battle.Buffers.Combat.BattleParticipant));
             SnapshotComponents.RegisterBuffer<global::Archeus.Battle.Buffers.Events.ActiveEffect>();
             registered.Add(typeof(global::Archeus.Battle.Buffers.Events.ActiveEffect));
             SnapshotComponents.RegisterBuffer<global::Archeus.Battle.Buffers.Events.BattleEvent>();
@@ -236,6 +234,8 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::AttackingStageExecutionInstanceCounter));
             SnapshotComponents.RegisterBuffer<global::BattleDeckEntry>();
             registered.Add(typeof(global::BattleDeckEntry));
+            SnapshotComponents.RegisterBuffer<global::BattleParticipant>();
+            registered.Add(typeof(global::BattleParticipant));
             SnapshotComponents.RegisterBuffer<global::BattlePlayerEntry>();
             registered.Add(typeof(global::BattlePlayerEntry));
             SnapshotComponents.RegisterComponent<global::BattlePlayerIdentity>();
@@ -246,8 +246,6 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::BattlePresentationInboxTag));
             SnapshotComponents.RegisterBuffer<global::DeckCard>();
             registered.Add(typeof(global::DeckCard));
-            SnapshotComponents.RegisterBuffer<global::FieldCard>();
-            registered.Add(typeof(global::FieldCard));
             SnapshotComponents.RegisterBuffer<global::HandCard>();
             registered.Add(typeof(global::HandCard));
             SnapshotComponents.RegisterComponent<global::InitialRosterConstructionRequest>();

@@ -83,12 +83,12 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
             : -1;
 
         bool hasHand = em.HasBuffer<HandCard>(player);
-        bool hasField = em.HasBuffer<FieldCard>(player);
+        bool hasField = em.HasBuffer<BattleParticipant>(player);
         bool hasDeck = em.HasBuffer<DeckCard>(player);
 
         int handCount = hasHand ? em.GetBuffer<HandCard>(player).Length : 0;
 
-        int fieldCount = hasField ? em.GetBuffer<FieldCard>(player).Length : 0;
+        int fieldCount = hasField ? em.GetBuffer<BattleParticipant>(player).Length : 0;
 
         int deckCount = hasDeck ? em.GetBuffer<DeckCard>(player).Length : 0;
 
@@ -124,7 +124,7 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
 
         if (hasField)
         {
-            var field = em.GetBuffer<FieldCard>(player);
+            var field = em.GetBuffer<BattleParticipant>(player);
 
             for (int i = 0; i < field.Length; i++)
             {
@@ -175,14 +175,14 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
 
         if (hasField && fieldCount > 0)
         {
-            DynamicBuffer<FieldCard> field = em.GetBuffer<FieldCard>(player);
+            DynamicBuffer<BattleParticipant> field = em.GetBuffer<BattleParticipant>(player);
 
             Entity retreatCandidate = Entity.Null;
 
             // Find the first actual attacking-force character.
             for (int i = 0; i < field.Length; i++)
             {
-                FieldCard entry = field[i];
+                BattleParticipant entry = field[i];
 
                 bool isAttackingForce =
                     entry.Position == FieldPosition.AttackingForceSlot1
@@ -272,7 +272,7 @@ public sealed class BattleSnapshotSmokePanel : MonoBehaviour
         out FieldPosition position
     )
     {
-        var field = em.GetBuffer<FieldCard>(player);
+        var field = em.GetBuffer<BattleParticipant>(player);
 
         FieldPosition[] candidates =
         {

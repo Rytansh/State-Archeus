@@ -1,4 +1,3 @@
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Buffers.VM;
 using Archeus.Battle.Components.Core;
@@ -25,16 +24,8 @@ namespace Archeus.Testing.Battle.Snapshots
         public void PassiveTieBreakUsesRuntimeIdentityInsteadOfEntityAllocation()
         {
             var comparer = new BehaviourExecutionComparer();
-            var a = new BehaviourExecutionRequest
-            {
-                Owner = new Entity { Index = 1, Version = 1 },
-                OwnerRuntimeID = 200,
-            };
-            var b = new BehaviourExecutionRequest
-            {
-                Owner = new Entity { Index = 2, Version = 1 },
-                OwnerRuntimeID = 100,
-            };
+            var a = new BehaviourExecutionRequest { Owner = new Entity { Index = 1, Version = 1 }, OwnerRuntimeID = 200 };
+            var b = new BehaviourExecutionRequest { Owner = new Entity { Index = 2, Version = 1 }, OwnerRuntimeID = 100 };
             int before = comparer.Compare(a, b);
             a.Owner = new Entity { Index = 999, Version = 5 };
             b.Owner = new Entity { Index = 3, Version = 8 };
@@ -48,39 +39,22 @@ namespace Archeus.Testing.Battle.Snapshots
             using var fixture = new SnapshotTestFixture();
             var entities = fixture.Entities;
             Entity second = fixture.CreateCard(101);
-            entities
-                .GetBuffer<ActiveEffect>(fixture.Card)
-                .Add(new ActiveEffect { RemainingDuration = 1 });
-            entities
-                .GetBuffer<ActiveEffect>(second)
-                .Add(new ActiveEffect { RemainingDuration = 1 });
+            entities.GetBuffer<ActiveEffect>(fixture.Card).Add(new ActiveEffect { RemainingDuration = 1 });
+            entities.GetBuffer<ActiveEffect>(second).Add(new ActiveEffect { RemainingDuration = 1 });
             var snapshot = BattleStateSnapshot.Capture(entities, fixture.Battle);
             var duration = fixture.World.CreateSystem<EffectDurationProcessingSystem>();
             entities.AddComponent<EffectDurationsProcessingTag>(fixture.Battle);
             duration.Update(fixture.World.Unmanaged);
             Assert.That(entities.GetBuffer<BattleEvent>(fixture.Battle).Length, Is.EqualTo(2));
-            Assert.That(
-                entities
-                    .GetComponentData<CardRuntimeID>(
-                        entities.GetBuffer<BattleEvent>(fixture.Battle)[0].Target
-                    )
-                    .Value,
-                Is.EqualTo(100)
-            );
+            Assert.That(entities.GetComponentData<CardRuntimeID>(entities.GetBuffer<BattleEvent>(fixture.Battle)[0].Target).Value, Is.EqualTo(100));
             entities.DestroyEntity(fixture.Card);
             snapshot.Restore(entities);
             entities.AddComponent<EffectDurationsProcessingTag>(fixture.Battle);
             duration.Update(fixture.World.Unmanaged);
             var events = entities.GetBuffer<BattleEvent>(fixture.Battle);
             Assert.That(events.Length, Is.EqualTo(2));
-            Assert.That(
-                entities.GetComponentData<CardRuntimeID>(events[0].Target).Value,
-                Is.EqualTo(100)
-            );
-            Assert.That(
-                entities.GetComponentData<CardRuntimeID>(events[1].Target).Value,
-                Is.EqualTo(101)
-            );
+            Assert.That(entities.GetComponentData<CardRuntimeID>(events[0].Target).Value, Is.EqualTo(100));
+            Assert.That(entities.GetComponentData<CardRuntimeID>(events[1].Target).Value, Is.EqualTo(101));
         }
 
         [Test]
@@ -104,102 +78,60 @@ namespace Archeus.Testing.Battle.Snapshots
             var programs = builder.Allocate(ref root.AbilityPrograms, 1);
             var code = builder.Allocate(ref programs[0].Instructions, 8);
             code[0] = new AbilityInstruction { Opcode = AbilityOpcode.LoadState, A = 0 };
-            code[1] = new AbilityInstruction
-            {
-                Opcode = AbilityOpcode.PushConst,
-                A = VMEncoding.EncodeFloat(1),
-            };
+            code[1] = new AbilityInstruction { Opcode = AbilityOpcode.PushConst, A = VMEncoding.EncodeFloat(1) };
             code[2] = new AbilityInstruction { Opcode = AbilityOpcode.Add };
             code[3] = new AbilityInstruction { Opcode = AbilityOpcode.StoreState, A = 0 };
-            code[4] = new AbilityInstruction
-            {
-                Opcode = AbilityOpcode.PushConst,
-                A = VMEncoding.EncodeFloat(2),
-            };
-            code[5] = new AbilityInstruction
-            {
-                Opcode = AbilityOpcode.PushConst,
-                A = VMEncoding.EncodeFloat(0.5f),
-            };
-            code[6] = new AbilityInstruction
-            {
-                Opcode = AbilityOpcode.ApplyEffect,
-                A = 0,
-                Flags = AbilityInstructionFlags.GameplayOperation,
-            };
+            code[4] = new AbilityInstruction { Opcode = AbilityOpcode.PushConst, A = VMEncoding.EncodeFloat(2) };
+            code[5] = new AbilityInstruction { Opcode = AbilityOpcode.PushConst, A = VMEncoding.EncodeFloat(0.5f) };
+            code[6] = new AbilityInstruction { Opcode = AbilityOpcode.ApplyEffect, A = 0, Flags = AbilityInstructionFlags.GameplayOperation };
             code[7] = new AbilityInstruction { Opcode = AbilityOpcode.End };
-            var content = builder.CreateBlobAssetReference<ContentBlobRegistry>(
-                Allocator.Persistent
-            );
+            var content = builder.CreateBlobAssetReference<ContentBlobRegistry>(Allocator.Persistent);
             try
             {
-                entities.AddComponentData(
-                    fixture.Battle,
-                    new BattleContentRegistry { BattleRegistryReference = content }
-                );
-                entities
-                    .AddBuffer<BattleParticipant>(fixture.Battle)
-                    .Add(new BattleParticipant { Participant = fixture.Card });
-                entities
-                    .AddBuffer<BehaviourReference>(fixture.Card)
-                    .Add(new BehaviourReference { BehaviourIndex = 0 });
+                entities.AddComponentData(fixture.Battle, new BattleContentRegistry { BattleRegistryReference = content });
+                // Model a deployed owner without registering a second battle-wide buffer.
+                entities.GetBuffer<DeckCard>(fixture.Player).Clear();
+                entities.GetBuffer<BattleParticipant>(fixture.Player).Add(new BattleParticipant { Card = fixture.Card, Position = FieldPosition.Lead });
+                if (!entities.HasComponent<CharacterTag>(fixture.Card)) entities.AddComponent<CharacterTag>(fixture.Card);
+                if (!entities.HasComponent<BattleSideAssignment>(fixture.Card))
+                    entities.AddComponentData(fixture.Card, entities.GetComponentData<BattleSideAssignment>(fixture.Player));
+                if (!entities.HasBuffer<BattlePlayerReference>(fixture.Battle))
+                {
+                    var players = entities.AddBuffer<BattlePlayerReference>(fixture.Battle);
+                    players.Add(new BattlePlayerReference { Player = fixture.Player });
+                    players.Add(new BattlePlayerReference { Player = fixture.Opponent });
+                }
+                entities.AddBuffer<BehaviourReference>(fixture.Card).Add(new BehaviourReference { BehaviourIndex = 0 });
                 entities.GetBuffer<BehaviourRuntimeState>(fixture.Card).Add(default);
                 Entity otherBattle = entities.CreateEntity();
                 entities.AddComponentData(otherBattle, new BattleID { Value = 43 });
                 Entity foreignPassive = entities.CreateEntity();
                 entities.AddComponentData(foreignPassive, new OwnedBattle { Battle = otherBattle });
                 entities.AddComponentData(foreignPassive, new CardRuntimeID { Value = 201 });
-                entities
-                    .AddBuffer<BehaviourReference>(foreignPassive)
-                    .Add(new BehaviourReference { BehaviourIndex = 0 });
+                entities.AddBuffer<BehaviourReference>(foreignPassive).Add(new BehaviourReference { BehaviourIndex = 0 });
                 entities.AddBuffer<BehaviourRuntimeState>(foreignPassive).Add(default);
                 var processing = fixture.World.CreateSystem<BattleEventProcessingSystem>();
                 var snapshot = BattleStateSnapshot.Capture(entities, fixture.Battle);
                 string expected = null;
                 for (int replay = 0; replay < 2; replay++)
                 {
-                    entities
-                        .GetBuffer<BattleEvent>(fixture.Battle)
-                        .Add(
-                            new BattleEvent
-                            {
-                                Type = BattleEventType.TurnStarted,
-                                Scope = BattleEventScope.Global,
-                                Source = fixture.Card,
-                                Target = fixture.Card,
-                            }
-                        );
+                    entities.GetBuffer<BattleEvent>(fixture.Battle).Add(new BattleEvent
+                    {
+                        Type = BattleEventType.TurnStarted, Scope = BattleEventScope.Global,
+                        Source = fixture.Card, Target = fixture.Card,
+                    });
                     processing.Update(fixture.World.Unmanaged);
-                    Assert.That(
-                        entities.GetBuffer<BehaviourRuntimeState>(foreignPassive)[0].Memory.Length,
-                        Is.Zero
-                    );
-                    Assert.That(
-                        entities.GetBuffer<BehaviourRuntimeState>(fixture.Card)[0].Memory[0],
-                        Is.EqualTo(1)
-                    );
-                    Assert.That(
-                        entities.GetBuffer<ActiveEffect>(fixture.Card).Length,
-                        Is.EqualTo(1)
-                    );
-                    Assert.That(
-                        entities.GetBuffer<ActiveEffect>(fixture.Card)[0].RemainingDuration,
-                        Is.EqualTo(2)
-                    );
+                    Assert.That(entities.GetBuffer<BehaviourRuntimeState>(foreignPassive)[0].Memory.Length, Is.Zero);
+                    Assert.That(entities.GetBuffer<BehaviourRuntimeState>(fixture.Card)[0].Memory[0], Is.EqualTo(1));
+                    Assert.That(entities.GetBuffer<ActiveEffect>(fixture.Card).Length, Is.EqualTo(1));
+                    Assert.That(entities.GetBuffer<ActiveEffect>(fixture.Card)[0].RemainingDuration, Is.EqualTo(2));
                     string actual = snapshot.ComputeCurrentHash(entities);
-                    if (expected == null)
-                        expected = actual;
+                    if (expected == null) expected = actual;
                     Assert.That(actual, Is.EqualTo(expected));
                     snapshot.Restore(entities);
                     Assert.That(entities.GetBuffer<ActiveEffect>(fixture.Card).Length, Is.Zero);
-                    Assert.That(
-                        entities.GetBuffer<BehaviourRuntimeState>(fixture.Card)[0].Memory.Length,
-                        Is.Zero
-                    );
-                    Assert.That(
-                        snapshot.ComputeCurrentHash(entities),
-                        Is.EqualTo(snapshot.BaselineHash)
-                    );
+                    Assert.That(entities.GetBuffer<BehaviourRuntimeState>(fixture.Card)[0].Memory.Length, Is.Zero);
+                    Assert.That(snapshot.ComputeCurrentHash(entities), Is.EqualTo(snapshot.BaselineHash));
                 }
             }
             finally

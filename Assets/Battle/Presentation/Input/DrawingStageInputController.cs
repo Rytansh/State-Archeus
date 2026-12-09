@@ -2,6 +2,7 @@ using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Presentation.Presenters;
 using Archeus.Battle.Presentation.State;
+using Archeus.Battle.Systems.Presentation;
 using Archeus.Game.BattleLoading;
 using Archeus.Game.Bootstrap;
 using Archeus.Game.Input;
@@ -29,20 +30,21 @@ namespace Archeus.Battle.Presentation.Input
         private DrawingStageControlsView drawingControls;
 
         [SerializeField]
-        private HandView handView;
+        private BattleUIView battleUIView;
 
         [Header("Battle")]
         [SerializeField]
         private BattleLaunchCoordinator launchCoordinator;
 
-        [SerializeField]
-        private BattleSide controlledSide = BattleSide.SideA;
-
-        [Header("Deployment Slots")]
+        [Header("Deployment Slots (Both Sides)")]
         [SerializeField]
         private BattleFieldSlotPresenter[] fieldSlots;
 
+        // A placement operation belongs to the window and hand that initiated it.
         private bool choosingDeployment;
+        private BattleVisibleState placementWindow;
+        private uint placementCardID;
+        private HandView focusedHand;
 
         private void OnEnable()
         {
@@ -53,10 +55,10 @@ namespace Archeus.Battle.Presentation.Input
                 || battlefieldRaycaster == null
                 || drawingControls == null
                 || launchCoordinator == null
+                || battleUIView == null
             )
             {
                 Debug.LogError("[Drawing Interaction] Missing references.", this);
-
                 enabled = false;
                 return;
             }
@@ -64,11 +66,8 @@ namespace Archeus.Battle.Presentation.Input
             selectionController.SelectionChanged += OnSelectionChanged;
             handSelectionPanel.ActionRequested += OnPanelActionRequested;
             fieldSelectionPanel.ActionRequested += OnPanelActionRequested;
-
             battlefieldRaycaster.SlotClicked += OnSlotClicked;
-
             drawingControls.ReplenishRequested += OnReplenishRequested;
-
             OnSelectionChanged(selectionController.CurrentSelection);
         }
 
@@ -76,21 +75,14 @@ namespace Archeus.Battle.Presentation.Input
         {
             if (selectionController != null)
                 selectionController.SelectionChanged -= OnSelectionChanged;
-
-            if (handSelectionPanel != null && fieldSelectionPanel != null)
-            {
+            if (handSelectionPanel != null)
                 handSelectionPanel.ActionRequested -= OnPanelActionRequested;
+            if (fieldSelectionPanel != null)
                 fieldSelectionPanel.ActionRequested -= OnPanelActionRequested;
-            }
-
             if (battlefieldRaycaster != null)
                 battlefieldRaycaster.SlotClicked -= OnSlotClicked;
-
             if (drawingControls != null)
-            {
                 drawingControls.ReplenishRequested -= OnReplenishRequested;
-            }
-
             CancelDeployment();
         }
 
@@ -99,52 +91,42 @@ namespace Archeus.Battle.Presentation.Input
             if (!choosingDeployment)
                 return;
 
-            if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
+            if (
+                !TryGetDrawingState(out var window, out var em)
+                || !IsPlacementStillValid(window, em)
+            )
             {
-                CancelDeployment();
+                CancelInvalidPlacement();
                 return;
             }
 
-            BattleSelection selection = selectionController.CurrentSelection;
-
-            if (!IsValidHandCharacter(selection, em))
-            {
-                CancelDeployment();
-                return;
-            }
-
-            RefreshSlotHighlights();
+            RefreshSlotHighlights(window.State.ActiveSide);
         }
 
         private void OnSelectionChanged(BattleSelection selection)
         {
             CancelDeployment();
-
-            if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
+            if (!TryGetDrawingState(out var window, out var em))
                 return;
-
-            ConfigureActions(selection, em);
+            ConfigureActions(selection, em, window.State.ActiveSide);
         }
 
-        private void ConfigureActions(BattleSelection selection, EntityManager em)
+        private void ConfigureActions(BattleSelection selection, EntityManager em, BattleSide side)
         {
             handSelectionPanel.ConfigureActions(null);
             fieldSelectionPanel.ConfigureActions(null);
 
-            if (IsValidHandCharacter(selection, em))
+            if (IsValidHandCharacter(selection, em, side))
             {
                 BattlePanelAction action = choosingDeployment
                     ? BattlePanelAction.CancelPlacement
                     : BattlePanelAction.Place;
-
                 string label = choosingDeployment ? "Cancel Placement" : "Place Character";
-
                 handSelectionPanel.ConfigureActions(new BattlePanelButton(action, label));
-
                 return;
             }
 
-            if (IsOwnFieldCharacter(selection, em))
+            if (IsOwnFieldCharacter(selection, em, side))
             {
                 fieldSelectionPanel.ConfigureActions(
                     new BattlePanelButton(BattlePanelAction.Retreat, "Retreat Character")
@@ -154,249 +136,225 @@ namespace Archeus.Battle.Presentation.Input
 
         private void OnPanelActionRequested(BattlePanelAction action)
         {
-            if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
+            if (!TryGetDrawingState(out var window, out var em))
+            {
+                if (choosingDeployment)
+                    CancelInvalidPlacement();
                 return;
+            }
 
+            BattlePresentationState battle = window.State;
+            BattleSide side = battle.ActiveSide;
             BattleSelection selection = selectionController.CurrentSelection;
+
+            if (choosingDeployment && !IsPlacementStillValid(window, em))
+            {
+                CancelInvalidPlacement();
+                return;
+            }
 
             switch (action)
             {
                 case BattlePanelAction.Place:
-                {
-                    if (!IsValidHandCharacter(selection, em))
+                    if (choosingDeployment || !IsValidHandCharacter(selection, em, side))
                         return;
-                    if (handView == null)
+                    if (
+                        !battleUIView.TryGetPlayer(side, out PlayerView player)
+                        || player.Hand == null
+                    )
                         return;
 
+                    focusedHand = player.Hand;
+                    placementWindow = window;
+                    placementCardID = selection.RuntimeID;
                     choosingDeployment = true;
-
                     selectionController.SetDismissalSuppressed(true);
-                    handView.SetPlacementFocus(selection.RuntimeID);
-
-                    RefreshSlotHighlights();
-                    ConfigureActions(selection, em);
+                    focusedHand.SetPlacementFocus(placementCardID);
+                    RefreshSlotHighlights(side);
+                    ConfigureActions(selection, em, side);
                     break;
-                }
 
                 case BattlePanelAction.CancelPlacement:
-                {
                     CancelDeployment();
-                    ConfigureActions(selection, em);
+                    ConfigureActions(selection, em, side);
                     break;
-                }
 
                 case BattlePanelAction.Retreat:
-                {
-                    if (!IsOwnFieldCharacter(selection, em))
+                    if (choosingDeployment || !IsOwnFieldCharacter(selection, em, side))
                         return;
-
-                    if (!TryGetGateway(battle.BattleRuntimeID, out BattleInputGateway gateway))
+                    if (!TryGetGateway(battle.BattleRuntimeID, out var gateway))
                         return;
-
-                    gateway.RequestRetreatCard(
-                        battle.BattleRuntimeID,
-                        controlledSide,
-                        selection.RuntimeID
-                    );
-
-                    // Do not move or hide the character here.
-                    // The simulation validates the request.
+                    gateway.RequestRetreatCard(battle.BattleRuntimeID, side, selection.RuntimeID);
                     break;
-                }
             }
         }
 
         private void OnSlotClicked(BattleFieldSlotPresenter slot)
         {
-            if (!choosingDeployment || !IsEligibleDeploymentSlot(slot))
+            if (!choosingDeployment)
                 return;
 
-            if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
+            if (
+                !TryGetDrawingState(out var window, out var em)
+                || !IsPlacementStillValid(window, em)
+            )
             {
-                CancelDeployment();
+                CancelInvalidPlacement();
                 return;
             }
+
+            BattlePresentationState battle = window.State;
+            BattleSide side = battle.ActiveSide;
+            if (!IsEligibleDeploymentSlot(slot, side))
+                return;
+            if (!TryGetGateway(battle.BattleRuntimeID, out var gateway))
+                return;
 
             BattleSelection selection = selectionController.CurrentSelection;
-
-            if (!IsValidHandCharacter(selection, em))
-            {
-                CancelDeployment();
-                return;
-            }
-
-            if (!TryGetGateway(battle.BattleRuntimeID, out BattleInputGateway gateway))
-                return;
-
-            gateway.RequestPlaceCard(
-                battle.BattleRuntimeID,
-                controlledSide,
-                selection.RuntimeID,
-                slot.Position
-            );
-
+            gateway.RequestPlaceCard(battle.BattleRuntimeID, side, placementCardID, slot.Position);
             CancelDeployment();
-            ConfigureActions(selection, em);
+            ConfigureActions(selection, em, side);
         }
 
         private void OnReplenishRequested()
         {
-            if (!TryGetDrawingState(out BattlePresentationState battle, out EntityManager em))
+            if (!TryGetDrawingState(out var window, out _))
                 return;
-
-            if (!TryGetGateway(battle.BattleRuntimeID, out BattleInputGateway gateway))
+            BattlePresentationState battle = window.State;
+            if (!TryGetGateway(battle.BattleRuntimeID, out var gateway))
                 return;
-
-            gateway.RequestDrawCards(battle.BattleRuntimeID, controlledSide);
+            gateway.RequestDrawCards(battle.BattleRuntimeID, battle.ActiveSide);
         }
 
-        private bool IsValidHandCharacter(BattleSelection selection, EntityManager em)
+        private static bool IsValidHandCharacter(
+            BattleSelection selection,
+            EntityManager em,
+            BattleSide side
+        ) =>
+            BattleInteractionMirror.TryGetCard(em, selection.RuntimeID, out var card)
+            && DrawingInteractionRules.CanPlace(selection, card, side);
+
+        private static bool IsOwnFieldCharacter(
+            BattleSelection selection,
+            EntityManager em,
+            BattleSide side
+        ) =>
+            BattleInteractionMirror.TryGetCard(em, selection.RuntimeID, out var card)
+            && DrawingInteractionRules.CanRetreat(selection, card, side);
+
+        private bool IsPlacementStillValid(BattleVisibleState window, EntityManager em)
         {
-            if (
-                selection.Kind != BattleSelectionKind.HandCard
-                || selection.Side != controlledSide
-                || selection.CardType != RuntimeCardType.Character
-            )
-                return false;
-
-            if (
-                !BattleInteractionMirror.TryGetCard(
-                    em,
-                    selection.RuntimeID,
-                    out CardPresentationState card
-                )
-            )
-                return false;
-
-            return card.Side == controlledSide
-                && card.CardType == RuntimeCardType.Character
-                && card.Location.Zone == CardPresentationZone.Hand;
+            BattleSelection selection = selectionController.CurrentSelection;
+            return DrawingInteractionRules.IsSameDrawingWindow(placementWindow, window)
+                && focusedHand != null
+                && selection.RuntimeID == placementCardID
+                && IsValidHandCharacter(selection, em, window.State.ActiveSide);
         }
 
-        private bool IsOwnFieldCharacter(BattleSelection selection, EntityManager em)
-        {
-            if (
-                selection.Kind != BattleSelectionKind.FieldCharacter
-                || selection.Side != controlledSide
-            )
-                return false;
-
-            if (
-                !BattleInteractionMirror.TryGetCard(
-                    em,
-                    selection.RuntimeID,
-                    out CardPresentationState card
-                )
-            )
-                return false;
-
-            if (
-                card.Side != controlledSide
-                || card.CardType != RuntimeCardType.Character
-                || !card.Location.TryGetFieldPosition(out FieldPosition position)
-            )
-                return false;
-
-            // Lead characters cannot voluntarily retreat.
-            return IsAttackingForcePosition(position);
-        }
-
-        private static bool IsAttackingForcePosition(FieldPosition position)
-        {
-            return position == FieldPosition.AttackingForceSlot1
-                || position == FieldPosition.AttackingForceSlot2
-                || position == FieldPosition.AttackingForceSlot3;
-        }
-
-        private bool IsEligibleDeploymentSlot(BattleFieldSlotPresenter slot)
+        private bool IsEligibleDeploymentSlot(BattleFieldSlotPresenter slot, BattleSide side)
         {
             if (
                 slot == null
                 || !slot.gameObject.activeInHierarchy
-                || slot.Side != controlledSide
-                || slot.IsOccupied
-                || !IsAttackingForcePosition(slot.Position)
+                || !DrawingInteractionRules.CanUseSlot(
+                    side,
+                    slot.Side,
+                    slot.Position,
+                    slot.IsOccupied
+                )
             )
                 return false;
 
-            // Only use the slots explicitly assigned to this side.
-            bool authored = false;
-
-            if (fieldSlots != null)
-            {
-                foreach (BattleFieldSlotPresenter candidate in fieldSlots)
-                {
-                    if (candidate == slot)
-                    {
-                        authored = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!authored)
+            // Only scene-authored slots in the shared whitelist are interactive.
+            if (fieldSlots == null || System.Array.IndexOf(fieldSlots, slot) < 0)
                 return false;
 
             Collider collider = slot.SelectionCollider;
-
             return collider != null && collider.enabled && collider.gameObject.activeInHierarchy;
         }
 
-        private void RefreshSlotHighlights()
+        private void RefreshSlotHighlights(BattleSide side)
         {
             if (fieldSlots == null)
                 return;
-
             foreach (BattleFieldSlotPresenter slot in fieldSlots)
-            {
                 if (slot != null)
-                {
-                    slot.SetHighlighted(choosingDeployment && IsEligibleDeploymentSlot(slot));
-                }
-            }
+                    slot.SetHighlighted(choosingDeployment && IsEligibleDeploymentSlot(slot, side));
+        }
+
+        private void CancelInvalidPlacement()
+        {
+            uint abandonedCardID = placementCardID;
+            CancelDeployment();
+            // Do not clear an unrelated selection belonging to a new interaction.
+            if (
+                selectionController != null
+                && selectionController.CurrentSelection.Kind == BattleSelectionKind.HandCard
+                && selectionController.CurrentSelection.RuntimeID == abandonedCardID
+            )
+                selectionController.ClearSelection();
         }
 
         private void CancelDeployment()
         {
+            bool ownedPlacement = choosingDeployment || focusedHand != null;
             choosingDeployment = false;
+            placementWindow = default;
+            placementCardID = 0;
 
+            // Reset the hand that actually initiated placement, not the new active hand.
+            if (focusedHand != null)
+                focusedHand.SetPlacementFocus(null);
+            focusedHand = null;
+
+            // Do not release another controller's targeting/dismissal lock.
+            if (!ownedPlacement)
+                return;
             if (selectionController != null)
                 selectionController.SetDismissalSuppressed(false);
-
-            if (handView != null)
-                handView.SetPlacementFocus(null);
-
-            if (fieldSlots == null)
-                return;
-
-            foreach (BattleFieldSlotPresenter slot in fieldSlots)
-            {
-                if (slot != null)
-                    slot.SetHighlighted(false);
-            }
+            if (fieldSlots != null)
+                foreach (BattleFieldSlotPresenter slot in fieldSlots)
+                    if (slot != null)
+                        slot.SetHighlighted(false);
         }
 
-        private bool TryGetDrawingState(out BattlePresentationState battle, out EntityManager em)
+        private bool TryGetDrawingState(out BattleVisibleState window, out EntityManager em)
         {
-            if (!BattleInteractionMirror.TryRead(launchCoordinator, out battle, out em))
+            window = default;
+            if (
+                !BattleInteractionMirror.TryRead(launchCoordinator, out var battle, out em)
+                || battle.Phase != BattlePhase.Drawing
+                || (battle.ActiveSide != BattleSide.SideA && battle.ActiveSide != BattleSide.SideB)
+            )
                 return false;
 
-            return battle.Phase == BattlePhase.Drawing && battle.ActiveSide == controlledSide;
+            // TryRead has already checked the authoritative and visible context/epoch agree.
+            ActionOrderSnapshot order = ActionOrderMirrorAccess.Get(em).State;
+            if (
+                order == null
+                || order.BattleID != battle.BattleRuntimeID
+                || order.ActiveContextID == 0
+            )
+                return false;
+
+            window = new BattleVisibleState
+            {
+                State = battle,
+                ActiveContextID = order.ActiveContextID,
+                PhaseEpoch = order.PhaseEpoch,
+            };
+            return true;
         }
 
         private static bool TryGetGateway(ulong battleID, out BattleInputGateway gateway)
         {
             gateway = null;
-
             WorldContext context = RunBootstrap.RootContext;
-
             if (context == null || !context.TryResolve<BattleInputGateway>(out gateway))
             {
                 Debug.LogError("[Drawing Interaction] BattleInputGateway unavailable.");
-
                 return false;
             }
-
             return gateway.IsBattleInputAllowed(battleID);
         }
     }

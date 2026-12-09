@@ -1,4 +1,3 @@
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Ownership;
@@ -175,7 +174,7 @@ namespace Archeus.Battle.Systems.Setup
                         || !entities.HasComponent<BattleSideAssignment>(candidate)
                         || !entities.HasComponent<LeadCharacter>(candidate)
                         || !entities.HasBuffer<DeckCard>(candidate)
-                        || !entities.HasBuffer<FieldCard>(candidate)
+                        || !entities.HasBuffer<BattleParticipant>(candidate)
                     )
                     {
                         return false;
@@ -211,7 +210,7 @@ namespace Archeus.Battle.Systems.Setup
                     return false;
                 }
 
-                if (entities.GetBuffer<FieldCard>(matchingPlayer).Length != 0)
+                if (entities.GetBuffer<BattleParticipant>(matchingPlayer).Length != 0)
                 {
                     return false;
                 }
@@ -410,14 +409,11 @@ namespace Archeus.Battle.Systems.Setup
                     ref definition
                 );
 
-                BattleParticipant leadParticipant = new BattleParticipant { Participant = lead };
-
                 ecb.SetComponent(player.Entity, new LeadCharacter { Value = lead });
                 ecb.AppendToBuffer(
                     player.Entity,
-                    new FieldCard { Card = lead, Position = FieldPosition.Lead }
+                    new BattleParticipant { Card = lead, Position = FieldPosition.Lead }
                 );
-                ecb.AppendToBuffer(battle, leadParticipant);
             }
 
             //Initialise the rest of the deck

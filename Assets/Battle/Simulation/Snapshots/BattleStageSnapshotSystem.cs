@@ -244,6 +244,7 @@ namespace Archeus.Battle.Snapshots
             BattleStageRevertSystem.CancelBattleRequests(EntityManager, battle);
             if (EntityManager.HasBuffer<PresentationFact>(battle))
                 EntityManager.GetBuffer<PresentationFact>(battle).Clear();
+            ActionOrderRecoveryPublication.EmitRestoredHierarchy(EntityManager, battle);
             World
                 .GetExistingSystemManaged<PresentationUpdateExportSystem>()
                 ?.ForgetBattle(entry.Window.BattleID);

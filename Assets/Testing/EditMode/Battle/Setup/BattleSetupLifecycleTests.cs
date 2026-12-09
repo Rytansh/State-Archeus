@@ -1,6 +1,4 @@
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Components.Core;
-using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Components.Requests;
 using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Systems.Setup;

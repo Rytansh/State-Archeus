@@ -56,7 +56,7 @@ namespace Archeus.Battle.Systems.Presentation
                 ComponentType.ReadOnly<MaxHandSize>(),
                 ComponentType.ReadOnly<DeckCard>(),
                 ComponentType.ReadOnly<HandCard>(),
-                ComponentType.ReadOnly<FieldCard>()
+                ComponentType.ReadOnly<BattleParticipant>()
             );
 
             RequireForUpdate(bridgeQuery);
@@ -210,7 +210,9 @@ namespace Archeus.Battle.Systems.Presentation
 
                 DynamicBuffer<HandCard> hand = EntityManager.GetBuffer<HandCard>(player);
 
-                DynamicBuffer<FieldCard> field = EntityManager.GetBuffer<FieldCard>(player);
+                DynamicBuffer<BattleParticipant> field = EntityManager.GetBuffer<BattleParticipant>(
+                    player
+                );
 
                 for (int j = 0; j < deck.Length; j++)
                 {

@@ -28,11 +28,7 @@ namespace Archeus.Battle.Systems.Presentation
             while (bridge.TryTakeReversion(out ulong battleID))
             {
                 var actionOrder = ActionOrderMirrorAccess.Get(EntityManager);
-                if (actionOrder.State?.BattleID == battleID)
-                {
-                    actionOrder.State = null;
-                    actionOrder.Transitions.Clear();
-                }
+                actionOrder.ClearBattle(battleID);
                 bool currentBattle = false;
                 using (
                     var query = EntityManager.CreateEntityQuery(

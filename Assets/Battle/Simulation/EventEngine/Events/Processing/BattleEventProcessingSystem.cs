@@ -1,5 +1,4 @@
 using Archeus.Battle.Buffers.Actions;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Buffers.Presentation;
 using Archeus.Battle.Buffers.VM;
@@ -36,7 +35,6 @@ namespace Archeus.Battle.Systems.Events
 
         private BufferLookup<BehaviourRuntimeState> behaviourStateLookup;
         private BufferLookup<ActiveEffect> activeEffectsLookup;
-        private BufferLookup<BattleParticipant> participantLookup;
 
         private ComponentLookup<BattleSideAssignment> teamLookup;
 
@@ -48,7 +46,6 @@ namespace Archeus.Battle.Systems.Events
             cardRuntimeIDLookup = state.GetComponentLookup<CardRuntimeID>(true);
             behaviourStateLookup = state.GetBufferLookup<BehaviourRuntimeState>();
             activeEffectsLookup = state.GetBufferLookup<ActiveEffect>();
-            participantLookup = state.GetBufferLookup<BattleParticipant>();
             teamLookup = state.GetComponentLookup<BattleSideAssignment>();
         }
 
@@ -60,7 +57,6 @@ namespace Archeus.Battle.Systems.Events
             cardRuntimeIDLookup.Update(ref state);
             behaviourStateLookup.Update(ref state);
             activeEffectsLookup.Update(ref state);
-            participantLookup.Update(ref state);
             teamLookup.Update(ref state);
 
             foreach (
@@ -97,11 +93,6 @@ namespace Archeus.Battle.Systems.Events
                     Logging.Warn(LogCategory.System, "Missing Battle Content registry.");
                     continue;
                 }
-                if (!participantLookup.HasBuffer(battle))
-                {
-                    Logging.Warn(LogCategory.System, "Missing Participant lookup buffer.");
-                    continue;
-                }
                 if (!SystemAPI.HasBuffer<PresentationFact>(battle))
                 {
                     Logging.Warn(LogCategory.System, "Missing Presentation Fact buffer.");
@@ -123,7 +114,6 @@ namespace Archeus.Battle.Systems.Events
                 BlobAssetReference<ContentBlobRegistry> battleRegistryReference = SystemAPI
                     .GetComponent<BattleContentRegistry>(battle)
                     .BattleRegistryReference;
-                DynamicBuffer<BattleParticipant> participants = participantLookup[battle];
                 DynamicBuffer<PresentationFact> presentationFactQueue =
                     SystemAPI.GetBuffer<PresentationFact>(battle);
                 DynamicBuffer<ActionExecutionState> actionExecutionStates =
@@ -156,7 +146,6 @@ namespace Archeus.Battle.Systems.Events
                     CardRuntimeIDLookup = cardRuntimeIDLookup,
                     EffectLookup = activeEffectsLookup,
 
-                    Participants = participants,
                     TeamLookup = teamLookup,
 
                     BattleRegistryReference = battleRegistryReference,

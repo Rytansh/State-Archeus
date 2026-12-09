@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Ownership;

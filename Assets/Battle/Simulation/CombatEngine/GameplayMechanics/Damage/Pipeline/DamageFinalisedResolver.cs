@@ -78,12 +78,12 @@ namespace Archeus.Battle.Events.Resolvers
             if (target != lead)
                 return 0f;
 
-            if (!em.HasBuffer<FieldCard>(owner))
+            if (!em.HasBuffer<BattleParticipant>(owner))
                 return 0f;
 
             int attackingForceCount = 0;
 
-            foreach (FieldCard field in em.GetBuffer<FieldCard>(owner))
+            foreach (BattleParticipant field in em.GetBuffer<BattleParticipant>(owner))
             {
                 bool isAttackingForce =
                     field.Position == FieldPosition.AttackingForceSlot1

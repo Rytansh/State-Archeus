@@ -60,5 +60,6 @@
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "csharpier.csharpier-vscode",
     "diffEditor.wordWrap": "inherit",
-    "editor.wordWrap": "on"
+    "editor.wordWrap": "on",
+    "editor.formatOnPaste": true
 }

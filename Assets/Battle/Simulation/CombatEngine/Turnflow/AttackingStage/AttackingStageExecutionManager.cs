@@ -38,7 +38,14 @@ namespace Archeus.Battle.Runtime
             epoch.Value++;
             em.SetComponentData(battle, epoch);
             em.SetComponentData(battle, new BattleState { Phase = phase });
+
+            if (phase == BattlePhase.Attacking)
+            {
+                ActionOrderPublication.EmitQueueSeed(em, battle);
+            }
+
             EmitPhaseChanged(em, battle, epoch.Value);
+
             return true;
         }
 
@@ -85,7 +92,13 @@ namespace Archeus.Battle.Runtime
             return SetPhase(em, battle, BattlePhase.TurnStart);
         }
 
-        public static bool TryBeginChild(EntityManager em, Entity battle, Entity child)
+        public static bool TryBeginChild(
+            EntityManager em,
+            Entity battle,
+            Entity child,
+            ulong contextRequestID = 0,
+            uint causingExecutionID = 0
+        )
         {
             if (
                 !ActionQueueService.IsSettled(em, battle)
@@ -103,6 +116,8 @@ namespace Archeus.Battle.Runtime
             parentData.RemainingActionPoints = em.GetComponentData<RemainingActionPoints>(
                 parentData.ActingPlayer
             ).Value;
+            childData.OriginContextRequestID = contextRequestID;
+            childData.CausingExecutionID = causingExecutionID;
             parentData.ExecutionStatus = AttackingStageExecutionStatus.Suspended;
             childData.ExecutionStatus = AttackingStageExecutionStatus.Active;
             childData.RemainingActionPoints =
@@ -125,7 +140,8 @@ namespace Archeus.Battle.Runtime
                 em,
                 battle,
                 SchedulerFactKind.ContextActivated,
-                childData
+                childData,
+                contextRequestID
             );
             return SetPhase(
                 em,

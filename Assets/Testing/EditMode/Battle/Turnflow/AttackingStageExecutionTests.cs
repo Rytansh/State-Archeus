@@ -36,12 +36,15 @@ namespace Archeus.Testing.Battle.Turnflow
             playerA = em.CreateEntity();
             playerB = em.CreateEntity();
             characterB = em.CreateEntity();
+            em.AddComponent<CharacterTag>(characterB);
+
+            em.AddComponentData(characterB, new CardRuntimeID { Value = 100 });
             foreach (Entity player in new[] { playerA, playerB })
             {
                 em.AddComponent<PlayerTag>(player);
                 em.AddComponentData(player, new OwnedBattle { Battle = battle });
                 em.AddComponentData(player, new RemainingActionPoints { Value = 4 });
-                em.AddBuffer<FieldCard>(player);
+                em.AddBuffer<BattleParticipant>(player);
             }
             em.AddComponentData(playerA, new BattleSideAssignment { Side = BattleSide.SideA });
             em.AddComponentData(playerB, new BattleSideAssignment { Side = BattleSide.SideB });
@@ -49,7 +52,13 @@ namespace Archeus.Testing.Battle.Turnflow
             em.AddComponentData(characterB, new OwnedBattle { Battle = battle });
             em.AddComponentData(characterB, new CardOwner { Player = playerB });
             em.AddComponentData(characterB, new CurrentHealth { Value = 100 });
-            em.GetBuffer<FieldCard>(playerB).Add(new FieldCard { Card = characterB });
+            em.GetBuffer<BattleParticipant>(playerB)
+                .Add(new BattleParticipant { Card = characterB });
+            var players = em.AddBuffer<BattlePlayerReference>(battle);
+
+            players.Add(new BattlePlayerReference { Player = playerA });
+
+            players.Add(new BattlePlayerReference { Player = playerB });
         }
 
         [TearDown]

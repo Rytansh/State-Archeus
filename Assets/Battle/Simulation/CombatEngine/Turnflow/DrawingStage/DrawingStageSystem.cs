@@ -32,8 +32,6 @@ namespace Archeus.Battle.Systems.Turnflow
         {
             EntityManager em = state.EntityManager;
 
-            // The input router preserves the gateway's sequence on each transient request.
-            // Work from an entity array so handlers can make structural changes immediately.
             using NativeArray<Entity> requestEntities = requestQuery.ToEntityArray(Allocator.Temp);
 
             var ordered = new List<(uint Sequence, Entity Entity)>(requestEntities.Length);
@@ -43,8 +41,6 @@ namespace Archeus.Battle.Systems.Turnflow
                 ordered.Add((sequence, entity));
             }
 
-            // Gateway sequences are unique. The entity tie-breaker also makes malformed/test
-            // batches with duplicate sequences deterministic rather than relying on query order.
             ordered.Sort(
                 (left, right) =>
                 {
@@ -59,7 +55,6 @@ namespace Archeus.Battle.Systems.Turnflow
                 }
             );
 
-            // Destruction can be deferred; gameplay changes that later requests must see cannot.
             using var ecb = new EntityCommandBuffer(Allocator.Temp);
             foreach (var entry in ordered)
             {
@@ -108,7 +103,6 @@ namespace Archeus.Battle.Systems.Turnflow
                     }
                 }
 
-                // Valid and stale requests are both one-shot.
                 ecb.DestroyEntity(requestEntity);
             }
 
@@ -168,7 +162,6 @@ namespace Archeus.Battle.Systems.Turnflow
                 }
             }
 
-            // Persist the advanced RNG state, even if drawing was only partial.
             em.SetComponentData(battle, rng);
         }
 
@@ -182,7 +175,7 @@ namespace Archeus.Battle.Systems.Turnflow
                 !TryGetDrawingBattle(ref state, player, out _)
                 || !em.HasComponent<RemainingActionPoints>(player)
                 || !em.HasBuffer<HandCard>(player)
-                || !em.HasBuffer<FieldCard>(player)
+                || !em.HasBuffer<BattleParticipant>(player)
             )
                 return;
 
@@ -209,7 +202,7 @@ namespace Archeus.Battle.Systems.Turnflow
             }
 
             DynamicBuffer<HandCard> hand = em.GetBuffer<HandCard>(player);
-            DynamicBuffer<FieldCard> field = em.GetBuffer<FieldCard>(player);
+            DynamicBuffer<BattleParticipant> field = em.GetBuffer<BattleParticipant>(player);
 
             if (!CardZoneResolver.TryDeployCard(card, request.Position, ref hand, ref field))
             {
@@ -220,8 +213,6 @@ namespace Archeus.Battle.Systems.Turnflow
             ap.Value--;
             em.SetComponentData(player, ap);
             Logging.Info(LogCategory.Combat, $"Card {card.Index} deployed to {request.Position}.");
-
-            // Future gameplay integration: placement events and deployment-triggered behaviours.
         }
 
         private void ProcessRetreatCardRequest(ref SystemState state, in RetreatCardRequest request)
@@ -234,7 +225,7 @@ namespace Archeus.Battle.Systems.Turnflow
                 !TryGetDrawingBattle(ref state, player, out _)
                 || !em.HasComponent<RemainingActionPoints>(player)
                 || !em.HasComponent<MaxHandSize>(player)
-                || !em.HasBuffer<FieldCard>(player)
+                || !em.HasBuffer<BattleParticipant>(player)
                 || !em.HasBuffer<HandCard>(player)
             )
                 return;
@@ -245,7 +236,6 @@ namespace Archeus.Battle.Systems.Turnflow
                 return;
             }
 
-            // The designated lead character can never retreat.
             if (
                 em.HasComponent<LeadCharacter>(player)
                 && em.GetComponentData<LeadCharacter>(player).Value == card
@@ -278,7 +268,7 @@ namespace Archeus.Battle.Systems.Turnflow
             }
 
             int maxHandSize = em.GetComponentData<MaxHandSize>(player).Value;
-            DynamicBuffer<FieldCard> field = em.GetBuffer<FieldCard>(player);
+            DynamicBuffer<BattleParticipant> field = em.GetBuffer<BattleParticipant>(player);
             DynamicBuffer<HandCard> hand = em.GetBuffer<HandCard>(player);
 
             if (!CardZoneResolver.TryRetreatCard(card, ref field, ref hand, maxHandSize))
@@ -290,12 +280,9 @@ namespace Archeus.Battle.Systems.Turnflow
             ap.Value--;
             em.SetComponentData(player, ap);
 
-            // Immediate structural change: a later request in this same batch must see it.
             em.AddComponent<RetreatedThisTurn>(card);
 
             Logging.Info(LogCategory.Combat, $"Card {card.Index} retreated.");
-
-            // Future gameplay integration: retreat cleanup, events and passive behaviours.
         }
 
         private void ProcessEndDrawingRequest(ref SystemState state, in EndDrawingRequest request)
@@ -306,7 +293,6 @@ namespace Archeus.Battle.Systems.Turnflow
             if (!TryGetDrawingBattle(ref state, player, out Entity battle))
                 return;
 
-            // Immediate structural change: later requests in this same batch must be rejected.
             em.AddComponent<BattleDrawingCompleteTag>(battle);
 
             Logging.Info(LogCategory.Combat, $"Player {player.Index} completed the Drawing Stage.");

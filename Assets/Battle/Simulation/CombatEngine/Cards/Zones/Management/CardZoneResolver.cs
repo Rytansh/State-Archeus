@@ -34,7 +34,7 @@ namespace Archeus.Battle.Runtime
             Entity card,
             FieldPosition position,
             ref DynamicBuffer<HandCard> hand,
-            ref DynamicBuffer<FieldCard> field
+            ref DynamicBuffer<BattleParticipant> field
         )
         {
             int handIndex = -1;
@@ -56,7 +56,7 @@ namespace Archeus.Battle.Runtime
                 return false;
             }
 
-            field.Add(new FieldCard { Card = card, Position = position });
+            field.Add(new BattleParticipant { Card = card, Position = position });
             hand.RemoveAt(handIndex);
 
             return true;
@@ -64,7 +64,7 @@ namespace Archeus.Battle.Runtime
 
         public static bool TryRetreatCard(
             Entity card,
-            ref DynamicBuffer<FieldCard> field,
+            ref DynamicBuffer<BattleParticipant> field,
             ref DynamicBuffer<HandCard> hand,
             int maxHandSize
         )
@@ -77,7 +77,7 @@ namespace Archeus.Battle.Runtime
 
             for (int i = 0; i < field.Length; i++)
             {
-                FieldCard entry = field[i];
+                BattleParticipant entry = field[i];
 
                 if (entry.Card != card)
                     continue;
@@ -133,7 +133,7 @@ namespace Archeus.Battle.Runtime
 
         private static bool IsFieldPositionFree(
             FieldPosition position,
-            DynamicBuffer<FieldCard> field
+            DynamicBuffer<BattleParticipant> field
         )
         {
             for (int i = 0; i < field.Length; i++)

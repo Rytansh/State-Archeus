@@ -1,0 +1,457 @@
+"filename", "language", "JSON", "Markdown", "Python", "C#", "UnityShader", "XML", "comment", "blank", "total"
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\BattleAssemblyReference.asmref", "JSON", 3, 0, 0, 0, 0, 0, 0, 0, 3
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Cleanup\BattleTeardownService.cs", "C#", 0, 0, 0, 273, 0, 0, 4, 29, 306
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Contracts\Input\BattleInputCommand.cs", "C#", 0, 0, 0, 39, 0, 0, 0, 4, 43
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Inputs\BattleInputGateway.cs", "C#", 0, 0, 0, 267, 0, 0, 8, 26, 301
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Assets\PresentationRecipe.cs", "C#", 0, 0, 0, 147, 0, 0, 0, 43, 190
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Assets\PresentationTemporaryRecipeHolder.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 3, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Bridge\BattlePresentationBridge.cs", "C#", 0, 0, 0, 178, 0, 0, 1, 23, 202
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\BattleInteractionMirror.cs", "C#", 0, 0, 0, 96, 0, 0, 0, 29, 125
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\BattleSelection.cs", "C#", 0, 0, 0, 33, 0, 0, 0, 5, 38
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\BattleSelectionController.cs", "C#", 0, 0, 0, 350, 0, 0, 8, 91, 449
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\BattlefieldRaycaster.cs", "C#", 0, 0, 0, 78, 0, 0, 1, 25, 104
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\DrawingStageInputController.cs", "C#", 0, 0, 0, 315, 0, 0, 4, 85, 404
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\GeneralStageInputController.cs", "C#", 0, 0, 0, 85, 0, 0, 0, 25, 110
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Input\PlanningStageInputController.cs", "C#", 0, 0, 0, 480, 0, 0, 20, 64, 564
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\README.md", "Markdown", 0, 10, 0, 0, 0, 0, 0, 9, 19
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Registry\ActionPresentationLibrary.cs", "C#", 0, 0, 0, 28, 0, 0, 2, 4, 34
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Registry\PresentationRecipeRegistry.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 6, 29
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Registry\PresentationRecipeRegistryReference.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 3, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Registry\PresentationRegistry.cs", "C#", 0, 0, 0, 54, 0, 0, 2, 8, 64
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Registry\PresentationRegistryReference.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 2, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\Scheduling\BattlePresentationGroup.cs", "C#", 0, 0, 0, 4, 0, 0, 0, 2, 6
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Actions\BattlePresentationAssemblySystem.cs", "C#", 0, 0, 0, 224, 0, 0, 3, 54, 281
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Actions\PresentationAction.cs", "C#", 0, 0, 0, 6, 0, 0, 0, 2, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Actions\PresentationActionKey.cs", "C#", 0, 0, 0, 18, 0, 0, 0, 4, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Actions\PresentationActionPacket.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 5, 19
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Actions\PresentationActionPacketStatus.cs", "C#", 0, 0, 0, 6, 0, 0, 0, 2, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Actions\VisibleActionContext.cs", "C#", 0, 0, 0, 30, 0, 0, 0, 15, 45
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Compilation\PresentationExecutionCompiler.cs", "C#", 0, 0, 0, 254, 0, 0, 0, 60, 314
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Compilation\PresentationPlanCompilerSystem.cs", "C#", 0, 0, 0, 210, 0, 0, 0, 51, 261
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Compilation\PresentationPlanStatus.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 3, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Execution\PresentationExecutionPlan.cs", "C#", 0, 0, 0, 59, 0, 0, 1, 15, 75
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Execution\PresentationExecutionPlanReference.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 2, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Facts\PresentationFact.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 2, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Facts\PresentationFactMetadata.cs", "C#", 0, 0, 0, 31, 0, 0, 0, 7, 38
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Facts\PresentationFactPayload.cs", "C#", 0, 0, 0, 17, 0, 0, 0, 4, 21
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Facts\PresentationFactType.cs", "C#", 0, 0, 0, 17, 0, 0, 0, 4, 21
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\BattleFieldSlotPresenter.cs", "C#", 0, 0, 0, 78, 0, 0, 8, 24, 110
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\BattlePresenterRegistration.cs", "C#", 0, 0, 0, 50, 0, 0, 1, 13, 64
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\CharacterHealthPresenter.cs", "C#", 0, 0, 0, 66, 0, 0, 0, 15, 81
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\CharacterPresenter.cs", "C#", 0, 0, 0, 39, 0, 0, 0, 15, 54
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\CharacterPresenterFactory.cs", "C#", 0, 0, 0, 131, 0, 0, 7, 15, 153
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\DamageFactPresenter.cs", "C#", 0, 0, 0, 20, 0, 0, 0, 6, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Presenters\DamageNumberPresenter.cs", "C#", 0, 0, 0, 34, 0, 0, 0, 6, 40
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\README.md", "Markdown", 0, 9, 0, 0, 0, 0, 0, 8, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\BattlePresentationRunner.cs", "C#", 0, 0, 0, 109, 0, 0, 1, 34, 144
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\BattlePresentationRunnerReference.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 2, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\BattlePresentationRunnerRegistrationSystem.cs", "C#", 0, 0, 0, 35, 0, 0, 0, 9, 44
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\PresentationAnimationTrack.cs", "C#", 0, 0, 0, 18, 0, 0, 0, 4, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\PresentationConsumptionMarker.cs", "C#", 0, 0, 0, 19, 0, 0, 0, 5, 24
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\PresentationPhaseBoundary.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 3, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\PresentationTrackRole.cs", "C#", 0, 0, 0, 13, 0, 0, 1, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\Timelining\TimelinePresentationExecutorSystem.cs", "C#", 0, 0, 0, 455, 0, 0, 0, 127, 582
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\VisualScheduling\PresentationSchedulingSystem.cs", "C#", 0, 0, 0, 152, 0, 0, 8, 13, 173
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\SequencePipeline\VisualScheduling\VisibleContextRequest.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 9, 32
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Binding\BattleFieldViewBindingSystem.cs", "C#", 0, 0, 0, 247, 0, 0, 5, 62, 314
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Binding\CharacterViewBindingSystem.cs", "C#", 0, 0, 0, 59, 0, 0, 0, 14, 73
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Binding\PlayerViewBindingSystem.cs", "C#", 0, 0, 0, 105, 0, 0, 1, 23, 129
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\README.md", "Markdown", 0, 6, 0, 0, 0, 0, 0, 6, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Recovery\CharacterVisibleStateReconciliation.cs", "C#", 0, 0, 0, 97, 0, 0, 0, 25, 122
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Recovery\PresentationMirrorRevision.cs", "C#", 0, 0, 0, 13, 0, 0, 0, 5, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Recovery\PresentationStageReversionSystem.cs", "C#", 0, 0, 0, 137, 0, 0, 0, 6, 143
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Recovery\PresentationStateRecoverySystem.cs", "C#", 0, 0, 0, 348, 0, 0, 27, 79, 454
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\ActionOrderState.cs", "C#", 0, 0, 0, 161, 0, 0, 0, 28, 189
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\BattlePresentationState.cs", "C#", 0, 0, 0, 13, 0, 0, 0, 2, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\BattlePresentationStateUpdate.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\BattleVisibleState.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 3, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\CardPresentationState.cs", "C#", 0, 0, 0, 65, 0, 0, 0, 14, 79
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\CardPresentationStateUpdate.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\CharacterPresentationState.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 4, 16
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\CharacterPresentationStateUpdate.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\CharacterVisibleState.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 3, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\HandPresentationState.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 2, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\HandPresentationStateUpdate.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PlanningActionOffer.cs", "C#", 0, 0, 0, 19, 0, 0, 2, 4, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PlayerPresentationState.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 2, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PlayerPresentationStateUpdate.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PresentationStateBuilder.cs", "C#", 0, 0, 0, 75, 0, 0, 1, 8, 84
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PresentationStateRevision.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 3, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PresentationStateSnapshot.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\PresentationStateUpdate.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\States\VisibleActionOrder.cs", "C#", 0, 0, 0, 391, 0, 0, 4, 115, 510
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\ActionOrderDebugView.cs", "C#", 0, 0, 0, 323, 0, 0, 2, 7, 332
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\ActionPointView.cs", "C#", 0, 0, 0, 19, 0, 0, 0, 5, 24
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\ActionQueueRowView.cs", "C#", 0, 0, 0, 68, 0, 0, 0, 9, 77
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\ActionQueueView.cs", "C#", 0, 0, 0, 264, 0, 0, 8, 16, 288
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\BattleSelectionPanelView.cs", "C#", 0, 0, 0, 237, 0, 0, 5, 39, 281
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\BattleUIView.cs", "C#", 0, 0, 0, 66, 0, 0, 0, 14, 80
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\CharacterHealthView.cs", "C#", 0, 0, 0, 40, 0, 0, 4, 11, 55
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\DamageNumberView.cs", "C#", 0, 0, 0, 56, 0, 0, 0, 24, 80
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\DrawingStageControlsView.cs", "C#", 0, 0, 0, 56, 0, 0, 0, 12, 68
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\GeneralStageControlsView.cs", "C#", 0, 0, 0, 66, 0, 0, 0, 16, 82
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\HandCardView.cs", "C#", 0, 0, 0, 67, 0, 0, 3, 23, 93
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\HandSlotView.cs", "C#", 0, 0, 0, 78, 0, 0, 0, 23, 101
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\HandView.cs", "C#", 0, 0, 0, 99, 0, 0, 0, 18, 117
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\StatePipeline\Views\PlayerView.cs", "C#", 0, 0, 0, 49, 0, 0, 0, 11, 60
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\WorldImports\SimulationImports\ActionOrderFactImportSystem.cs", "C#", 0, 0, 0, 70, 0, 0, 1, 6, 77
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\WorldImports\SimulationImports\PresentationFactImportSystem.cs", "C#", 0, 0, 0, 41, 0, 0, 0, 11, 52
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\WorldImports\SimulationImports\PresentationSnapshotImportSystem.cs", "C#", 0, 0, 0, 558, 0, 0, 7, 141, 706
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Presentation\WorldImports\SimulationImports\PresentationUpdateImportSystem.cs", "C#", 0, 0, 0, 382, 0, 0, 12, 108, 502
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\README.md", "Markdown", 0, 7, 0, 0, 0, 0, 0, 8, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Scheduling\BattleRootGroup.cs", "C#", 0, 0, 0, 4, 0, 0, 0, 2, 6
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\ActionPoints.cs", "C#", 0, 0, 0, 12, 0, 0, 2, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\ActionExecutionRequest.cs", "C#", 0, 0, 0, 11, 0, 0, 2, 3, 16
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\ActionExecutionState.cs", "C#", 0, 0, 0, 21, 0, 0, 0, 4, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\ActionExecutionSystem.cs", "C#", 0, 0, 0, 144, 0, 0, 0, 2, 146
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\ActionHitIndexAllocator.cs", "C#", 0, 0, 0, 33, 0, 0, 1, 9, 43
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\ActionResultGroupAllocator.cs", "C#", 0, 0, 0, 40, 0, 0, 0, 10, 50
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\BattleActionExecutionCounter.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Execution\PlannedAction.cs", "C#", 0, 0, 0, 26, 0, 0, 0, 3, 29
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionControlProcessor.cs", "C#", 0, 0, 0, 441, 0, 0, 2, 12, 455
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionControlSystem.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 2, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionControlVm.cs", "C#", 0, 0, 0, 89, 0, 0, 2, 2, 93
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionQueueService.cs", "C#", 0, 0, 0, 562, 0, 0, 2, 43, 607
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionResolution.cs", "C#", 0, 0, 0, 281, 0, 0, 0, 9, 290
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionSchedulerData.cs", "C#", 0, 0, 0, 94, 0, 0, 1, 14, 109
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Scheduling\ActionSchedulerRules.cs", "C#", 0, 0, 0, 170, 0, 0, 1, 16, 187
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Actions\Type\CharacterActionType.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 4, 19
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Identity\CardIDs.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 2, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Identity\CardTag.cs", "C#", 0, 0, 0, 6, 0, 0, 0, 4, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Ownership\CardOwner.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Rules\CannotRetreatTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Rules\RetreatedThisTurn.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Type\Lead.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Type\RuntimeCardType.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 1, 6
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Zones\Fielded.cs", "C#", 0, 0, 0, 5, 0, 0, 1, 3, 9
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Zones\Management\CardZoneResolver.cs", "C#", 0, 0, 0, 121, 0, 0, 0, 30, 151
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Zones\Management\MaxHandSize.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Zones\Management\SlotIndex.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 3, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Cards\Zones\ZoneCards\BattleCard.cs", "C#", 0, 0, 0, 39, 0, 0, 0, 7, 46
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Damage\Pipeline\DamageCalculatedResolver.cs", "C#", 0, 0, 0, 61, 0, 0, 1, 9, 71
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Damage\Pipeline\DamageConfirmedResolver.cs", "C#", 0, 0, 0, 46, 0, 0, 1, 5, 52
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Damage\Pipeline\DamageFinalisedResolver.cs", "C#", 0, 0, 0, 103, 0, 0, 1, 22, 126
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Damage\Pipeline\DamageMitigatedResolver.cs", "C#", 0, 0, 0, 54, 0, 0, 1, 8, 63
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Damage\Pipeline\DamageRequestResolver.cs", "C#", 0, 0, 0, 45, 0, 0, 2, 6, 53
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Damage\Pipeline\DamageResolvedResolver.cs", "C#", 0, 0, 0, 132, 0, 0, 1, 20, 153
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Death\Alive.cs", "C#", 0, 0, 0, 6, 0, 0, 2, 3, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Application\Pipeline\EffectApplicationRequestedResolver.cs", "C#", 0, 0, 0, 33, 0, 0, 1, 3, 37
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Application\Pipeline\EffectApplicationResolvedResolver.cs", "C#", 0, 0, 0, 124, 0, 0, 1, 18, 143
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Duration\EffectDurationProcessingSystem.cs", "C#", 0, 0, 0, 133, 0, 0, 2, 12, 147
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Duration\EffectDurationsProcessingTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Model\ActiveEffect.cs", "C#", 0, 0, 0, 13, 0, 0, 0, 3, 16
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Model\BasicEffect.cs", "C#", 0, 0, 0, 45, 0, 0, 0, 2, 47
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Model\DOT.cs", "C#", 0, 0, 0, 21, 0, 0, 0, 2, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Model\ReactiveEffect.cs", "C#", 0, 0, 0, 18, 0, 0, 0, 2, 20
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\Effects\Rules\EffectStackingBehaviour.cs", "C#", 0, 0, 0, 13, 0, 0, 0, 1, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\GameplayMechanics\EndBattleRequest.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Participants\Game\BattleParticipant.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 1, 9
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Participants\Players\ActiveTurnPlayer.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Participants\Players\BattlePlayerReference.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 3, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Participants\Players\OwnedBattle.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 3, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Participants\Players\PlayerTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 3, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Participants\Teams\Team.cs", "C#", 0, 0, 0, 18, 0, 0, 0, 4, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\README.md", "Markdown", 0, 8, 0, 0, 0, 0, 0, 8, 16
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Stats\Modification\StatModifier.cs", "C#", 0, 0, 0, 30, 0, 0, 0, 6, 36
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Stats\Resolution\StatResolver.cs", "C#", 0, 0, 0, 84, 0, 0, 0, 17, 101
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Stats\Type\CardStats.cs", "C#", 0, 0, 0, 25, 0, 0, 1, 6, 32
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Stats\Type\Health.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Stats\Type\SuperchargedEnergy.cs", "C#", 0, 0, 0, 12, 0, 0, 2, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\AttackingStage\AttackingStageData.cs", "C#", 0, 0, 0, 38, 0, 0, 0, 9, 47
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\AttackingStage\AttackingStageExecutionContextFactory.cs", "C#", 0, 0, 0, 106, 0, 0, 5, 10, 121
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\AttackingStage\AttackingStageExecutionManager.cs", "C#", 0, 0, 0, 293, 0, 0, 1, 28, 322
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\AttackingStage\AttackingStageSystem.cs", "C#", 0, 0, 0, 50, 0, 0, 0, 6, 56
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\BattleState.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 6, 29
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\BattleTurnTags.cs", "C#", 0, 0, 0, 12, 0, 0, 2, 9, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\DrawingStage\DrawingRequests.cs", "C#", 0, 0, 0, 21, 0, 0, 0, 5, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\DrawingStage\DrawingStageSystem.cs", "C#", 0, 0, 0, 257, 0, 0, 12, 47, 316
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\PlanningStage\PlanningActionCatalog.cs", "C#", 0, 0, 0, 48, 0, 0, 5, 12, 65
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\PlanningStage\PlanningRequests.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\PlanningStage\PlanningStageSystem.cs", "C#", 0, 0, 0, 75, 0, 0, 0, 9, 84
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\Transition\PhaseTransitionSystem.cs", "C#", 0, 0, 0, 438, 0, 0, 8, 21, 467
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\TurnCommandValidator.cs", "C#", 0, 0, 0, 64, 0, 0, 0, 13, 77
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\TurnCounter.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\TurnEnd\TurnEndSystem.cs", "C#", 0, 0, 0, 71, 0, 0, 0, 7, 78
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\CombatEngine\Turnflow\TurnStart\TurnStartSystem.cs", "C#", 0, 0, 0, 114, 0, 0, 0, 16, 130
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Collection\BehaviourReference.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Collection\TriggerCollector.cs", "C#", 0, 0, 0, 150, 0, 0, 6, 30, 186
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Conditions\BehaviourConditionEvaluator.cs", "C#", 0, 0, 0, 147, 0, 0, 0, 25, 172
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Conditions\ConditionType.cs", "C#", 0, 0, 0, 26, 0, 0, 0, 3, 29
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Execution\BehaviourExecutionComparer.cs", "C#", 0, 0, 0, 18, 0, 0, 4, 4, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Execution\BehaviourExecutionRequest.cs", "C#", 0, 0, 0, 19, 0, 0, 0, 4, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Behaviours\Execution\BehaviourExecutor.cs", "C#", 0, 0, 0, 158, 0, 0, 0, 14, 172
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Context\BattleContext.cs", "C#", 0, 0, 0, 34, 0, 0, 4, 8, 46
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Emission\BattleCounter.cs", "C#", 0, 0, 0, 16, 0, 0, 0, 2, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Emission\BattleEventEmitter.cs", "C#", 0, 0, 0, 62, 0, 0, 0, 10, 72
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Emission\BattleOperationIDCounter.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Emission\EventEmissionContext.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 1, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Emission\OperationIDAllocator.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 4, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Data\BattleEventType.cs", "C#", 0, 0, 0, 49, 0, 0, 6, 11, 66
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Data\EventActionData.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 5, 28
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Data\EventExecutionData.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 3, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Data\EventStructuralData.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 4, 16
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Entry\BattleEvent.cs", "C#", 0, 0, 0, 18, 0, 0, 0, 4, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Entry\ChainedBattleEvent.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\CombatPayload.cs", "C#", 0, 0, 0, 4, 0, 0, 0, 1, 5
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\DamagePayload.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 2, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\EffectPayload.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 1, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\EventPayload.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 1, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\FlowPayload.cs", "C#", 0, 0, 0, 6, 0, 0, 0, 2, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\ResourcePayload.cs", "C#", 0, 0, 0, 6, 0, 0, 0, 2, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Model\Payloads\StatusPayload.cs", "C#", 0, 0, 0, 6, 0, 0, 0, 2, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Processing\BattleEventProcessingSystem.cs", "C#", 0, 0, 0, 935, 0, 0, 2, 167, 1104
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Processing\EventFrame.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 2, 16
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\Events\Resolution\BattleEventResolver.cs", "C#", 0, 0, 0, 63, 0, 0, 0, 2, 65
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\README.md", "Markdown", 0, 5, 0, 0, 0, 0, 0, 5, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Definitions\TargetSelectionType.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 1, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Execution\AbilityExecutionContext.cs", "C#", 0, 0, 0, 28, 0, 0, 0, 5, 33
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Execution\AbilityExecutionContinuation.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 2, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Execution\AbilityExecutionFrame.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 3, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Execution\AbilityExecutionResult.cs", "C#", 0, 0, 0, 34, 0, 0, 0, 5, 39
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\InstructionSet\AbilityInstructionFlags.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 4, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\InstructionSet\AbilityOpcodeSemantics.cs", "C#", 0, 0, 0, 21, 0, 0, 0, 4, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\InstructionSet\Instruction.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 1, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\InstructionSet\Opcode.cs", "C#", 0, 0, 0, 31, 0, 0, 0, 6, 37
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Interpretation\AbilityInterpreter.cs", "C#", 0, 0, 0, 413, 0, 0, 6, 79, 498
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\EventEngine\VM\Interpretation\AbilityInterpreterTooling.cs", "C#", 0, 0, 0, 144, 0, 0, 0, 34, 178
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Identity\BattleID.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Identity\BattleTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 3, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Input\Handlers\DrawingInputHandler.cs", "C#", 0, 0, 0, 140, 0, 0, 0, 20, 160
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Input\Handlers\SchedulerInputHandler.cs", "C#", 0, 0, 0, 179, 0, 0, 1, 4, 184
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Input\Routing\BattleInputContext.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Input\Routing\BattleInputEntityResolver.cs", "C#", 0, 0, 0, 112, 0, 0, 0, 26, 138
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Input\Routing\BattleInputInboxTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Input\Routing\BattleInputRoutingSystem.cs", "C#", 0, 0, 0, 239, 0, 0, 19, 31, 289
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\README.md", "Markdown", 0, 10, 0, 0, 0, 0, 0, 9, 19
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Randomness\BattleRNG.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 3, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Randomness\BattleRNGService.cs", "C#", 0, 0, 0, 65, 0, 0, 0, 30, 95
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Scheduling\BattleSetupGroup.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 5, 20
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Scheduling\BattleSimulationGroup.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 5, 20
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Scheduling\TurnStageGroup.cs", "C#", 0, 0, 0, 20, 0, 0, 0, 6, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\AssetCreation\CardEntityBuilder.cs", "C#", 0, 0, 0, 90, 0, 0, 0, 21, 111
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\AssetCreation\CardEntityComponents.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 2, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\AssetCreation\InitialRosterConstructionRequest.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\AssetCreation\RosterInitialisationStatus.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 3, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\AssetCreation\RosterInitialisationSystem.cs", "C#", 0, 0, 0, 423, 0, 0, 6, 87, 516
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\LoadoutImport\BattleAssetLoadSession.cs", "C#", 0, 0, 0, 132, 0, 0, 1, 40, 173
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\LoadoutImport\BattleContent.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 2, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Assets\LoadoutImport\BattleLoadoutEntry.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 3, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\BattleLaunchCoordinator.cs", "C#", 0, 0, 0, 401, 0, 0, 12, 39, 452
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\BattleTestHarness.cs", "C#", 0, 0, 0, 94, 0, 0, 3, 18, 115
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Initialisation\BattleCreationSystem.cs", "C#", 0, 0, 0, 183, 0, 0, 5, 37, 225
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Initialisation\BattleReadinessStatus.cs", "C#", 0, 0, 0, 25, 0, 0, 0, 4, 29
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Initialisation\BattleReadinessSystem.cs", "C#", 0, 0, 0, 505, 0, 0, 18, 51, 574
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\README.md", "Markdown", 0, 5, 0, 0, 0, 0, 0, 5, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Start\BattleReadyTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Start\BattleStartStatus.cs", "C#", 0, 0, 0, 19, 0, 0, 0, 4, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Start\BattleStartSystem.cs", "C#", 0, 0, 0, 367, 0, 0, 7, 43, 417
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Setup\Start\StartBattleRequest.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 2, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\BattleStageRevertSystem.cs", "C#", 0, 0, 0, 104, 0, 0, 0, 6, 110
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\BattleStageSnapshotSystem.cs", "C#", 0, 0, 0, 270, 0, 0, 4, 15, 289
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\BattleStateSnapshot.cs", "C#", 0, 0, 0, 259, 0, 0, 15, 15, 289
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\SnapshotAotCatalog.cs", "C#", 0, 0, 0, 276, 0, 0, 1, 2, 279
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\SnapshotComponent.cs", "C#", 0, 0, 0, 140, 0, 0, 2, 16, 158
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\SnapshotValue.cs", "C#", 0, 0, 0, 173, 0, 0, 7, 17, 197
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\StageSnapshotComponents.cs", "C#", 0, 0, 0, 19, 0, 0, 2, 4, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\StageSnapshotWindow.cs", "C#", 0, 0, 0, 60, 0, 0, 1, 6, 67
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\Snapshots\link.xml", "XML", 0, 0, 0, 0, 0, 10, 3, 1, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\ActionOrderExportSystem.cs", "C#", 0, 0, 0, 72, 0, 0, 1, 4, 77
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\ActionOrderPublication.cs", "C#", 0, 0, 0, 407, 0, 0, 0, 22, 429
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\ActionOrderRecoveryPublication.cs", "C#", 0, 0, 0, 74, 0, 0, 9, 8, 91
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\PlanningActionPublication.cs", "C#", 0, 0, 0, 204, 0, 0, 2, 8, 214
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\PresentationFactEmitter.cs", "C#", 0, 0, 0, 140, 0, 0, 1, 24, 165
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\PresentationFactExportSystem.cs", "C#", 0, 0, 0, 40, 0, 0, 0, 10, 50
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\PresentationSequenceCounter.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\PresentationSnapshotExportSystem.cs", "C#", 0, 0, 0, 319, 0, 0, 33, 76, 428
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Battle\Simulation\WorldExports\Presentation\PresentationUpdateExportSystem.cs", "C#", 0, 0, 0, 412, 0, 0, 10, 97, 519
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Bakers\CharacterActionBaking.cs", "C#", 0, 0, 0, 72, 0, 0, 1, 6, 79
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Bakers\ContentDefinitionAuthoring.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 2, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Bakers\ContentDefinitionBaker.cs", "C#", 0, 0, 0, 385, 0, 0, 2, 51, 438
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Blobs\BehaviourDefinitionBlob.cs", "C#", 0, 0, 0, 28, 0, 0, 0, 6, 34
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Blobs\CharacterDefinitionBlob.cs", "C#", 0, 0, 0, 36, 0, 0, 0, 10, 46
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Blobs\EffectBlob.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Blobs\Program.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 3, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Blobs\SkillDefinitionBlob.cs", "C#", 0, 0, 0, 31, 0, 0, 0, 7, 38
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Baking\Registry\ContentBlobRegistry.cs", "C#", 0, 0, 0, 17, 0, 0, 0, 6, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\ContentAssemblyReference.asmref", "JSON", 3, 0, 0, 0, 0, 0, 0, 0, 3
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\AbilityProgramDefinition.cs", "C#", 0, 0, 0, 18, 0, 0, 0, 4, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\BattleType.cs", "C#", 0, 0, 0, 22, 0, 0, 0, 3, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\BehaviourDefinition.cs", "C#", 0, 0, 0, 29, 0, 0, 0, 6, 35
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\CharacterActionDefinition.cs", "C#", 0, 0, 0, 18, 0, 0, 1, 4, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\CharacterDefinition.cs", "C#", 0, 0, 0, 35, 0, 0, 1, 9, 45
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\EffectDefinition.cs", "C#", 0, 0, 0, 17, 0, 0, 0, 7, 24
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\Rarity.cs", "C#", 0, 0, 0, 20, 0, 0, 0, 1, 21
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\SkillDefinition.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 2, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Definitions\Speciality.cs", "C#", 0, 0, 0, 19, 0, 0, 4, 5, 28
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Lookup\CharacterVisualLookup.cs", "C#", 0, 0, 0, 89, 0, 0, 0, 22, 111
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Lookup\ContentLookupSystem.cs", "C#", 0, 0, 0, 82, 0, 0, 1, 14, 97
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Lookup\ContentLookupTables.cs", "C#", 0, 0, 0, 19, 0, 0, 0, 4, 23
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\CharacterDefinitionValidator.cs", "C#", 0, 0, 0, 63, 0, 0, 0, 4, 67
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\Parsers\AbilityProgramDefinitionParser.cs", "C#", 0, 0, 0, 25, 0, 0, 0, 5, 30
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\Parsers\BehaviourDefinitionParser.cs", "C#", 0, 0, 0, 25, 0, 0, 0, 5, 30
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\Parsers\CharacterDefinitionParser.cs", "C#", 0, 0, 0, 32, 0, 0, 0, 8, 40
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\Parsers\EffectDefinitionParser.cs", "C#", 0, 0, 0, 25, 0, 0, 0, 5, 30
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\Parsers\SkillDefinitionParser.cs", "C#", 0, 0, 0, 27, 0, 0, 0, 7, 34
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Content\Validation\SkillDefinitionValidator.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 5, 20
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\GameAssembly.asmdef", "JSON", 26, 0, 0, 0, 0, 0, 0, 0, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Authoring\AbilityProgramCompiler.cs", "C#", 0, 0, 0, 133, 0, 0, 7, 27, 167
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Data\StableHash32.cs", "C#", 0, 0, 0, 26, 0, 0, 0, 7, 33
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Data\StableHash64.cs", "C#", 0, 0, 0, 45, 0, 0, 2, 17, 64
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Data\VMEncoding.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 2, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Data\ValidationContext.cs", "C#", 0, 0, 0, 24, 0, 0, 0, 6, 30
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Data\ValidationTools.cs", "C#", 0, 0, 0, 51, 0, 0, 1, 12, 64
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Editor\BattleAssetFixtureBuilder.cs", "C#", 0, 0, 0, 172, 0, 0, 10, 21, 203
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Editor\CreateREADME.cs", "C#", 0, 0, 0, 23, 0, 0, 0, 8, 31
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Editor\EditorAssembly.asmdef", "JSON", 19, 0, 0, 0, 0, 0, 0, 0, 19
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Core\Utilities\Editor\SnapshotCatalogAutomation.cs", "C#", 0, 0, 0, 94, 0, 0, 6, 22, 122
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\AutoSceneStart.cs", "C#", 0, 0, 0, 21, 0, 0, 1, 4, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattlePresentationBridge\BattlePresentationBridgeProcess.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 5, 19
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattlePresentationWorld\BattlePresentationBridgeReference.cs", "C#", 0, 0, 0, 7, 0, 0, 0, 3, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattlePresentationWorld\BattlePresentationInboxTag.cs", "C#", 0, 0, 0, 2, 0, 0, 0, 2, 4
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattlePresentationWorld\BattlePresentationProbeSystem.cs", "C#", 0, 0, 0, 20, 0, 0, 0, 5, 25
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattlePresentationWorld\BattlePresentationWorld.cs", "C#", 0, 0, 0, 17, 0, 0, 1, 3, 21
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattlePresentationWorld\BattlePresentationWorldProcess.cs", "C#", 0, 0, 0, 75, 0, 0, 1, 25, 101
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleContentHandlingSystem.cs", "C#", 0, 0, 0, 33, 0, 0, 1, 7, 41
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleContentLoadSystem.cs", "C#", 0, 0, 0, 37, 0, 0, 0, 10, 47
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleSimulationBootstrap.cs", "C#", 0, 0, 0, 79, 0, 0, 10, 9, 98
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleSimulationProbeSystem.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 3, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleSimulationWorld.cs", "C#", 0, 0, 0, 12, 0, 0, 0, 3, 15
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleSimulationWorldProcess.cs", "C#", 0, 0, 0, 56, 0, 0, 0, 20, 76
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\BattleSimulationWorld\BattleSnapshotSmokePanel.cs", "C#", 0, 0, 0, 235, 0, 0, 5, 68, 308
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Bootstrap Management\BootstrapOrderSequence.cs", "C#", 0, 0, 0, 19, 0, 0, 0, 3, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Bootstrap Management\GameBootstrapEntry.cs", "C#", 0, 0, 0, 36, 0, 0, 3, 11, 50
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Bootstrap Management\GameBootstrapOrchestrator.cs", "C#", 0, 0, 0, 46, 0, 0, 2, 6, 54
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Bootstrap Management\IBootstrapProcess.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 1, 9
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Bootstrap Management\RunBootstrap.cs", "C#", 0, 0, 0, 44, 0, 0, 3, 9, 56
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Bootstrap Management\WorldContext.cs", "C#", 0, 0, 0, 27, 0, 0, 0, 7, 34
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Configuration\ConfigProcess.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 3, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Configuration\ConfigRegistry.cs", "C#", 0, 0, 0, 29, 0, 0, 0, 7, 36
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Configuration\DefaultConfigProvider.cs", "C#", 0, 0, 0, 11, 0, 0, 1, 2, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Configuration\IConfigProvider.cs", "C#", 0, 0, 0, 7, 0, 0, 0, 1, 8
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Configuration\IConfigRegistry.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 2, 11
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\EventBus\DefaultEventBus.cs", "C#", 0, 0, 0, 28, 0, 0, 0, 7, 35
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\EventBus\EventBusProcess.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 4, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\EventBus\IEventBus.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 3, 13
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\GameBootstrapCompleteTag.cs", "C#", 0, 0, 0, 5, 0, 0, 0, 2, 7
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\GameStartGateSystem.cs", "C#", 0, 0, 0, 25, 0, 0, 0, 7, 32
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Logging\DefaultLoggingService.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 7, 22
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Logging\ILoggingService.cs", "C#", 0, 0, 0, 9, 0, 0, 0, 1, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Logging\Logging.cs", "C#", 0, 0, 0, 113, 0, 0, 9, 22, 144
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Logging\LoggingProcess.cs", "C#", 0, 0, 0, 14, 0, 0, 1, 5, 20
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\RNG\DeterministicRNG.cs", "C#", 0, 0, 0, 65, 0, 0, 3, 11, 79
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\SceneLoader.cs", "C#", 0, 0, 0, 10, 0, 0, 0, 2, 12
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Seeding\ISeedService.cs", "C#", 0, 0, 0, 11, 0, 0, 0, 3, 14
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Seeding\SeedGenProcess.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Seeding\SeedService.cs", "C#", 0, 0, 0, 70, 0, 0, 0, 17, 87
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\Bootstrap\Seeding\SeedSnapshot.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 4, 18
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Game\GameAssemblyReference.asmref", "JSON", 3, 0, 0, 0, 0, 0, 0, 0, 3
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\Benchmark01.cs", "C#", 0, 0, 0, 63, 0, 0, 29, 37, 129
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\Benchmark01_UGUI.cs", "C#", 0, 0, 0, 59, 0, 0, 37, 40, 136
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\Benchmark02.cs", "C#", 0, 0, 0, 65, 0, 0, 6, 27, 98
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\Benchmark03.cs", "C#", 0, 0, 0, 73, 0, 0, 1, 19, 93
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\Benchmark04.cs", "C#", 0, 0, 0, 41, 0, 0, 26, 19, 86
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\CameraController.cs", "C#", 0, 0, 0, 198, 0, 0, 25, 69, 292
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\ChatController.cs", "C#", 0, 0, 0, 31, 0, 0, 5, 16, 52
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\DropdownSample.cs", "C#", 0, 0, 0, 15, 0, 0, 0, 5, 20
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\EnvMapAnimator.cs", "C#", 0, 0, 0, 23, 0, 0, 4, 9, 36
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\ObjectSpin.cs", "C#", 0, 0, 0, 50, 0, 0, 4, 13, 67
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\ShaderPropAnimator.cs", "C#", 0, 0, 0, 33, 0, 0, 5, 14, 52
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\SimpleScript.cs", "C#", 0, 0, 0, 24, 0, 0, 15, 20, 59
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\SkewTextExample.cs", "C#", 0, 0, 0, 95, 0, 0, 18, 46, 159
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_DigitValidator.cs", "C#", 0, 0, 0, 19, 0, 0, 5, 4, 28
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_ExampleScript_01.cs", "C#", 0, 0, 0, 37, 0, 0, 9, 19, 65
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_FrameRateCounter.cs", "C#", 0, 0, 0, 91, 0, 0, 11, 33, 135
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_PhoneNumberValidator.cs", "C#", 0, 0, 0, 93, 0, 0, 7, 6, 106
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_TextEventCheck.cs", "C#", 0, 0, 0, 56, 0, 0, 1, 17, 74
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_TextEventHandler.cs", "C#", 0, 0, 0, 172, 0, 0, 36, 56, 264
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_TextInfoDebugTool.cs", "C#", 0, 0, 0, 409, 0, 0, 97, 147, 653
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_TextSelector_A.cs", "C#", 0, 0, 0, 100, 0, 0, 17, 41, 158
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_TextSelector_B.cs", "C#", 0, 0, 0, 250, 0, 0, 191, 107, 548
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMP_UiFrameRateCounter.cs", "C#", 0, 0, 0, 96, 0, 0, 1, 28, 125
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TMPro_InstructionOverlay.cs", "C#", 0, 0, 0, 55, 0, 0, 6, 24, 85
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TeleType.cs", "C#", 0, 0, 0, 40, 0, 0, 15, 28, 83
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TextConsoleSimulator.cs", "C#", 0, 0, 0, 79, 0, 0, 13, 29, 121
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TextMeshProFloatingText.cs", "C#", 0, 0, 0, 135, 0, 0, 32, 57, 224
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\TextMeshSpawner.cs", "C#", 0, 0, 0, 46, 0, 0, 13, 21, 80
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\VertexColorCycler.cs", "C#", 0, 0, 0, 48, 0, 0, 13, 24, 85
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\VertexJitter.cs", "C#", 0, 0, 0, 105, 0, 0, 26, 44, 175
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\VertexShakeA.cs", "C#", 0, 0, 0, 99, 0, 0, 23, 39, 161
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\VertexShakeB.cs", "C#", 0, 0, 0, 112, 0, 0, 29, 44, 185
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\VertexZoom.cs", "C#", 0, 0, 0, 112, 0, 0, 32, 48, 192
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Examples & Extras\Scripts\WarpTextExample.cs", "C#", 0, 0, 0, 87, 0, 0, 15, 43, 145
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\SDFFunctions.hlsl", "UnityShader", 0, 0, 0, 0, 130, 0, 18, 31, 179
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_Bitmap-Custom-Atlas.shader", "UnityShader", 0, 0, 0, 0, 113, 0, 2, 31, 146
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_Bitmap-Mobile.shader", "UnityShader", 0, 0, 0, 0, 123, 0, 3, 30, 156
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_Bitmap.shader", "UnityShader", 0, 0, 0, 0, 113, 0, 2, 31, 146
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF Overlay.shader", "UnityShader", 0, 0, 0, 0, 253, 0, 4, 70, 327
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF SSD.shader", "UnityShader", 0, 0, 0, 0, 253, 0, 4, 65, 322
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Mobile Masking.shader", "UnityShader", 0, 0, 0, 0, 198, 0, 10, 51, 259
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader", "UnityShader", 0, 0, 0, 0, 193, 0, 8, 52, 253
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Mobile SSD.shader", "UnityShader", 0, 0, 0, 0, 82, 0, 4, 21, 107
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Mobile-2-Pass.shader", "UnityShader", 0, 0, 0, 0, 290, 0, 15, 85, 390
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Mobile.shader", "UnityShader", 0, 0, 0, 0, 192, 0, 8, 51, 251
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Surface-Mobile.shader", "UnityShader", 0, 0, 0, 0, 104, 0, 8, 28, 140
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF-Surface.shader", "UnityShader", 0, 0, 0, 0, 123, 0, 4, 33, 160
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_SDF.shader", "UnityShader", 0, 0, 0, 0, 253, 0, 4, 70, 327
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMP_Sprite.shader", "UnityShader", 0, 0, 0, 0, 111, 0, 0, 21, 132
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMPro.cginc", "UnityShader", 0, 0, 0, 0, 63, 0, 2, 20, 85
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMPro_Mobile.cginc", "UnityShader", 0, 0, 0, 0, 129, 0, 2, 35, 166
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMPro_Properties.cginc", "UnityShader", 0, 0, 0, 0, 62, 0, 6, 13, 81
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Shaders\TMPro_Surface.cginc", "UnityShader", 0, 0, 0, 0, 75, 0, 7, 18, 100
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TextMesh Pro\Sprites\EmojiOne.json", "JSON", 155, 0, 0, 0, 0, 0, 0, 2, 157
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TutorialInfo\Scripts\Editor\ReadmeEditor.cs", "C#", 0, 0, 0, 195, 0, 0, 1, 47, 243
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Other\TutorialInfo\Scripts\Readme.cs", "C#", 0, 0, 0, 14, 0, 0, 0, 3, 17
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Presentation\BattleAssetLoadSessionTests.cs", "C#", 0, 0, 0, 178, 0, 0, 5, 21, 204
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Presentation\CharacterVisualLookupTests.cs", "C#", 0, 0, 0, 195, 0, 0, 5, 25, 225
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Presentation\PresentationRegistryTests.cs", "C#", 0, 0, 0, 33, 0, 0, 0, 2, 35
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Randomness\BattleRNGTests.cs", "C#", 0, 0, 0, 91, 0, 0, 7, 32, 130
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\ActionContentProjectionTests.cs", "C#", 0, 0, 0, 99, 0, 0, 0, 4, 103
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\ActionControlTests.cs", "C#", 0, 0, 0, 312, 0, 0, 0, 9, 321
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\ActionOrderPresentationTests.cs", "C#", 0, 0, 0, 301, 0, 0, 6, 16, 323
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\ActionQueueAlgorithmTests.cs", "C#", 0, 0, 0, 168, 0, 0, 0, 15, 183
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\ActionSchedulerIntegrationTests.cs", "C#", 0, 0, 0, 405, 0, 0, 1, 16, 422
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\ExecutionContextIntegrationTests.cs", "C#", 0, 0, 0, 462, 0, 0, 5, 19, 486
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\SchedulerInputAndAuthoringTests.cs", "C#", 0, 0, 0, 103, 0, 0, 0, 5, 108
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\SchedulerTestFixture.cs", "C#", 0, 0, 0, 327, 0, 0, 0, 17, 344
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\VisibleActionOrderLifecycleTests.cs", "C#", 0, 0, 0, 105, 0, 0, 1, 6, 112
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\VisibleActionOrderTests.cs", "C#", 0, 0, 0, 292, 0, 0, 1, 14, 307
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\VisibleActionPlaybackTests.cs", "C#", 0, 0, 0, 167, 0, 0, 0, 9, 176
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Scheduling\VisibleActionRecoveryTests.cs", "C#", 0, 0, 0, 145, 0, 0, 1, 8, 154
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleCreationTests.cs", "C#", 0, 0, 0, 390, 0, 0, 38, 146, 574
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleInputGatewayGateTests.cs", "C#", 0, 0, 0, 117, 0, 0, 0, 12, 129
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattlePresentationTeardownTests.cs", "C#", 0, 0, 0, 88, 0, 0, 1, 10, 99
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleReadinessTests.cs", "C#", 0, 0, 0, 686, 0, 0, 43, 88, 817
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleSetupLifecycleTests.cs", "C#", 0, 0, 0, 287, 0, 0, 26, 117, 430
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleSetupPipelineTests.cs", "C#", 0, 0, 0, 485, 0, 0, 8, 38, 531
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleSetupTextFixture.cs", "C#", 0, 0, 0, 281, 0, 0, 7, 30, 318
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleSimulationTeardownTests.cs", "C#", 0, 0, 0, 86, 0, 0, 0, 13, 99
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\BattleStartSystemTests.cs", "C#", 0, 0, 0, 372, 0, 0, 12, 41, 425
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Setup\RosterInitialisationTests.cs", "C#", 0, 0, 0, 605, 0, 0, 28, 89, 722
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\BattleStageIntegrationTests.cs", "C#", 0, 0, 0, 430, 0, 0, 4, 20, 454
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\BattleStateSnapshotTests.cs", "C#", 0, 0, 0, 377, 0, 0, 0, 26, 403
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\DeterministicEventReversionTests.cs", "C#", 0, 0, 0, 209, 0, 0, 0, 4, 213
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\DeterministicRngSnapshotTests.cs", "C#", 0, 0, 0, 54, 0, 0, 0, 4, 58
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\PresentationReversionTests.cs", "C#", 0, 0, 0, 136, 0, 0, 0, 4, 140
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\SnapshotTestFixture.cs", "C#", 0, 0, 0, 136, 0, 0, 0, 7, 143
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Snapshots\StageSnapshotWindowTests.cs", "C#", 0, 0, 0, 110, 0, 0, 0, 8, 118
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\Battle\Turnflow\AttackingStageExecutionTests.cs", "C#", 0, 0, 0, 299, 0, 0, 1, 26, 326
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\EditMode\EditMode.asmdef", "JSON", 28, 0, 0, 0, 0, 0, 0, 0, 28
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\ActionOrderViewTests.cs", "C#", 0, 0, 0, 42, 0, 0, 0, 2, 44
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\BattleAssetLoadSessionPlaymodeTests.cs", "C#", 0, 0, 0, 213, 0, 0, 12, 25, 250
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\BattleFieldSlotPresenterPlayModeTests.cs", "C#", 0, 0, 0, 63, 0, 0, 0, 3, 66
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\BattleFieldViewBindingPlayModeTests.cs", "C#", 0, 0, 0, 233, 0, 0, 2, 18, 253
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\BattleLaunchCoordinatorPlayModeTests.cs", "C#", 0, 0, 0, 295, 0, 0, 5, 23, 323
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\CharacterPresenterFactoryPlayModeTests.cs", "C#", 0, 0, 0, 112, 0, 0, 0, 8, 120
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\PlayMode.asmdef", "JSON", 26, 0, 0, 0, 0, 0, 0, 0, 26
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Assets\Testing\PlayMode\PresentationCancellationTests.cs", "C#", 0, 0, 0, 100, 0, 0, 1, 3, 104
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Documentation\attacking-stage-action-scheduler.md", "Markdown", 0, 275, 0, 0, 0, 0, 0, 57, 332
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Documentation\reorganisation.md", "Markdown", 0, 27, 0, 0, 0, 0, 0, 13, 40
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Documentation\stage-snapshot-reversion.md", "Markdown", 0, 197, 0, 0, 0, 0, 0, 39, 236
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Packages\manifest.json", "JSON", 51, 0, 0, 0, 0, 0, 0, 1, 52
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Packages\packages-lock.json", "JSON", 555, 0, 0, 0, 0, 0, 0, 1, 556
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Tools\StageSnapshotValidation\Program.cs", "C#", 0, 0, 0, 8, 0, 0, 0, 2, 10
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Tools\StageSnapshotValidation\StaticSyntaxChecks.cs", "C#", 0, 0, 0, 114, 0, 0, 0, 2, 116
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Tools\generate_snapshot_catalog.py", "Python", 0, 0, 52, 0, 0, 0, 2, 2, 56
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\Tools\validate_snapshot_assets.py", "Python", 0, 0, 36, 0, 0, 0, 2, 4, 42
+"d:\Rytansh\ReTrichic Entertainment\ReTrichic Games\StateArcheus\Game\State Archeus Game\dotnet-tools.json", "JSON", 13, 0, 0, 0, 0, 0, 0, 0, 13
+"Total", "-", 882, 559, 88, 38726, 2860, 10, 1596, 7608, 52329

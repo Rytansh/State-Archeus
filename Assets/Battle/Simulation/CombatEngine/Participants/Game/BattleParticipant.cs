@@ -1,9 +1,11 @@
 using Unity.Entities;
 
-namespace Archeus.Battle.Buffers.Combat
+/// <summary>
+/// Player-owned authoritative membership: a card participates by occupying a field position.
+/// Includes characters and skills; membership alone does not imply eligibility to act or be targeted.
+/// </summary>
+public struct BattleParticipant : IBufferElementData
 {
-    public struct BattleParticipant : IBufferElementData
-    {
-        public Entity Participant;
-    }
+    public Entity Card;
+    public FieldPosition Position;
 }

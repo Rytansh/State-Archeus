@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
@@ -149,7 +148,9 @@ namespace Archeus.Testing.Battle.Setup
                 em.GetComponentData<BattleRuntimeIDCounter>(s.Battle).NextID,
                 Is.EqualTo(BattleSetupTestFixture.FirstRuntimeID)
             );
-            Assert.That(em.GetBuffer<BattleParticipant>(s.Battle).Length, Is.Zero);
+            Assert.That(em.HasBuffer<BattleParticipant>(s.Battle), Is.False);
+            Assert.That(em.GetBuffer<BattleParticipant>(s.PlayerA).Length, Is.Zero);
+            Assert.That(em.GetBuffer<BattleParticipant>(s.PlayerB).Length, Is.Zero);
 
             f.RunReadiness();
             f.RunStart();
@@ -170,7 +171,7 @@ namespace Archeus.Testing.Battle.Setup
             s = f.AfterCreation(s);
             f.RunRoster();
             AssertAfterRoster(s);
-            em.GetBuffer<BattleParticipant>(s.Battle).RemoveAt(0);
+            em.GetBuffer<BattleParticipant>(s.PlayerA).RemoveAt(0);
 
             LogAssert.Expect(
                 LogType.Error,
@@ -270,7 +271,7 @@ namespace Archeus.Testing.Battle.Setup
                 Is.False,
                 "Creation must not assign the active player before Initiative selection."
             );
-            Assert.That(em.GetBuffer<BattleParticipant>(battle).Length, Is.Zero);
+            Assert.That(em.HasBuffer<BattleParticipant>(battle), Is.False);
             Assert.That(em.GetBuffer<BattlePlayerReference>(battle).Length, Is.EqualTo(2));
             Assert.That(em.HasBuffer<BattleEvent>(battle), Is.True);
             Assert.That(em.HasBuffer<ChainedBattleEvent>(battle), Is.True);
@@ -294,7 +295,7 @@ namespace Archeus.Testing.Battle.Setup
                 );
                 Assert.That(em.GetBuffer<DeckCard>(player).Length, Is.Zero);
                 Assert.That(em.GetBuffer<HandCard>(player).Length, Is.Zero);
-                Assert.That(em.GetBuffer<FieldCard>(player).Length, Is.Zero);
+                Assert.That(em.GetBuffer<BattleParticipant>(player).Length, Is.Zero);
                 Assert.That(em.GetComponentData<MaxActionPoints>(player).Value, Is.EqualTo(4));
                 Assert.That(
                     em.GetComponentData<RemainingActionPoints>(player).Value,
@@ -349,16 +350,6 @@ namespace Archeus.Testing.Battle.Setup
                 104,
                 105
             );
-            var participants = em.GetBuffer<BattleParticipant>(s.Battle);
-            Assert.That(participants.Length, Is.EqualTo(2));
-            Assert.That(
-                new HashSet<Entity>
-                {
-                    participants[0].Participant,
-                    participants[1].Participant,
-                }.SetEquals(new[] { f.Lead(s.PlayerA), f.Lead(s.PlayerB) }),
-                Is.True
-            );
         }
 
         private void AssertPlayerRoster(
@@ -375,10 +366,10 @@ namespace Archeus.Testing.Battle.Setup
             Entity lead = f.Lead(player);
             Entity character = f.DeckCharacter(player);
             Entity skill = f.DeckSkill(player);
-            Assert.That(em.GetBuffer<FieldCard>(player).Length, Is.EqualTo(1));
-            Assert.That(em.GetBuffer<FieldCard>(player)[0].Card, Is.EqualTo(lead));
+            Assert.That(em.GetBuffer<BattleParticipant>(player).Length, Is.EqualTo(1));
+            Assert.That(em.GetBuffer<BattleParticipant>(player)[0].Card, Is.EqualTo(lead));
             Assert.That(
-                em.GetBuffer<FieldCard>(player)[0].Position,
+                em.GetBuffer<BattleParticipant>(player)[0].Position,
                 Is.EqualTo(FieldPosition.Lead)
             );
             Assert.That(em.GetBuffer<DeckCard>(player).Length, Is.EqualTo(2));
@@ -496,7 +487,9 @@ namespace Archeus.Testing.Battle.Setup
             Assert.That(em.HasComponent<SkipAttackingStageTag>(s.PlayerB), Is.False);
             Assert.That(f.Count<CharacterTag>(), Is.EqualTo(4));
             Assert.That(f.Count<SkillTag>(), Is.EqualTo(2));
-            Assert.That(em.GetBuffer<BattleParticipant>(s.Battle).Length, Is.EqualTo(2));
+            Assert.That(em.HasBuffer<BattleParticipant>(s.Battle), Is.False);
+            Assert.That(em.GetBuffer<BattleParticipant>(s.PlayerA).Length, Is.EqualTo(1));
+            Assert.That(em.GetBuffer<BattleParticipant>(s.PlayerB).Length, Is.EqualTo(1));
         }
 
         private void AssertAfterPhaseTransition(BattleSetupTestFixture.Scenario s, ulong playerID)

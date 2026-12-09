@@ -58,13 +58,11 @@ namespace Archeus.Battle.Presentation.Input
         [SerializeField]
         private BattleLaunchCoordinator launchCoordinator;
 
-        [SerializeField]
-        private BattleSide controlledSide = BattleSide.SideA;
-
         private readonly List<BattlePanelButton> buttons = new();
         private bool choosingTarget;
         private PendingAction pending;
         private ActionOrderSnapshot lastRenderedOrder;
+        private BattleVisibleState lastRenderedWindow;
 
         public event Action<PlanningTargetingRequest> TargetingStarted;
         public event Action TargetingEnded;
@@ -77,10 +75,7 @@ namespace Archeus.Battle.Presentation.Input
 
         private struct PendingAction
         {
-            public ulong BattleID;
-            public int TurnNumber;
-            public uint ContextID;
-            public uint PhaseEpoch;
+            public BattleVisibleState Window;
             public uint SourceRuntimeID;
             public uint TargetRuntimeID;
             public PlanningActionOffer Offer;
@@ -131,7 +126,10 @@ namespace Archeus.Battle.Presentation.Input
                 || !TryGetActionOrder(em, battle, out ActionOrderSnapshot order)
             )
             {
+                bool wasTargeting = choosingTarget;
                 CancelTargeting(false);
+                if (wasTargeting)
+                    selectionController.ClearSelection();
                 lastRenderedOrder = null;
                 return;
             }
@@ -146,11 +144,10 @@ namespace Archeus.Battle.Presentation.Input
 
                 BattleSelection selection = selectionController.CurrentSelection;
                 if (
-                    pending.BattleID != battle.BattleRuntimeID
-                    || pending.TurnNumber != battle.TurnNumber
-                    || pending.ContextID != order.ActiveContextID
-                    || pending.PhaseEpoch != order.PhaseEpoch
+                    !PlanningInteractionRules.IsSamePlanningWindow(
+                        pending.Window, PlanningInteractionRules.Window(battle, order))
                     || selection.RuntimeID != pending.SourceRuntimeID
+                    || !IsOwnFieldSource(selection, em, battle.ActiveSide)
                     || !TryRefreshPendingOffer(order)
                 )
                 {
@@ -175,8 +172,10 @@ namespace Archeus.Battle.Presentation.Input
 
             // The scheduler publishes a new ActionOrderSnapshot when its state changes.
             // Avoid rebuilding UI buttons every frame.
-            if (!ReferenceEquals(order, lastRenderedOrder))
-                ConfigureActions(selectionController.CurrentSelection, em, order);
+            if (!ReferenceEquals(order, lastRenderedOrder)
+                || !PlanningInteractionRules.IsSamePlanningWindow(
+                    lastRenderedWindow, PlanningInteractionRules.Window(battle, order)))
+                ConfigureActions(selectionController.CurrentSelection, em, battle, order);
         }
 
         private void OnSelectionChanged(BattleSelection selection)
@@ -189,22 +188,21 @@ namespace Archeus.Battle.Presentation.Input
             )
                 return;
 
-            ConfigureActions(selection, em, order);
+            ConfigureActions(selection, em, battle, order);
         }
 
         private void ConfigureActions(
             BattleSelection selection,
             EntityManager em,
+            BattlePresentationState battle,
             ActionOrderSnapshot order
         )
         {
             lastRenderedOrder = order;
+            lastRenderedWindow = PlanningInteractionRules.Window(battle, order);
             buttons.Clear();
 
-            if (
-                selection.Kind == BattleSelectionKind.FieldCharacter
-                && selection.Side == controlledSide
-            )
+            if (IsOwnFieldSource(selection, em, battle.ActiveSide))
             {
                 for (int i = 0; i < order.Offers.Length; i++)
                 {
@@ -255,14 +253,15 @@ namespace Archeus.Battle.Presentation.Input
             BattleSelection selection = selectionController.CurrentSelection;
             // The payload is an index into the exact snapshot rendered by the menu.
             // A new snapshot can reorder offers, so never reinterpret a stale index.
-            if (!ReferenceEquals(order, lastRenderedOrder))
+            if (!ReferenceEquals(order, lastRenderedOrder)
+                || !PlanningInteractionRules.IsSamePlanningWindow(
+                    lastRenderedWindow, PlanningInteractionRules.Window(battle, order)))
             {
-                ConfigureActions(selection, em, order);
+                ConfigureActions(selection, em, battle, order);
                 return;
             }
             if (
-                selection.Kind != BattleSelectionKind.FieldCharacter
-                || selection.Side != controlledSide
+                !IsOwnFieldSource(selection, em, battle.ActiveSide)
                 || button.Payload >= order.Offers.Length
             )
                 return;
@@ -272,10 +271,7 @@ namespace Archeus.Battle.Presentation.Input
 
             pending = new PendingAction
             {
-                BattleID = battle.BattleRuntimeID,
-                TurnNumber = battle.TurnNumber,
-                ContextID = order.ActiveContextID,
-                PhaseEpoch = order.PhaseEpoch,
+                Window = PlanningInteractionRules.Window(battle, order),
                 SourceRuntimeID = selection.RuntimeID,
                 Offer = offer,
             };
@@ -362,11 +358,10 @@ namespace Archeus.Battle.Presentation.Input
             BattleSelection selection = selectionController.CurrentSelection;
             return TryGetPlanningState(out BattlePresentationState battle, out em)
                 && TryGetActionOrder(em, battle, out order)
-                && pending.BattleID == battle.BattleRuntimeID
-                && pending.TurnNumber == battle.TurnNumber
-                && pending.ContextID == order.ActiveContextID
-                && pending.PhaseEpoch == order.PhaseEpoch
+                && PlanningInteractionRules.IsSamePlanningWindow(
+                    pending.Window, PlanningInteractionRules.Window(battle, order))
                 && pending.SourceRuntimeID == selection.RuntimeID
+                && IsOwnFieldSource(selection, em, battle.ActiveSide)
                 && TryRefreshPendingOffer(order);
         }
 
@@ -445,7 +440,7 @@ namespace Archeus.Battle.Presentation.Input
                 if (selection.IsNone)
                     return;
                 fieldSelectionPanel.Show(selection);
-                ConfigureActions(selection, em, order);
+                ConfigureActions(selection, em, battle, order);
             }
         }
 
@@ -454,12 +449,12 @@ namespace Archeus.Battle.Presentation.Input
             if (pending.Offer == null)
                 return;
 
-            if (!TryGetGateway(pending.BattleID, out BattleInputGateway gateway))
+            if (!TryGetGateway(pending.Window.State.BattleRuntimeID, out BattleInputGateway gateway))
                 return;
 
             gateway.RequestQueueAction(
-                pending.BattleID,
-                controlledSide,
+                pending.Window.State.BattleRuntimeID,
+                pending.Window.State.ActiveSide,
                 pending.SourceRuntimeID,
                 targetRuntimeID,
                 pending.Offer.ActionType,
@@ -538,14 +533,22 @@ namespace Archeus.Battle.Presentation.Input
                 query.GetSingletonEntity()
             );
             order = mirror.State;
-            return order != null && order.BattleID == battle.BattleRuntimeID;
+            return order != null && order.BattleID == battle.BattleRuntimeID
+                && order.ActiveContextID != 0 && order.Failure == SchedulerFailure.None;
         }
 
         private bool TryGetPlanningState(out BattlePresentationState battle, out EntityManager em)
         {
             if (!BattleInteractionMirror.TryRead(launchCoordinator, out battle, out em))
                 return false;
-            return battle.Phase == BattlePhase.Planning && battle.ActiveSide == controlledSide;
+            return battle.Phase == BattlePhase.Planning;
+        }
+
+        private static bool IsOwnFieldSource(
+            BattleSelection selection, EntityManager em, BattleSide side)
+        {
+            return BattleInteractionMirror.TryGetCard(em, selection.RuntimeID, out var card)
+                && PlanningInteractionRules.CanPlanSource(selection, card, side);
         }
 
         private static bool TryGetGateway(ulong battleID, out BattleInputGateway gateway)

@@ -127,10 +127,12 @@ namespace Archeus.Battle.Systems.Presentation
 
             var actionOrder = ActionOrderMirrorAccess.Get(EntityManager);
             if (
-                actionOrder.State != null
-                && actionOrder.State.BattleID != snapshot.Battle.BattleRuntimeID
+                actionOrder.Visible.BattleID != 0
+                && actionOrder.Visible.BattleID != snapshot.Battle.BattleRuntimeID
             )
-                actionOrder.Transitions.Clear();
+            {
+                actionOrder.ClearBattle(actionOrder.Visible.BattleID);
+            }
 
             actionOrder.State = snapshot.ActionOrder;
 

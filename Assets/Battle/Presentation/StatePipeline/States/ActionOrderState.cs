@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Archeus.Battle.Buffers.Presentation;
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Scheduling;
 using Unity.Entities;
@@ -12,23 +14,31 @@ namespace Archeus.Battle.Presentation.State
         Removed,
         Moved,
         Dequeued,
+
         AttemptStarted,
         Authorized,
         Completed,
         Interrupted,
         Cancelled,
         Failed,
+
         ContextSuspended,
         ContextActivated,
         ContextResumed,
         ContextCompleted,
         StageSkipped,
         AttemptSettled,
+
+        ContextTransitionQueued,
+        ContextTransitionDiscarded,
+        QueueSeedStarted,
+        QueueSeedItem,
     }
 
     public struct SchedulerFactPayload
     {
         public SchedulerFactKind Kind;
+        public uint DefinitionID;
         public uint ContextID;
         public uint ParentContextID;
         public uint QueueActionID;
@@ -37,9 +47,13 @@ namespace Archeus.Battle.Presentation.State
         public uint SourceRuntimeID;
         public uint TargetRuntimeID;
         public uint InheritedSourceRuntimeID;
+        public int Position;
+        public ulong ContextRequestID;
+        public ulong PlayerID;
         public CharacterActionType ActionType;
         public ActionOrigin Origin;
         public ActionOutcome Outcome;
+        public ActionTargetMode TargetMode;
         public AttackingStageExecutionType ContextType;
     }
 
@@ -111,17 +125,64 @@ namespace Archeus.Battle.Presentation.State
             : base(battleID, revision) => State = state;
     }
 
-    /// <summary>Presentation-world-only mirror, never a scheduler or gameplay authority.</summary>
     public sealed class ActionOrderMirror : IComponentData
     {
         public ActionOrderSnapshot State;
-        public readonly System.Collections.Generic.Queue<SchedulerFactPayload> Transitions = new();
+
+        public readonly Queue<SchedulerFactPayload> Transitions = new();
+
+        public readonly Queue<PresentationFact> PendingVisualTransitions = new();
+
+        public readonly VisibleActionOrder Visible = new();
 
         public void Record(SchedulerFactPayload fact)
         {
             if (Transitions.Count >= 64)
                 Transitions.Dequeue();
+
             Transitions.Enqueue(fact);
+        }
+
+        public void ClearBattle(ulong battleID)
+        {
+            bool ownsState = State?.BattleID == battleID;
+            bool ownsVisible = Visible.BattleID == battleID;
+
+            if (ownsState)
+            {
+                State = null;
+            }
+
+            if (ownsVisible)
+            {
+                Visible.Reset();
+            }
+
+            bool removedFacts = false;
+
+            int count = PendingVisualTransitions.Count;
+
+            for (int i = 0; i < count; i++)
+            {
+                PresentationFact fact = PendingVisualTransitions.Dequeue();
+
+                if (fact.FactMetadata.BattleRuntimeID == battleID)
+                {
+                    removedFacts = true;
+                    continue;
+                }
+
+                PendingVisualTransitions.Enqueue(fact);
+            }
+
+            if (
+                ownsState
+                || ownsVisible
+                || (State == null && Visible.BattleID == 0 && removedFacts)
+            )
+            {
+                Transitions.Clear();
+            }
         }
     }
 }

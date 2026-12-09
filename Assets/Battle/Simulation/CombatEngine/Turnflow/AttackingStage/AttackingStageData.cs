@@ -19,6 +19,8 @@ public enum AttackingStageExecutionStatus
 public struct AttackingStageExecutionContext : IComponentData
 {
     public uint ContextID;
+    public ulong OriginContextRequestID;
+    public uint CausingExecutionID;
 
     public Entity Battle;
     public Entity ParentContext;

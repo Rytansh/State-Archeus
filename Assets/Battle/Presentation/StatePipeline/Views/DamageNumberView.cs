@@ -75,5 +75,15 @@ namespace Archeus.Battle.Presentation.Presenters
                 Destroy(gameObject);
             }
         }
+
+        private void LateUpdate()
+        {
+            Camera camera = Camera.main;
+
+            if (camera == null)
+                return;
+
+            transform.rotation = camera.transform.rotation;
+        }
     }
 }

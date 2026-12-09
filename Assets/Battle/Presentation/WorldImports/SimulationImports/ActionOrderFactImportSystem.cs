@@ -1,6 +1,7 @@
 using Archeus.Battle.Buffers.Presentation;
 using Archeus.Battle.Presentation.Facts;
 using Archeus.Battle.Presentation.State;
+using Archeus.Core.Debugging;
 using Unity.Entities;
 
 namespace Archeus.Battle.Systems.Presentation
@@ -48,8 +49,27 @@ namespace Archeus.Battle.Systems.Presentation
                     mirror.State == null
                     || mirror.State.BattleID == fact.FactMetadata.BattleRuntimeID
                 )
+                {
                     mirror.Record(fact.FactPayload.Scheduler);
+
+                    mirror.PendingVisualTransitions.Enqueue(fact);
+                }
+
                 facts.RemoveAt(i);
+                var scheduler = fact.FactPayload.Scheduler;
+
+                Logging.Info(
+                    LogCategory.Presentation,
+                    $"[SCHEDULER FACT] "
+                        + $"Seq={fact.FactMetadata.Sequence} | "
+                        + $"Kind={scheduler.Kind} | "
+                        + $"Context={scheduler.ContextID} | "
+                        + $"Parent={scheduler.ParentContextID} | "
+                        + $"QueueID={scheduler.QueueActionID} | "
+                        + $"ExecutionID={scheduler.ExecutionID} | "
+                        + $"RequestID={scheduler.ContextRequestID} | "
+                        + $"Position={scheduler.Position}"
+                );
             }
         }
     }

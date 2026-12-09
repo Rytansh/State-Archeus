@@ -85,7 +85,7 @@ Total : 649 files,  27376 codes, 571 comments, 3916 blanks, all 31863 lines
 | [Assets/Battle/Presentation/StatePipeline/Views/BattleUIView.cs](/Assets/Battle/Presentation/StatePipeline/Views/BattleUIView.cs) | C# | 66 | 0 | 14 | 80 |
 | [Assets/Battle/Presentation/StatePipeline/Views/CharacterHealthView.cs](/Assets/Battle/Presentation/StatePipeline/Views/CharacterHealthView.cs) | C# | 40 | 4 | 11 | 55 |
 | [Assets/Battle/Presentation/StatePipeline/Views/DamageNumberView.cs](/Assets/Battle/Presentation/StatePipeline/Views/DamageNumberView.cs) | C# | 56 | 0 | 24 | 80 |
-| [Assets/Battle/Presentation/StatePipeline/Views/FieldCardView.cs](/Assets/Battle/Presentation/StatePipeline/Views/FieldCardView.cs) | C# | 8 | 2 | 4 | 14 |
+| [Assets/Battle/Presentation/StatePipeline/Views/BattleParticipantView.cs](/Assets/Battle/Presentation/StatePipeline/Views/BattleParticipantView.cs) | C# | 8 | 2 | 4 | 14 |
 | [Assets/Battle/Presentation/StatePipeline/Views/FieldSlotView.cs](/Assets/Battle/Presentation/StatePipeline/Views/FieldSlotView.cs) | C# | 11 | 2 | 6 | 19 |
 | [Assets/Battle/Presentation/StatePipeline/Views/HandCardView.cs](/Assets/Battle/Presentation/StatePipeline/Views/HandCardView.cs) | C# | 67 | 3 | 23 | 93 |
 | [Assets/Battle/Presentation/StatePipeline/Views/HandSlotView.cs](/Assets/Battle/Presentation/StatePipeline/Views/HandSlotView.cs) | C# | 64 | 0 | 18 | 82 |

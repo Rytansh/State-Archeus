@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
@@ -218,11 +217,11 @@ namespace Archeus.Testing.Battle.Setup
         }
 
         [Test]
-        public void MissingBattleParticipantBuffer_IsRejected()
+        public void MissingPlayerParticipantBuffer_IsRejected()
         {
             Scenario scenario = CreateConstructedScenario();
-            entities.RemoveComponent<BattleParticipant>(scenario.Battle);
-            AssertRejectedAfterRun(scenario, BattleReadinessFailureReason.InvalidBattle);
+            entities.RemoveComponent<BattleParticipant>(scenario.PlayerA);
+            AssertRejectedAfterRun(scenario, BattleReadinessFailureReason.PlayerMismatch);
         }
 
         [Test]
@@ -290,8 +289,8 @@ namespace Archeus.Testing.Battle.Setup
         public void LeadPlacedInWrongFieldPosition_IsRejected()
         {
             Scenario scenario = CreateConstructedScenario();
-            DynamicBuffer<FieldCard> field = entities.GetBuffer<FieldCard>(scenario.PlayerA);
-            FieldCard entry = field[0];
+            DynamicBuffer<BattleParticipant> field = entities.GetBuffer<BattleParticipant>(scenario.PlayerA);
+            BattleParticipant entry = field[0];
             entry.Position = FieldPosition.AttackingForceSlot1;
             field[0] = entry;
             AssertRejectedAfterRun(scenario, BattleReadinessFailureReason.LeadMismatch);
@@ -392,7 +391,7 @@ namespace Archeus.Testing.Battle.Setup
         public void MissingLeadParticipant_IsRejected()
         {
             Scenario scenario = CreateConstructedScenario();
-            entities.GetBuffer<BattleParticipant>(scenario.Battle).RemoveAt(0);
+            entities.GetBuffer<BattleParticipant>(scenario.PlayerA).RemoveAt(0);
             AssertRejectedAfterRun(scenario, BattleReadinessFailureReason.ParticipantMismatch);
         }
 
@@ -401,9 +400,9 @@ namespace Archeus.Testing.Battle.Setup
         {
             Scenario scenario = CreateConstructedScenario();
             DynamicBuffer<BattleParticipant> participants = entities.GetBuffer<BattleParticipant>(
-                scenario.Battle
+                scenario.PlayerA
             );
-            participants[1] = participants[0];
+            participants.Add(participants[0]);
             AssertRejectedAfterRun(scenario, BattleReadinessFailureReason.ParticipantMismatch);
         }
 
@@ -442,7 +441,7 @@ namespace Archeus.Testing.Battle.Setup
             Assert.That(entities.HasComponent<RosterReadyRequest>(good.Request), Is.True);
             Assert.That(entities.HasComponent<RosterReadyRequest>(bad.Request), Is.True);
 
-            entities.GetBuffer<BattleParticipant>(bad.Battle).RemoveAt(0);
+            entities.GetBuffer<BattleParticipant>(bad.PlayerA).RemoveAt(0);
             ExpectError(BattleReadinessFailureReason.ParticipantMismatch);
             RunReadiness();
 
@@ -545,8 +544,6 @@ namespace Archeus.Testing.Battle.Setup
                 new BattleContentRegistry { BattleRegistryReference = registryReference }
             );
 
-            entities.AddBuffer<BattleParticipant>(battle);
-
             Entity playerA = CreatePlayer(battle, playerAID, BattleSide.SideA);
             Entity playerB = CreatePlayer(battle, playerBID, BattleSide.SideB);
             // Add the reference buffer AFTER creating both players; otherwise
@@ -575,7 +572,7 @@ namespace Archeus.Testing.Battle.Setup
             entities.AddComponentData(player, new LeadCharacter { Value = Entity.Null });
             entities.AddBuffer<DeckCard>(player);
             entities.AddBuffer<HandCard>(player);
-            entities.AddBuffer<FieldCard>(player);
+            entities.AddBuffer<BattleParticipant>(player);
             return player;
         }
 
@@ -769,7 +766,7 @@ namespace Archeus.Testing.Battle.Setup
             Assert.That(entities.HasComponent<CharacterTag>(lead), Is.True);
             AssertCardIdentity(lead, battle, player, expectedSide, leadDefinition);
 
-            DynamicBuffer<FieldCard> field = entities.GetBuffer<FieldCard>(player);
+            DynamicBuffer<BattleParticipant> field = entities.GetBuffer<BattleParticipant>(player);
             Assert.That(field.Length, Is.EqualTo(1));
             Assert.That(field[0].Card, Is.EqualTo(lead));
             Assert.That(field[0].Position, Is.EqualTo(FieldPosition.Lead));

@@ -181,7 +181,7 @@ namespace Archeus.Testing.Battle.Snapshots
                 );
             Assert.That(fixture.Snapshots.TryRevert(fixture.Player, planningRevision), Is.True);
             Assert.That(
-                Entities.GetBuffer<FieldCard>(fixture.Player)[0].Card,
+                Entities.GetBuffer<BattleParticipant>(fixture.Player)[0].Card,
                 Is.EqualTo(fixture.Card)
             );
             Assert.That(

@@ -20,12 +20,6 @@ public enum HandPosition : byte
     Slot4,
 }
 
-public struct FieldCard : IBufferElementData
-{
-    public Entity Card;
-    public FieldPosition Position;
-}
-
 public struct BattleDeckEntry : IBufferElementData
 {
     public uint CardDefinitionID;

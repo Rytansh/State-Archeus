@@ -1,5 +1,4 @@
 using Archeus.Battle.Buffers.Actions;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Buffers.Presentation;
 using Archeus.Battle.Buffers.VM;
@@ -19,7 +18,6 @@ namespace Archeus.Battle.Events.Context
 
         // Battle-owned event resources
         public DynamicBuffer<ChainedBattleEvent> ChainedEventQueue;
-        public DynamicBuffer<BattleParticipant> Participants;
         public DynamicBuffer<ActionExecutionState> ActionExecutionStates;
         public RefRW<BattleOperationIDCounter> OperationCounter;
         public DynamicBuffer<BehaviourExecutionRequest> ExecutionRequests;
@@ -34,12 +32,8 @@ namespace Archeus.Battle.Events.Context
         public ComponentLookup<CurrentHealth> HealthLookup;
         public ComponentLookup<BattleSideAssignment> TeamLookup;
         public ComponentLookup<CardRuntimeID> CardRuntimeIDLookup;
-
         public BufferLookup<ActiveEffect> EffectLookup;
-
-        // Battle-specific runtime data
         public ComponentLookup<BattleRNG> RNGLookup;
-
         public BlobAssetReference<ContentBlobRegistry> BattleRegistryReference;
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
@@ -217,20 +216,19 @@ namespace Archeus.Testing.Battle.Setup
         }
 
         [Test]
-        public void Leads_AppearInBattleParticipantBuffer()
+        public void Leads_AppearInTheirOwnersParticipantBuffers()
         {
             Scenario scenario = CreateScenario();
             RunRoster();
 
-            DynamicBuffer<BattleParticipant> participants = entities.GetBuffer<BattleParticipant>(
-                scenario.Battle
-            );
-
-            Assert.That(participants.Length, Is.EqualTo(2));
-            Assert.That(
-                new[] { participants[0].Participant, participants[1].Participant },
-                Is.EquivalentTo(new[] { GetLead(scenario.PlayerA), GetLead(scenario.PlayerB) })
-            );
+            Assert.That(entities.HasBuffer<BattleParticipant>(scenario.Battle), Is.False);
+            foreach (Entity player in new[] { scenario.PlayerA, scenario.PlayerB })
+            {
+                var participants = entities.GetBuffer<BattleParticipant>(player);
+                Assert.That(participants.Length, Is.EqualTo(1));
+                Assert.That(participants[0].Card, Is.EqualTo(GetLead(player)));
+                Assert.That(participants[0].Position, Is.EqualTo(FieldPosition.Lead));
+            }
         }
 
         // --------------------------------------------------------------
@@ -420,8 +418,6 @@ namespace Archeus.Testing.Battle.Setup
                 new BattleContentRegistry { BattleRegistryReference = registryReference }
             );
 
-            entities.AddBuffer<BattleParticipant>(battle);
-
             Entity playerA = CreatePlayer(battle, playerAID, BattleSide.SideA);
             Entity playerB = CreatePlayer(battle, playerBID, BattleSide.SideB);
             // Add the reference buffer AFTER creating both players; otherwise
@@ -450,7 +446,7 @@ namespace Archeus.Testing.Battle.Setup
             entities.AddComponentData(player, new LeadCharacter { Value = Entity.Null });
             entities.AddBuffer<DeckCard>(player);
             entities.AddBuffer<HandCard>(player);
-            entities.AddBuffer<FieldCard>(player);
+            entities.AddBuffer<BattleParticipant>(player);
             return player;
         }
 
@@ -644,7 +640,7 @@ namespace Archeus.Testing.Battle.Setup
             Assert.That(entities.HasComponent<CharacterTag>(lead), Is.True);
             AssertCardIdentity(lead, battle, player, expectedSide, leadDefinition);
 
-            DynamicBuffer<FieldCard> field = entities.GetBuffer<FieldCard>(player);
+            DynamicBuffer<BattleParticipant> field = entities.GetBuffer<BattleParticipant>(player);
             Assert.That(field.Length, Is.EqualTo(1));
             Assert.That(field[0].Card, Is.EqualTo(lead));
             Assert.That(field[0].Position, Is.EqualTo(FieldPosition.Lead));
@@ -705,9 +701,9 @@ namespace Archeus.Testing.Battle.Setup
             Assert.That(GetLead(scenario.PlayerB), Is.EqualTo(Entity.Null));
             Assert.That(entities.GetBuffer<DeckCard>(scenario.PlayerA).Length, Is.Zero);
             Assert.That(entities.GetBuffer<DeckCard>(scenario.PlayerB).Length, Is.Zero);
-            Assert.That(entities.GetBuffer<FieldCard>(scenario.PlayerA).Length, Is.Zero);
-            Assert.That(entities.GetBuffer<FieldCard>(scenario.PlayerB).Length, Is.Zero);
-            Assert.That(entities.GetBuffer<BattleParticipant>(scenario.Battle).Length, Is.Zero);
+            Assert.That(entities.GetBuffer<BattleParticipant>(scenario.PlayerA).Length, Is.Zero);
+            Assert.That(entities.GetBuffer<BattleParticipant>(scenario.PlayerB).Length, Is.Zero);
+            Assert.That(entities.HasBuffer<BattleParticipant>(scenario.Battle), Is.False);
             Assert.That(
                 entities.GetComponentData<BattleRuntimeIDCounter>(scenario.Battle).NextID,
                 Is.EqualTo(FirstRuntimeID)

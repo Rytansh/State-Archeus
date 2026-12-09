@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
-using Archeus.Battle.Buffers.Actions;
 using Archeus.Battle.Components.Core;
-using Archeus.Battle.Components.Ownership;
-using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Presentation.State;
+using Archeus.Battle.Runtime;
+using Unity.Collections;
 using Unity.Entities;
 
 namespace Archeus.Battle.Scheduling
@@ -19,18 +18,36 @@ namespace Archeus.Battle.Scheduling
                 || em.GetComponentData<BattleState>(battle).Phase != BattlePhase.Planning
                 || !ActionQueueService.TryActive(em, battle, out _, out var context)
                 || !em.Exists(context.ActingPlayer)
-                || !em.HasBuffer<FieldCard>(context.ActingPlayer)
+                || !em.HasBuffer<BattleParticipant>(context.ActingPlayer)
             )
                 return Array.Empty<PlanningActionOffer>();
 
             Entity player = context.ActingPlayer;
-            var allies = LivingField(em, battle, player);
-            var enemies = new List<Entity>();
-            if (em.HasBuffer<BattlePlayerReference>(battle))
-                foreach (var reference in em.GetBuffer<BattlePlayerReference>(battle))
-                    if (reference.Player != player)
-                        enemies.AddRange(LivingField(em, battle, reference.Player));
-
+            var allyTargets = new FixedList512Bytes<Entity>();
+            var enemyTargets = new FixedList512Bytes<Entity>();
+            if (
+                !BattlefieldQueries.TryCollectLivingCombatantsForPlayer(
+                    em,
+                    battle,
+                    player,
+                    true,
+                    ref allyTargets
+                )
+                || !BattlefieldQueries.TryCollectLivingCombatantsForPlayer(
+                    em,
+                    battle,
+                    player,
+                    false,
+                    ref enemyTargets
+                )
+            )
+                return Array.Empty<PlanningActionOffer>();
+            var allies = new List<Entity>(allyTargets.Length);
+            var enemies = new List<Entity>(enemyTargets.Length);
+            foreach (Entity ally in allyTargets)
+                allies.Add(ally);
+            foreach (Entity enemy in enemyTargets)
+                enemies.Add(enemy);
             var offers = new List<PlanningActionOffer>();
             foreach (Entity actor in allies)
             {
@@ -109,9 +126,9 @@ namespace Archeus.Battle.Scheduling
         private static List<Entity> LivingField(EntityManager em, Entity battle, Entity player)
         {
             var result = new List<Entity>();
-            if (!em.Exists(player) || !em.HasBuffer<FieldCard>(player))
+            if (!em.Exists(player) || !em.HasBuffer<BattleParticipant>(player))
                 return result;
-            foreach (var slot in em.GetBuffer<FieldCard>(player))
+            foreach (var slot in em.GetBuffer<BattleParticipant>(player))
                 if (ActionQueueService.IsLivingFieldActor(em, slot.Card, battle))
                     result.Add(slot.Card);
             return result;

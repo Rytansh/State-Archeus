@@ -9,6 +9,7 @@ using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Presentation.State;
+using Archeus.Battle.Runtime;
 using Archeus.Gameplay.Stats;
 using Unity.Entities;
 
@@ -121,20 +122,13 @@ namespace Archeus.Battle.Scheduling
             );
         }
 
+        // Compatibility entry points for existing scheduler consumers.
+        // BattlefieldQueries owns the shared membership predicates.
         public static bool Belongs(EntityManager em, Entity entity, Entity battle) =>
-            em.Exists(entity)
-            && em.HasComponent<OwnedBattle>(entity)
-            && em.GetComponentData<OwnedBattle>(entity).Battle == battle;
+            BattlefieldQueries.Belongs(em, entity, battle);
 
-        public static bool IsOnField(EntityManager em, Entity source, Entity player)
-        {
-            if (!em.HasBuffer<FieldCard>(player))
-                return false;
-            foreach (FieldCard field in em.GetBuffer<FieldCard>(player))
-                if (field.Card == source)
-                    return true;
-            return false;
-        }
+        public static bool IsOnField(EntityManager em, Entity source, Entity player) =>
+            BattlefieldQueries.IsOnField(em, source, player);
 
         public static bool MeetsLeadActionRestriction(EntityManager em, Entity actor, Entity battle)
         {
@@ -151,15 +145,12 @@ namespace Archeus.Battle.Scheduling
             if (HasPrimeLeadPrivilege(em, actor, battle))
                 return true;
 
-            foreach (FieldCard field in em.GetBuffer<FieldCard>(owner))
+            foreach (BattleParticipant field in em.GetBuffer<BattleParticipant>(owner))
             {
                 if (field.Card == actor)
                     continue;
 
                 if (!IsLivingFieldActor(em, field.Card, battle))
-                    continue;
-
-                if (!em.HasComponent<CharacterTag>(field.Card))
                     continue;
 
                 return false;
@@ -200,18 +191,7 @@ namespace Archeus.Battle.Scheduling
 
         public static bool IsLivingFieldActor(EntityManager em, Entity actor, Entity battle)
         {
-            return Belongs(em, actor, battle)
-                && em.HasComponent<CardOwner>(actor)
-                && em.HasComponent<CurrentHealth>(actor)
-                && em.GetComponentData<CurrentHealth>(actor).Value > 0
-                && !em.HasComponent<Dead>(actor)
-                && ValidOwnerAndSide(
-                    em,
-                    actor,
-                    em.GetComponentData<CardOwner>(actor).Player,
-                    battle
-                )
-                && IsOnField(em, actor, em.GetComponentData<CardOwner>(actor).Player);
+            return BattlefieldQueries.IsLivingCombatant(em, actor, battle);
         }
 
         public static bool CanReceiveExtraAction(EntityManager em, Entity actor, Entity battle)
@@ -222,21 +202,6 @@ namespace Archeus.Battle.Scheduling
                     !em.HasComponent<ActionEligibility>(actor)
                     || em.GetComponentData<ActionEligibility>(actor).ManualMask != 0
                 );
-        }
-
-        private static bool ValidOwnerAndSide(
-            EntityManager em,
-            Entity card,
-            Entity owner,
-            Entity battle
-        )
-        {
-            return Belongs(em, owner, battle)
-                && em.HasComponent<PlayerTag>(owner)
-                && em.HasComponent<BattleSideAssignment>(owner)
-                && em.HasComponent<BattleSideAssignment>(card)
-                && em.GetComponentData<BattleSideAssignment>(owner).Side
-                    == em.GetComponentData<BattleSideAssignment>(card).Side;
         }
 
         public static bool Definition(
@@ -302,21 +267,10 @@ namespace Archeus.Battle.Scheduling
                     action.CharacterAction == CharacterActionType.None
                     || action.CharacterAction > CharacterActionType.FollowUpAttack
                 )
-                || !Belongs(em, action.Source, battle)
-                || !em.HasComponent<CardRuntimeID>(action.Source)
-                || !em.HasComponent<CardOwner>(action.Source)
-                || !em.HasComponent<CurrentHealth>(action.Source)
-                || em.GetComponentData<CurrentHealth>(action.Source).Value <= 0
-                || em.HasComponent<Dead>(action.Source)
+                || !IsLivingFieldActor(em, action.Source, battle)
             )
                 return false;
             Entity owner = em.GetComponentData<CardOwner>(action.Source).Player;
-            if (
-                !ValidOwnerAndSide(em, action.Source, owner, battle)
-                || !IsOnField(em, action.Source, owner)
-                || em.GetComponentData<CardRuntimeID>(action.Source).Value == 0
-            )
-                return false;
             if (
                 manual
                 && (
@@ -380,22 +334,9 @@ namespace Archeus.Battle.Scheduling
             )
             {
                 Entity target = action.PrimaryTarget;
-                if (
-                    !Belongs(em, target, battle)
-                    || !em.HasComponent<CardOwner>(target)
-                    || !em.HasComponent<CurrentHealth>(target)
-                    || em.GetComponentData<CurrentHealth>(target).Value <= 0
-                    || em.HasComponent<Dead>(target)
-                    || !IsOnField(em, target, em.GetComponentData<CardOwner>(target).Player)
-                )
+                if (!IsLivingFieldActor(em, target, battle))
                     return false;
                 Entity targetOwner = em.GetComponentData<CardOwner>(target).Player;
-                if (
-                    !ValidOwnerAndSide(em, target, targetOwner, battle)
-                    || !em.HasComponent<CardRuntimeID>(target)
-                    || em.GetComponentData<CardRuntimeID>(target).Value == 0
-                )
-                    return false;
                 bool ally = targetOwner == owner;
                 if (ally != (action.TargetMode == ActionTargetMode.SingleAlly))
                     return false;
@@ -549,7 +490,9 @@ namespace Archeus.Battle.Scheduling
             em.SetComponentData(battle, counter);
             id = action.QueueActionID;
             if (publish)
-                ActionOrderPublication.Emit(em, battle, fact, action);
+            {
+                ActionOrderPublication.Emit(em, battle, fact, action, position: position);
+            }
             return true;
         }
 

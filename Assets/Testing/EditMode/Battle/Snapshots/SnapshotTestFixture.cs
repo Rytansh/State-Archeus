@@ -106,7 +106,7 @@ namespace Archeus.Testing.Battle.Snapshots
             entities.AddComponentData(player, new MaxHandSize { Value = 4 });
             entities.AddBuffer<DeckCard>(player);
             entities.AddBuffer<HandCard>(player);
-            entities.AddBuffer<FieldCard>(player);
+            entities.AddBuffer<BattleParticipant>(player);
             return player;
         }
 

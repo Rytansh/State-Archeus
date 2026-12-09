@@ -75,10 +75,12 @@ namespace Archeus.Battle.Input
         {
             card = Entity.Null;
 
-            if (!entityManager.HasBuffer<FieldCard>(player))
+            if (!entityManager.HasBuffer<BattleParticipant>(player))
                 return false;
 
-            DynamicBuffer<FieldCard> field = entityManager.GetBuffer<FieldCard>(player);
+            DynamicBuffer<BattleParticipant> field = entityManager.GetBuffer<BattleParticipant>(
+                player
+            );
 
             for (int i = 0; i < field.Length; i++)
             {

@@ -1,4 +1,3 @@
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Components.Combat;
 using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Ownership;
@@ -389,7 +388,7 @@ namespace Archeus.Testing.Battle.Setup
 
                 Assert.That(entities.GetBuffer<HandCard>(player).Length, Is.Zero);
 
-                Assert.That(entities.GetBuffer<FieldCard>(player).Length, Is.Zero);
+                Assert.That(entities.GetBuffer<BattleParticipant>(player).Length, Is.Zero);
             }
         }
 

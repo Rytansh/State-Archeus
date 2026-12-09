@@ -256,14 +256,23 @@ namespace Archeus.Battle.Systems.Setup
         private static bool BeginQueuedChild(EntityManager em, Entity battle, Entity parent)
         {
             var requests = em.GetBuffer<PendingContextTransition>(battle);
+
             for (int i = 0; i < requests.Length; i++)
             {
                 var request = requests[i];
+
                 if (request.Parent != parent)
                     continue;
+
                 requests.RemoveAt(i);
+
+                bool eligible =
+                    request.Type == AttackingStageExecutionType.ExtraAction
+                        ? ActionQueueService.CanReceiveExtraAction(em, request.Character, battle)
+                        : ActionQueueService.IsLivingFieldActor(em, request.Character, battle);
+
                 if (
-                    ActionQueueService.IsLivingFieldActor(em, request.Character, battle)
+                    eligible
                     && AttackingStageExecutionContextFactory.TryCreate(
                         em,
                         battle,
@@ -275,14 +284,34 @@ namespace Archeus.Battle.Systems.Setup
                     )
                 )
                 {
-                    if (AttackingStageExecutionManager.TryBeginChild(em, battle, child))
+                    if (
+                        AttackingStageExecutionManager.TryBeginChild(
+                            em,
+                            battle,
+                            child,
+                            request.RequestID,
+                            request.CausingExecutionID
+                        )
+                    )
+                    {
                         return true;
+                    }
+
                     em.DestroyEntity(child);
                 }
-                // Reacquire buffers after structural creation. A no-longer-eligible actor cannot open an unusable child window.
+
+                ActionOrderPublication.EmitContextRequest(
+                    em,
+                    battle,
+                    SchedulerFactKind.ContextTransitionDiscarded,
+                    request
+                );
+
+                // Reacquire the buffer following potential structural changes.
                 requests = em.GetBuffer<PendingContextTransition>(battle);
                 i--;
             }
+
             return false;
         }
 

@@ -83,6 +83,7 @@ namespace Archeus.Battle.Scheduling
 
     public struct PendingContextTransition : IBufferElementData
     {
+        public uint CausingExecutionID;
         public ulong RequestID;
         public Entity Parent;
         public Entity Player;

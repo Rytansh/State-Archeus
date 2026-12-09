@@ -45,23 +45,6 @@ namespace Archeus.Game.BattleLoading
                     if (em.GetComponentData<BattleID>(entity).Value == battleID)
                         battles.Add(entity);
 
-            using var boundaryQuery = em.CreateEntityQuery(
-                ComponentType.ReadOnly<PresentationPhaseBoundary>()
-            );
-
-            using var boundaries = boundaryQuery.ToEntityArray(Allocator.Temp);
-
-            foreach (Entity entity in boundaries)
-            {
-                var boundary = em.GetComponentData<PresentationPhaseBoundary>(entity);
-
-                if (boundary.VisibleState.State.BattleRuntimeID == battleID)
-                {
-                    em.DestroyEntity(entity);
-                }
-            }
-
-            // Purge any queued commands for this battle even if no gateway instance is available.
             using (var query = em.CreateEntityQuery(ComponentType.ReadWrite<BattleInputCommand>()))
             using (NativeArray<Entity> inboxes = query.ToEntityArray(Allocator.Temp))
                 foreach (Entity inbox in inboxes)
@@ -72,7 +55,6 @@ namespace Archeus.Game.BattleLoading
                             commands.RemoveAt(i);
                 }
 
-            // Forget publication caches BEFORE the entities disappear.
             world
                 .GetExistingSystemManaged<PresentationUpdateExportSystem>()
                 ?.ForgetBattle(battleID);
@@ -80,14 +62,10 @@ namespace Archeus.Game.BattleLoading
 
             foreach (Entity battle in battles)
             {
-                // Capture dependent entities first; do not destroy as we enumerate a live query.
                 var destroy = new HashSet<Entity> { battle };
                 CollectOwned(em, battle, destroy);
                 CollectCommands(em, battle, destroy);
                 CollectSetupRequests(em, battle, destroy);
-
-                // Capture even legacy player requests without StageCommandOwner.
-                // Unlike a global cancellation sweep, this is restricted to this battle.
                 CollectPlayerRequests(em, destroy, battle);
 
                 foreach (Entity entity in destroy)
@@ -95,7 +73,6 @@ namespace Archeus.Game.BattleLoading
                         em.DestroyEntity(entity);
             }
 
-            // The staged loadout is application-owned and isn't necessarily OwnedBattle.
             if (stagedRequest != Entity.Null && em.Exists(stagedRequest))
                 em.DestroyEntity(stagedRequest);
         }
@@ -199,7 +176,6 @@ namespace Archeus.Game.BattleLoading
             BattlePresentationBridge bridge = null
         )
         {
-            // Transport is managed and can be cleaned even if the ECS presentation world is gone.
             bridge?.ClearBattle(battleID);
             if (world == null || !world.IsCreated)
                 return;
@@ -210,7 +186,6 @@ namespace Archeus.Game.BattleLoading
                 .GetExistingSystemManaged<TimelinePresentationExecutorSystem>()
                 ?.CancelBattle(battleID);
 
-            // The current presentation mirror is single-battle. Do not erase another battle's mirror.
             bool ownsMirror = false;
             using (
                 var query = em.CreateEntityQuery(ComponentType.ReadOnly<BattlePresentationState>())
@@ -244,7 +219,6 @@ namespace Archeus.Game.BattleLoading
                         runner.CancelPlayback();
                 }
 
-            // Drop only this battle's pending fact stream and action packets/plans.
             using (var query = em.CreateEntityQuery(ComponentType.ReadWrite<PresentationFact>()))
             using (NativeArray<Entity> inboxes = query.ToEntityArray(Allocator.Temp))
                 foreach (Entity inbox in inboxes)
@@ -280,24 +254,36 @@ namespace Archeus.Game.BattleLoading
                     if (plan != null && plan.BattleRuntimeID == battleID)
                         em.DestroyEntity(entity);
                 }
+            using var boundaryQuery = em.CreateEntityQuery(
+                ComponentType.ReadOnly<PresentationPhaseBoundary>()
+            );
+
+            using var boundaries = boundaryQuery.ToEntityArray(Allocator.Temp);
+
+            foreach (Entity entity in boundaries)
+            {
+                var boundary = em.GetComponentData<PresentationPhaseBoundary>(entity);
+
+                if (boundary.VisibleState.State.BattleRuntimeID == battleID)
+                {
+                    em.DestroyEntity(entity);
+                }
+            }
 
             using (var query = em.CreateEntityQuery(ComponentType.ReadOnly<ActionOrderMirror>()))
             using (NativeArray<Entity> mirrors = query.ToEntityArray(Allocator.Temp))
+            {
                 foreach (Entity entity in mirrors)
                 {
                     var mirror = em.GetComponentObject<ActionOrderMirror>(entity);
-                    if (mirror.State?.BattleID == battleID)
-                    {
-                        mirror.State = null;
-                        mirror.Transitions.Clear();
-                    }
+
+                    mirror.ClearBattle(battleID);
                 }
+            }
 
             if (!ownsMirror)
                 return;
 
-            // These ECS mirror records are not individually tagged with battle ownership.
-            // They collectively belong to the SINGLE current BattlePresentationState.
             DestroyAll<BattlePresentationState>(em);
             DestroyAll<PresentationMirrorRevision>(em);
             DestroyAll<CardPresentationState>(em);

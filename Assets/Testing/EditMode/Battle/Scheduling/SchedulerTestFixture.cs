@@ -1,6 +1,5 @@
 using System;
 using Archeus.Battle.Buffers.Actions;
-using Archeus.Battle.Buffers.Combat;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Buffers.Presentation;
 using Archeus.Battle.Buffers.VM;
@@ -79,10 +78,6 @@ namespace Archeus.Testing.Battle.Scheduling
                 .Add(new BattlePlayerReference { Player = Player });
             em.GetBuffer<BattlePlayerReference>(Battle)
                 .Add(new BattlePlayerReference { Player = Opponent });
-            em.AddBuffer<BattleParticipant>(Battle);
-            foreach (Entity actor in new[] { Mei, Toma, Harun, Karathos, Enemy })
-                em.GetBuffer<BattleParticipant>(Battle)
-                    .Add(new BattleParticipant { Participant = actor });
             content = BuildContent(reaction, reactionEvent);
             em.AddComponentData(
                 Battle,
@@ -121,9 +116,13 @@ namespace Archeus.Testing.Battle.Scheduling
         private void ConfigureActor(Entity actor, float attack, Entity player)
         {
             EM.SetComponentData(actor, new CardOwner { Player = player });
-            EM.AddComponent<Archeus.Battle.Components.Tags.CharacterTag>(actor);
+            if (!EM.HasComponent<Archeus.Battle.Components.Tags.CharacterTag>(actor))
+                EM.AddComponent<Archeus.Battle.Components.Tags.CharacterTag>(actor);
             EM.AddComponentData(actor, new CardDefinitionID { Value = 1 });
-            EM.AddComponentData(actor, EM.GetComponentData<BattleSideAssignment>(player));
+            if (EM.HasComponent<BattleSideAssignment>(actor))
+                EM.SetComponentData(actor, EM.GetComponentData<BattleSideAssignment>(player));
+            else
+                EM.AddComponentData(actor, EM.GetComponentData<BattleSideAssignment>(player));
             EM.SetComponentData(actor, new CurrentHealth { Value = 1000 });
             EM.SetComponentData(actor, new HeldSuperchargedEnergy { Value = 5 });
             EM.AddComponentData(
@@ -137,7 +136,7 @@ namespace Archeus.Testing.Battle.Scheduling
                     CritDMG = 0,
                 }
             );
-            EM.GetBuffer<FieldCard>(player).Add(new FieldCard { Card = actor });
+            EM.GetBuffer<BattleParticipant>(player).Add(new BattleParticipant { Card = actor });
         }
 
         public Entity Actor(uint id, float attack, Entity player)
@@ -284,7 +283,7 @@ namespace Archeus.Testing.Battle.Scheduling
             var effects = builder.Allocate(ref root.Effects, 1);
             builder.Allocate(ref effects[0].StatModifiers, 0);
             builder.Allocate(ref effects[0].BehaviourIndices, 0);
-            var programs = builder.Allocate(ref root.AbilityPrograms, 5);
+            var programs = builder.Allocate(ref root.AbilityPrograms, 6);
             var interrupt = builder.Allocate(ref programs[0].Instructions, 2);
             interrupt[0] = new AbilityInstruction
             {
@@ -337,6 +336,15 @@ namespace Archeus.Testing.Battle.Scheduling
             multi[4] = new AbilityInstruction { Opcode = AbilityOpcode.End };
             var loop = builder.Allocate(ref programs[4].Instructions, 1);
             loop[0] = new AbilityInstruction { Opcode = AbilityOpcode.Jump, A = 0 };
+            var explicitAoE = builder.Allocate(ref programs[5].Instructions, 4);
+            explicitAoE[0] = new AbilityInstruction
+            {
+                Opcode = AbilityOpcode.SelectTarget,
+                A = (int)TargetSelectionType.AllEnemies,
+            };
+            explicitAoE[1] = multi[0];
+            explicitAoE[2] = multi[1];
+            explicitAoE[3] = new AbilityInstruction { Opcode = AbilityOpcode.End };
             return builder.CreateBlobAssetReference<ContentBlobRegistry>(Allocator.Persistent);
         }
     }

@@ -150,6 +150,7 @@ namespace Archeus.Battle.Scheduling
                     var current = states[index];
                     PlannedAction replacement = request.Action;
                     uint inserted = 0;
+                    int closestPosition = Math.Min(request.Position, pending.Length);
                     if (request.Kind == ActionControlKind.ReplaceCurrent)
                     {
                         replacement.Origin = ActionOrigin.InterruptReplacement;
@@ -170,7 +171,7 @@ namespace Archeus.Battle.Scheduling
                                 battle,
                                 context,
                                 replacement,
-                                Math.Min(request.Position, pending.Length),
+                                closestPosition,
                                 SchedulerFactKind.Inserted,
                                 out inserted,
                                 false
@@ -201,7 +202,8 @@ namespace Archeus.Battle.Scheduling
                             em,
                             battle,
                             SchedulerFactKind.Inserted,
-                            replacement
+                            replacement,
+                            position: closestPosition
                         );
                     }
                     return true;
@@ -227,7 +229,8 @@ namespace Archeus.Battle.Scheduling
                         em,
                         battle,
                         SchedulerFactKind.Moved,
-                        pending[request.Position]
+                        pending[request.Position],
+                        position: request.Position
                     );
                     return true;
                 case ActionControlKind.Append:
@@ -309,25 +312,38 @@ namespace Archeus.Battle.Scheduling
                         ActionQueueService.Fail(em, battle, SchedulerFailure.ContextDepth);
                         return false;
                     }
-                    var transitions = em.GetBuffer<PendingContextTransition>(battle);
+                    DynamicBuffer<PendingContextTransition> transitions =
+                        em.GetBuffer<PendingContextTransition>(battle);
                     if (transitions.Length >= ActionQueueAlgorithms.MaximumControlsPerBoundary)
                     {
                         ActionQueueService.Fail(em, battle, SchedulerFailure.OperationLimit);
                         return false;
                     }
-                    transitions.Add(
-                        new PendingContextTransition
-                        {
-                            RequestID = request.RequestID,
-                            Parent = context,
-                            Player = em.GetComponentData<CardOwner>(actor).Player,
-                            Character = actor,
-                            Type =
-                                request.Kind == ActionControlKind.ExtraAction
-                                    ? AttackingStageExecutionType.ExtraAction
-                                    : AttackingStageExecutionType.ExtraTurn,
-                        }
+                    PendingContextTransition transition = new PendingContextTransition
+                    {
+                        RequestID = request.RequestID,
+                        Parent = context,
+
+                        Player = em.GetComponentData<CardOwner>(actor).Player,
+                        Character = actor,
+
+                        Type =
+                            request.Kind == ActionControlKind.ExtraAction
+                                ? AttackingStageExecutionType.ExtraAction
+                                : AttackingStageExecutionType.ExtraTurn,
+
+                        CausingExecutionID = request.ExecutionID,
+                    };
+
+                    transitions.Add(transition);
+
+                    ActionOrderPublication.EmitContextRequest(
+                        em,
+                        battle,
+                        SchedulerFactKind.ContextTransitionQueued,
+                        transition
                     );
+
                     return true;
                 }
                 case ActionControlKind.SkipTurn:
