@@ -1,4 +1,5 @@
 using Archeus.Battle.Data.Actions;
+using Archeus.Battle.Events.Context;
 using Unity.Entities;
 
 namespace Archeus.Battle.Scheduling
@@ -57,6 +58,8 @@ namespace Archeus.Battle.Scheduling
         public uint ContextID;
         public uint ExecutionID;
         public uint FrameID;
+        public CausalScope Validity;
+        public CausalScope RequiredScope => Validity.Key != 0 ? Validity : CausalScope.Action(ExecutionID);
         // ExecutionID identifies the live action scope. A committed outcome may refer to a different cause.
         public uint CausingExecutionID => Action.Interception.IsSet ? Action.CausingExecutionID : ExecutionID;
         public int Priority;
@@ -88,6 +91,7 @@ namespace Archeus.Battle.Scheduling
         public uint CausingExecutionID;
         public ulong RequestID;
         public Entity Parent;
+        public CausalScope Validity;
         public Entity Player;
         public Entity Character;
         public AttackingStageExecutionType Type;
@@ -98,6 +102,7 @@ namespace Archeus.Battle.Scheduling
         public Entity Player;
         public uint ContextID;
         public BattleStageMask Stages;
+        public CausalScope Validity;
     }
 
     public struct PendingInterruptSelection : IBufferElementData
@@ -106,5 +111,6 @@ namespace Archeus.Battle.Scheduling
         public uint ContextID;
         public Entity Player;
         public uint PhaseEpoch;
+        public CausalScope Validity;
     }
 }

@@ -129,6 +129,7 @@ namespace Archeus.Battle.VM.Execution
                     },
                     ActionData = evt.ActionData,
                     ExecutionData = evt.ExecutionData,
+                    Validity = evt.Validity,
                     CurrentFrameID = currentFrameID,
                 };
 

@@ -24,6 +24,12 @@ namespace Archeus.Battle.Scheduling
         Restricted,
     }
 
+    public enum RestrictedAttemptPolicy : byte
+    {
+        RejectRestricted,
+        ObserveRestricted,
+    }
+
     public enum ActionTargetMode : byte
     {
         SingleEnemy,
@@ -157,6 +163,10 @@ namespace Archeus.Battle.Scheduling
             queue[position] = value;
             return true;
         }
+
+        public static bool InsertsAutomaticAttempt(ActionControlKind kind) =>
+            kind is ActionControlKind.InsertNext or ActionControlKind.Append or ActionControlKind.InsertAt
+                or ActionControlKind.InsertAfter or ActionControlKind.ReplacePending;
 
         public static bool CanInterrupt(ActionOutcome outcome) =>
             outcome == ActionOutcome.AttemptStarted;

@@ -168,6 +168,12 @@ namespace Archeus.Battle.Scheduling
                 return;
             }
             var operation = emission;
+            operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(ctx.OperationCounter, ctx.CausalScopes, ref operation.Validity);
+            if (!operation.ExecutionData.HasOperation)
+            {
+                ActionQueueService.Fail(ctx.Entities, ctx.Battle, SchedulerFailure.IdentityExhausted);
+                return;
+            }
             operation.ActionData.ActionResultGroupIndex = ActionResultGroupAllocator.Allocate(
                 state.ActionExecutionID,
                 ctx.ActionExecutionStates
@@ -175,9 +181,6 @@ namespace Archeus.Battle.Scheduling
             operation.ActionData.HitIndex = ActionHitIndexAllocator.Allocate(
                 state.ActionExecutionID,
                 ctx.ActionExecutionStates
-            );
-            operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(
-                ctx.OperationCounter
             );
             float multiplier =
                 state.ActionType

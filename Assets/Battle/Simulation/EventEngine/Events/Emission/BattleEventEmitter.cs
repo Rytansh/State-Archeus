@@ -38,6 +38,7 @@ namespace Archeus.Battle.Events.Factory
             };
             evt.ActionData = context.ActionData;
             evt.ExecutionData = context.ExecutionData;
+            evt.Validity = context.Validity;
 
             queue.Add(new ChainedBattleEvent { Event = evt });
         }
@@ -57,12 +58,13 @@ namespace Archeus.Battle.Events.Factory
             };
             evt.ActionData = context.ActionData;
             evt.ExecutionData = context.ExecutionData;
+            evt.Validity = context.Validity;
 
             queue.Add(new ChainedBattleEvent { Event = evt });
         }
 
         internal static void EmitInterruptionOutcome(BattleEvent evt, ref DynamicBuffer<ChainedBattleEvent> queue,
-            in EventFrame interrupted, EventActionData enclosingAction, EventExecutionData enclosingOperation)
+            in EventFrame interrupted, EventActionData enclosingAction, EventExecutionData enclosingOperation, CausalScope enclosingScope)
         {
             evt.StructuralData = new EventStructuralData
             {
@@ -73,6 +75,7 @@ namespace Archeus.Battle.Events.Factory
             };
             evt.ActionData = enclosingAction;
             evt.ExecutionData = enclosingOperation;
+            evt.Validity = enclosingScope;
             queue.Add(new ChainedBattleEvent { Event = evt });
         }
 

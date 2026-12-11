@@ -23,6 +23,9 @@ namespace Archeus.Battle.VM.Execution
             ref BattleEvent evt
         )
         {
+            if (frame.Phase != BattleEventPhase.Interception &&
+                CausalValidity.State(context.Entities, context.Battle, context.EmissionContext.Validity) != ValidityState.Valid)
+                return AbilityExecutionResult.Completed;
             ref var program = ref context.ContentRegistry.Value.AbilityPrograms[frame.ProgramIndex];
 
             while (frame.InstructionPointer < program.Instructions.Length)
@@ -56,6 +59,8 @@ namespace Archeus.Battle.VM.Execution
                     out instructionEmissionContext,
                     out operationID
                 );
+
+                if (frame.Faulted) return AbilityExecutionResult.Aborted;
 
                 switch (instruction.Opcode)
                 {

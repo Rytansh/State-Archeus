@@ -7,7 +7,6 @@ using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Components.Presentation;
 using Archeus.Battle.Components.Stats;
 using Archeus.Content.Registries;
-using Unity.Collections;
 using Unity.Entities;
 
 namespace Archeus.Battle.Events.Context
@@ -21,7 +20,7 @@ namespace Archeus.Battle.Events.Context
         public DynamicBuffer<ChainedBattleEvent> ChainedEventQueue;
         public DynamicBuffer<ActionExecutionState> ActionExecutionStates;
         public RefRW<BattleOperationIDCounter> OperationCounter;
-        public NativeHashSet<uint> CancelledOperations;
+        public DynamicBuffer<CausalScopeRecord> CausalScopes;
         public DynamicBuffer<BehaviourExecutionRequest> ExecutionRequests;
         public EntityManager Entities;
 

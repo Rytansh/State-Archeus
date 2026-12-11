@@ -299,7 +299,7 @@ namespace Archeus.Testing.Battle.Scheduling
         }
 
         [Test]
-        public void OperationInterruptionSettlesAoEAndItsWaitingVmButPreservesAnIndependentEffect()
+        public void OperationInterruptionSettlesAoEAndResumesTheVmWithItsIndependentEffect()
         {
             using var content = new InterceptionTestContent();
             int attack = content.Program(
@@ -346,7 +346,7 @@ namespace Archeus.Testing.Battle.Scheduling
             Assert.That(f.HP(secondTarget), Is.EqualTo(1000));
             Assert.That(f.EM.GetBuffer<ActiveEffect>(f.Harun).Length, Is.EqualTo(1));
             Assert.That(f.EM.GetBuffer<ActiveEffect>(secondTarget).Length, Is.EqualTo(1));
-            Assert.That(f.EM.GetBuffer<ActiveEffect>(f.Toma).Length, Is.Zero);
+            Assert.That(f.EM.GetBuffer<ActiveEffect>(f.Toma).Length, Is.EqualTo(1));
             Assert.That(
                 f.EM.GetBuffer<ActionOutcomeRecord>(f.Battle)[0].Outcome,
                 Is.EqualTo(ActionOutcome.Completed)

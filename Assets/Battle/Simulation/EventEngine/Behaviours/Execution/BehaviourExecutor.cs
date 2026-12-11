@@ -78,6 +78,7 @@ namespace Archeus.Battle.VM.Execution
                 ContentRegistry = ctx.BattleRegistryReference,
                 ActionExecutionStates = ctx.ActionExecutionStates,
                 OperationCounter = ctx.OperationCounter,
+                CausalScopes = ctx.CausalScopes,
                 StateBuffer = stateBuffer,
                 StateIndex = stateIndex,
                 TeamLookup = ctx.TeamLookup,

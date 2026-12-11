@@ -12,6 +12,7 @@ using Archeus.Battle.Presentation.State;
 using Archeus.Battle.Runtime;
 using Archeus.Gameplay.Stats;
 using Unity.Entities;
+using Archeus.Battle.Events.Context;
 
 namespace Archeus.Battle.Scheduling
 {
@@ -51,6 +52,7 @@ namespace Archeus.Battle.Scheduling
             ecb.AddBuffer<ActionControlResult>(battle);
             ecb.AddBuffer<ArmedActionControl>(battle);
             ecb.AddBuffer<ActionOutcomeRecord>(battle);
+            ecb.AddBuffer<Archeus.Battle.Events.Context.CausalScopeRecord>(battle);
             ecb.AddBuffer<PendingContextTransition>(battle);
             ecb.AddBuffer<PendingStageSkip>(battle);
             ecb.AddBuffer<PendingInterruptSelection>(battle);
@@ -291,6 +293,18 @@ namespace Archeus.Battle.Scheduling
                 && !IsRestricted(em, battle, action, manual);
         }
 
+        public static bool CanQueueAutomaticAttempt(EntityManager em, Entity battle,
+            AttackingStageExecutionContext context, ref PlannedAction action)
+        {
+            return PrepareAttempt(em, battle, context, ref action, false, out _) &&
+                (action.RestrictedAttempt switch
+                {
+                    RestrictedAttemptPolicy.ObserveRestricted => true,
+                    RestrictedAttemptPolicy.RejectRestricted => !IsRestricted(em, battle, action, false),
+                    _ => false,
+                });
+        }
+
         public static bool PrepareAttempt(
             EntityManager em,
             Entity battle,
@@ -435,6 +449,8 @@ namespace Archeus.Battle.Scheduling
             action.CausingExecutionID = 0;
             action.InheritedSource = Entity.Null;
             action.Interception = default;
+            action.Validity = default;
+            action.RestrictedAttempt = default;
             if (!Validate(em, battle, data, ref action, true, out _))
                 return false;
             var buffer = em.GetBuffer<PlannedAction>(context);
@@ -501,6 +517,7 @@ namespace Archeus.Battle.Scheduling
                 !Healthy(em, battle)
                 || !TryActive(em, battle, out Entity active, out _)
                 || active != context
+                || CausalValidity.State(em, battle, action.Validity) != ValidityState.Valid
             )
                 return false;
             var counter = em.GetComponentData<ActionSchedulerCounters>(battle);

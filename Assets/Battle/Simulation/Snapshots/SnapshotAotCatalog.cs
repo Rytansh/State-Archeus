@@ -172,6 +172,8 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Components.Turns.RemainingActionPoints));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Turns.TurnCounter>();
             registered.Add(typeof(global::Archeus.Battle.Components.Turns.TurnCounter));
+            SnapshotComponents.RegisterBuffer<global::Archeus.Battle.Events.Context.CausalScopeRecord>();
+            registered.Add(typeof(global::Archeus.Battle.Events.Context.CausalScopeRecord));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Input.SchedulerDebugAuthority>();
             registered.Add(typeof(global::Archeus.Battle.Input.SchedulerDebugAuthority));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Presentation.State.BattlePresentationState>();

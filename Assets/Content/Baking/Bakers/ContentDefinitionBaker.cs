@@ -386,6 +386,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                 A = defInstr.A,
                 B = defInstr.B,
                 C = defInstr.C,
+                RestrictedAttempt = defInstr.RestrictedAttempt,
 
                 Flags = defInstr.Flags,
             };

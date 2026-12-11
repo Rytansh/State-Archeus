@@ -74,8 +74,7 @@ namespace Archeus.Battle.Systems.Events
                         && entry.Event.ExecutionData.HasOperation
                         && frame.Phase == BattleEventPhase.Interception
                         && InterceptionPolicy.Scope(frame.Event.Type) == InterruptionScope.Operation
-                        && frame.Event.ExecutionData.OperationID
-                            == entry.Event.ExecutionData.OperationID
+                        && frame.Event.Validity.Key == entry.Event.Validity.Key
                     )
                 )
                     continue;
@@ -170,24 +169,34 @@ namespace Archeus.Battle.Systems.Events
                     decision.ContextID = frame.Event.ActionData.ContextID;
                     decision.ExecutionID = frame.Event.ActionData.ActionExecutionID;
                     decision.Action.Interception = origin;
+                    decision.Validity = frame.Event.Validity;
+                    decision.Action.Validity = CausalValidity.Parent(
+                        ctx.CausalScopes,
+                        decision.Validity
+                    );
                     if (!ActionControlProcessor.TryIntercept(ctx.Entities, ctx.Battle, decision))
                         continue;
                 }
                 bool cancelled = decision.Kind == ActionControlKind.CancelCurrent;
-                CancelScope(
-                    ref ctx,
-                    ref frames,
-                    candidate.FrameIndex,
-                    scope,
-                    cancelled
-                        ? EventResolutionOutcome.Cancelled
-                        : EventResolutionOutcome.Interrupted
-                );
+                var outcome = cancelled
+                    ? EventResolutionOutcome.Cancelled
+                    : EventResolutionOutcome.Interrupted;
+                CausalValidity.Decide(ctx.CausalScopes, frame.Event.Validity, outcome);
+                ref var interrupted = ref frames.ElementAt(candidate.FrameIndex);
+                interrupted.Outcome = outcome;
+                interrupted.Completed = true;
+                SettleInvalidFrames(ref ctx, ref frames);
+                ActionControlProcessor.RejectInvalidRequests(ctx.Entities, ctx.Battle);
                 if (!cancelled)
                     PublishInterruption(ref ctx, in frames, frame, scope, behaviour.Owner, origin);
                 return;
             }
 
+            CausalValidity.Decide(
+                ctx.CausalScopes,
+                entry.Event.Validity,
+                EventResolutionOutcome.Pending
+            );
             // Armed non-exclusive controls (e.g. ExtraTurn) belong to the permitted attempt.
             foreach (var control in armed)
                 if (!AbilityOpcodeSemantics.IsCurrentControl(control.Kind))
@@ -237,8 +246,17 @@ namespace Archeus.Battle.Systems.Events
                 PrimaryTarget = frame.Event.Target,
                 CharacterAction = (CharacterActionType)result.Decision.B,
             };
-            if (decision.Kind == ActionControlKind.ReplaceCurrent)
-                ActionQueueService.SelectAutomaticDefinition(ctx.Entities, ref decision.Action);
+            if (
+                decision.Kind == ActionControlKind.ReplaceCurrent
+                && (
+                    (uint)result.Decision.B > byte.MaxValue
+                    || !ActionQueueService.SelectAutomaticDefinition(
+                        ctx.Entities,
+                        ref decision.Action
+                    )
+                )
+            )
+                return AbilityExecutionStatus.Completed;
             return AbilityExecutionStatus.InterceptionRequested;
         }
 
@@ -256,8 +274,15 @@ namespace Archeus.Battle.Systems.Events
             for (int i = 0; i < buffer.Length; )
             {
                 var request = buffer[i].Request;
+                var validity = CausalValidity.State(ctx.Entities, ctx.Battle, request.Validity);
+                if (validity == ValidityState.Invalid)
+                {
+                    buffer.RemoveAt(i);
+                    continue;
+                }
                 if (
-                    request.ContextID != frame.Event.ActionData.ContextID
+                    validity == ValidityState.Waiting
+                    || request.ContextID != frame.Event.ActionData.ContextID
                     || (
                         request.ExecutionID != 0
                         && request.ExecutionID != frame.Event.ActionData.ActionExecutionID
@@ -269,6 +294,7 @@ namespace Archeus.Battle.Systems.Events
                 }
                 buffer.RemoveAt(i);
                 request.FrameID = frame.ID;
+                request.Validity = frame.Event.Validity;
                 request.ExecutionID = frame.Event.ActionData.ActionExecutionID;
                 int ordinal = armed.Length;
                 armed.Add(request);
@@ -299,100 +325,37 @@ namespace Archeus.Battle.Systems.Events
             }
         }
 
-        // Dependent frames may already be in the same input batch. Redirect just their
-        // first runnable step to the authorizing frame, irrespective of buffer order or owner.
-        private int FindRequiredBoundary(in NativeList<EventFrame> frames, int index)
-        {
-            int boundary = -1;
-            while (index >= 0)
-            {
-                var frame = frames[index];
-                if (
-                    frame.Completed
-                    || frame.PhaseStarted
-                    || frame.Phase is BattleEventPhase.Resolution or BattleEventPhase.PostResolution
-                )
-                    break;
-                if (frame.Phase == BattleEventPhase.Interception)
-                    boundary = index;
-                var evt = frame.Event;
-                if (evt.ActionData.HasActionContext || evt.ExecutionData.HasOperation)
-                {
-                    for (int i = frames.Length - 1; i >= 0; i--)
-                    {
-                        var gate = frames[i];
-                        if (gate.Completed || gate.Phase != BattleEventPhase.Interception)
-                            continue;
-                        if (InterceptionPolicy.Scope(gate.Event.Type) == InterruptionScope.Action)
-                        {
-                            if (
-                                evt.ActionData.HasActionContext
-                                && gate.Event.ActionData.ActionExecutionID
-                                    == evt.ActionData.ActionExecutionID
-                            )
-                                return i;
-                        }
-                        else if (
-                            evt.ExecutionData.HasOperation
-                            && gate.Event.ExecutionData.OperationID == evt.ExecutionData.OperationID
-                        )
-                            boundary = i;
-                    }
-                }
-                int parent = FindFrameIndexByID(
-                    in frames,
-                    evt.StructuralData.ValidityParentFrameID
-                );
-                if (parent >= index)
-                    break;
-                index = parent;
-            }
-            return boundary;
-        }
-
-        private void CancelScope(
-            ref BattleContext ctx,
-            ref NativeList<EventFrame> frames,
+        private int FindRequiredBoundary(
+            in NativeList<EventFrame> frames,
             int index,
-            InterruptionScope scope,
-            EventResolutionOutcome terminal
+            ref BattleContext ctx
         )
         {
-            var root = frames[index];
-            // Parents precede their emitted children in this list. Current producers cannot
-            // emit dependent work before the gate; also settle any co-scheduled scope members.
-            for (int i = 0; i < frames.Length; i++)
+            if (index < 0 || frames[index].Completed)
+                return -1;
+            var scope = frames[index].Event.Validity;
+            if (CausalValidity.State(ctx.Entities, ctx.Battle, scope) != ValidityState.Waiting)
+                return -1;
+            CausalScope boundary = default;
+            while (scope.Key != 0)
             {
-                ref var member = ref frames.ElementAt(i);
-                if (member.Completed)
-                    continue;
-                bool sameScope =
-                    scope == InterruptionScope.Action
-                        ? member.Event.ActionData.ActionExecutionID
-                            == root.Event.ActionData.ActionExecutionID
-                        : root.Event.ExecutionData.HasOperation
-                            && member.Event.ExecutionData.OperationID
-                                == root.Event.ExecutionData.OperationID;
-                if (!sameScope && i != index)
-                {
-                    int parent = FindFrameIndexByID(
-                        in frames,
-                        member.Event.StructuralData.ValidityParentFrameID
-                    );
-                    if (parent < 0 || !frames[parent].Invalidated)
-                        continue;
-                }
-                if (member.Event.ExecutionData.HasOperation)
-                    ctx.CancelledOperations.Add(member.Event.ExecutionData.OperationID);
-                member.Outcome = terminal;
-                member.Completed = true;
-                ActionControlProcessor.RejectDependentRequests(
-                    ctx.Entities,
-                    ctx.Battle,
-                    member.ID,
-                    scope == InterruptionScope.Action ? root.Event.ActionData.ActionExecutionID : 0
-                );
+                if (CausalValidity.OwnBoundaryPending(ctx.CausalScopes, scope))
+                    boundary = scope;
+                scope = CausalValidity.Parent(ctx.CausalScopes, scope);
             }
+            if (boundary.Key == 0)
+                return -1;
+            for (int i = frames.Length - 1; i >= 0; i--)
+            {
+                var candidate = frames[i];
+                if (
+                    !candidate.Completed
+                    && candidate.Phase == BattleEventPhase.Interception
+                    && candidate.Event.Validity.Key == boundary.Key
+                )
+                    return i;
+            }
+            return -1;
         }
 
         private void PublishInterruption(
@@ -407,10 +370,15 @@ namespace Archeus.Battle.Systems.Events
             var evt = frame.Event;
             var action = evt.ActionData;
             int state = ActionResolution.Find(ctx.ActionExecutionStates, action.ActionExecutionID);
+            var enclosingScope = CausalValidity.Parent(ctx.CausalScopes, evt.Validity);
             int parent = FindFrameIndexByID(in frames, evt.StructuralData.ValidityParentFrameID);
-            var outerOperation = parent >= 0 ? frames[parent].Event.ExecutionData : default;
-            var outerAction = parent >= 0 ? frames[parent].Event.ActionData : default;
-            if (parent < 0 && scope == InterruptionScope.Operation)
+            bool hasEnclosingFrame =
+                parent >= 0 && frames[parent].Event.Validity.Key == enclosingScope.Key;
+            var outerOperation = hasEnclosingFrame ? frames[parent].Event.ExecutionData : default;
+            if (scope == InterruptionScope.Operation)
+                outerOperation.SettlesOperationID = evt.ExecutionData.OperationID;
+            var outerAction = hasEnclosingFrame ? frames[parent].Event.ActionData : default;
+            if (!hasEnclosingFrame && scope == InterruptionScope.Operation)
             {
                 outerAction = action;
                 outerAction.ActionResultGroupIndex = EventActionData.NoActionResultGroup;
@@ -444,7 +412,8 @@ namespace Archeus.Battle.Systems.Events
                 ref ctx.ChainedEventQueue,
                 in frame,
                 outerAction,
-                outerOperation
+                outerOperation,
+                enclosingScope
             );
         }
     }

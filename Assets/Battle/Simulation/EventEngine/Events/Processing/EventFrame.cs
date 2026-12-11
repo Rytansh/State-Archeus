@@ -14,7 +14,6 @@ namespace Archeus.Battle.Events.Context
         public EventResolutionOutcome Outcome;
         public bool Completed;
 
-        public bool Invalidated => Outcome is EventResolutionOutcome.Interrupted or EventResolutionOutcome.Cancelled;
         public bool Runnable => !Completed && PendingVMContinuations == 0 && PendingPostRequests == 0;
 
         public static EventFrame Start(uint id, BattleEvent evt) => new EventFrame

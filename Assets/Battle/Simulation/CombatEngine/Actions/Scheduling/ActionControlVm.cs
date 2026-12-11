@@ -65,6 +65,7 @@ namespace Archeus.Battle.Scheduling
                 ContextID = active.ContextID,
                 ExecutionID = evt.ActionData.ActionExecutionID,
                 FrameID = context.EmissionContext.CurrentFrameID,
+                Validity = context.EmissionContext.Validity,
                 Priority = frame.ControlPriority,
                 OwnerRuntimeID = frame.ControlOwnerID,
                 RegistrationIndex = frame.ControlRegistration,
@@ -79,6 +80,7 @@ namespace Archeus.Battle.Scheduling
                     ActionType = PlannedActionType.CharacterAction,
                     CharacterAction = (CharacterActionType)instruction.B,
                     Source = actor,
+                    RestrictedAttempt = instruction.RestrictedAttempt,
                     PrimaryTarget = frame.Target,
                     Interception = interruption ? origin : default,
                     InheritedSource = interruption ? interrupted.OriginalSource
@@ -95,9 +97,12 @@ namespace Archeus.Battle.Scheduling
                     CausingExecutionID = interruption ? interrupted.OriginalAction.ActionExecutionID : evt.ActionData.ActionExecutionID,
                 },
             };
-            if (kind is ActionControlKind.InsertNext or ActionControlKind.Append or ActionControlKind.InsertAt
-                or ActionControlKind.InsertAfter or ActionControlKind.ReplacePending)
+            if (ActionQueueAlgorithms.InsertsAutomaticAttempt(kind))
+            {
+                if ((uint)instruction.B > byte.MaxValue)
+                    return false;
                 ActionQueueService.SelectAutomaticDefinition(context.Entities, ref request.Action);
+            }
             return ActionControlProcessor.Enqueue(context.Entities, context.Battle, request, out _);
         }
     }

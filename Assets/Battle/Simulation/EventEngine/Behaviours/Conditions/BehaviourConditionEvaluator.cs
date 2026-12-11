@@ -8,6 +8,7 @@ using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Runtime;
 using Archeus.Battle.Scheduling;
 using Archeus.Core.Debugging;
+using Unity.Collections;
 using Unity.Entities;
 
 namespace Archeus.Battle.VM.Execution
@@ -58,6 +59,12 @@ namespace Archeus.Battle.VM.Execution
                 case ConditionType.InterruptedEventTypeEquals:
                     return tiedEvent.Type == BattleEventType.InterruptionOccurred
                         && (uint)tiedEvent.Payload.Interruption.InterruptedType == condition.ReferenceID;
+                case ConditionType.OwnerIsActionTarget:
+                    return IsActionTarget(conditionOwner, tiedEvent, ref ctx);
+                case ConditionType.SourceIsEnemy:
+                    return BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, conditionOwner, out var receiverSide)
+                        && BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, tiedEvent.Source, out var enemySide)
+                        && receiverSide != enemySide;
                 case ConditionType.SourceIsOtherAlly:
                     return conditionOwner != tiedEvent.Source
                         && BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, conditionOwner, out var ownerSide)
@@ -91,6 +98,27 @@ namespace Archeus.Battle.VM.Execution
             }
 
             return ConditionFulfilled(resolvedEntity, condition, tiedEvent, ref ctx);
+        }
+
+        private static bool IsActionTarget(Entity owner, BattleEvent evt, ref BattleContext ctx)
+        {
+            if (evt.Type != BattleEventType.ActionAttemptStarted) return false;
+            var em = ctx.Entities;
+            int index = ActionResolution.Find(ctx.ActionExecutionStates, evt.ActionData.ActionExecutionID);
+            if (index < 0 || !ActionQueueService.TryActive(em, ctx.Battle, out _, out var active))
+                return false;
+            var action = ctx.ActionExecutionStates[index].Action;
+            if (!ActionQueueService.PrepareAttempt(em, ctx.Battle, active, ref action,
+                action.Origin == ActionOrigin.PlayerPlanned, out _))
+                return false;
+            if (action.TargetMode != ActionTargetMode.AllEnemies)
+                return owner == action.PrimaryTarget;
+            FixedList512Bytes<Entity> targets = default;
+            if (!BattlefieldQueries.TryCollectLivingCombatants(em, ctx.Battle, action.Source, false, ref targets))
+                return false;
+            foreach (var target in targets)
+                if (target == owner) return true;
+            return false;
         }
 
         private static bool ConditionFulfilled(

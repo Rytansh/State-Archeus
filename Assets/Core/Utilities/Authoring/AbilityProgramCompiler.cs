@@ -84,11 +84,22 @@ public static class AbilityProgramCompiler
                             ? int.Parse(parts[3])
                             : 0,
                     Flags = AbilityOpcodeSemantics.GetFlags(opcode),
+                    RestrictedAttempt = opcode == AbilityOpcode.RequestActionControl
+                        ? ReadRestrictedAttempt(parts, (ActionControlKind)A) : default,
                 }
             );
         }
 
         return instructions;
+    }
+
+    private static RestrictedAttemptPolicy ReadRestrictedAttempt(string[] parts, ActionControlKind kind)
+    {
+        if (parts.Length <= 4) return RestrictedAttemptPolicy.RejectRestricted;
+        if (parts.Length != 5 || parts[4] != nameof(RestrictedAttemptPolicy.ObserveRestricted)
+            || !ActionQueueAlgorithms.InsertsAutomaticAttempt(kind))
+            throw new FormatException("ObserveRestricted is available only on automatic action insertion controls.");
+        return RestrictedAttemptPolicy.ObserveRestricted;
     }
 
     public static BattleEventPhase ValidateTrigger(BattleEventType type, BattleEventPhase phase,
@@ -110,8 +121,11 @@ public static class AbilityProgramCompiler
                 && (!AbilityOpcodeSemantics.AllowsInterception(instruction.Opcode, instruction.A)
                     || (instruction.Opcode == AbilityOpcode.RequestActionControl && type != BattleEventType.ActionAttemptStarted)))
                 throw new FormatException($"{programID}: {instruction.Opcode} is invalid during interception of {type}.");
-            if (phase != BattleEventPhase.Interception && instruction.Opcode == AbilityOpcode.TryInterrupt)
-                throw new FormatException($"{programID}: TryInterrupt requires an Interception trigger.");
+            if (phase != BattleEventPhase.Interception &&
+                (instruction.Opcode == AbilityOpcode.TryInterrupt ||
+                    (instruction.Opcode == AbilityOpcode.RequestActionControl &&
+                     AbilityOpcodeSemantics.AllowsInterception(instruction.Opcode, instruction.A))))
+                throw new FormatException($"{programID}: {instruction.Opcode} requires a pre-commit Interception trigger.");
         }
         return phase;
     }
@@ -201,4 +215,5 @@ public class InstructionDefinition
     public int B;
     public int C;
     public AbilityInstructionFlags Flags;
+    public RestrictedAttemptPolicy RestrictedAttempt;
 }

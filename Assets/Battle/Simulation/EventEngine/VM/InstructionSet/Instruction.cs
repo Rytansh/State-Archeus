@@ -7,5 +7,6 @@ namespace Archeus.Battle.Data.VM
         public int B;
         public int C;
         public AbilityInstructionFlags Flags;
+        public Archeus.Battle.Scheduling.RestrictedAttemptPolicy RestrictedAttempt;
     }
 }

@@ -16,6 +16,8 @@ namespace Archeus.Battle.Data.Events
         CanAttemptAutomaticAction,
         FromInterruptionResponse,
         InterruptedEventTypeEquals,
+        OwnerIsActionTarget,
+        SourceIsEnemy,
     }
 
     public enum ConditionTarget

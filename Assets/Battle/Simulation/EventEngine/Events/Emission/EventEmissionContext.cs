@@ -5,6 +5,7 @@ namespace Archeus.Battle.Events.Context
         public EventStructuralData StructuralData;
         public EventActionData ActionData;
         public EventExecutionData ExecutionData;
+        public CausalScope Validity;
         public uint CurrentFrameID;
     }
 }

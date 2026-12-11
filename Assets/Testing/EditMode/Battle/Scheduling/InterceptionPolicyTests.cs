@@ -107,6 +107,62 @@ namespace Archeus.Testing.Battle.Scheduling
         }
 
         [Test]
+        public void OutcomeCanKeepAnInterruptedOperationWaitingWithoutChangingItsEnclosingOperation()
+        {
+            var settlement = new EventExecutionData { OperationID = 19, SettlesOperationID = 21 };
+            Assert.That(settlement.HasSettlement(19), Is.True);
+            Assert.That(settlement.HasSettlement(21), Is.True);
+            Assert.That(settlement.HasSettlement(20), Is.False);
+            Assert.That(default(EventExecutionData).HasSettlement(0), Is.False);
+        }
+
+        [Test]
+        public void RestrictedAttemptPolicyIsExplicitAndOnlyAppliesToQueueInsertion()
+        {
+            var explicitPolicy = AbilityProgramCompiler.Compile(
+                "RequestActionControl InsertNext SuperchargedAttack 0 ObserveRestricted",
+                null
+            );
+            var legacy = AbilityProgramCompiler.Compile(
+                "RequestActionControl InsertNext SuperchargedAttack",
+                null
+            );
+            Assert.That(
+                explicitPolicy[0].RestrictedAttempt,
+                Is.EqualTo(RestrictedAttemptPolicy.ObserveRestricted)
+            );
+            Assert.That(
+                legacy[0].RestrictedAttempt,
+                Is.EqualTo(RestrictedAttemptPolicy.RejectRestricted)
+            );
+            Assert.Throws<FormatException>(() =>
+                AbilityProgramCompiler.Compile(
+                    "RequestActionControl ReplaceCurrent SuperchargedAttack 0 ObserveRestricted",
+                    null
+                )
+            );
+        }
+
+        [TestCase("InterruptCurrent")]
+        [TestCase("CancelCurrent")]
+        [TestCase("ReplaceCurrent")]
+        public void LegacyControlsCannotBeAuthoredOnCommittedEvents(string control)
+        {
+            var code = AbilityProgramCompiler.Compile(
+                "RequestActionControl " + control + " SuperchargedAttack",
+                null
+            );
+            Assert.Throws<FormatException>(() =>
+                AbilityProgramCompiler.ValidateTrigger(
+                    BattleEventType.DamageReceived,
+                    BattleEventPhase.PostResolution,
+                    code,
+                    "late legacy control"
+                )
+            );
+        }
+
+        [Test]
         public void GenericInterruptionTakesItsScopeFromTheTrigger()
         {
             var code = AbilityProgramCompiler.Compile("TryInterrupt\nEnd", null);
