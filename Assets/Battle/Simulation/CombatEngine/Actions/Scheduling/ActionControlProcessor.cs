@@ -12,6 +12,8 @@ namespace Archeus.Battle.Scheduling
     /// <summary>Non-structural scheduler mutations; context creation is deferred to the phase controller.</summary>
     public static class ActionControlProcessor
     {
+        private const int MaximumControlsPerTurn = 2048;
+
         public static bool Enqueue(
             EntityManager em,
             Entity battle,
@@ -31,6 +33,15 @@ namespace Archeus.Battle.Scheduling
                 ActionQueueService.Fail(em, battle, SchedulerFailure.OperationLimit);
                 return false;
             }
+            if (!AssignIdentity(em, battle, ref request))
+                return false;
+            id = request.RequestID;
+            pending.Add(request);
+            return true;
+        }
+
+        private static bool AssignIdentity(EntityManager em, Entity battle, ref ActionControlRequest request)
+        {
             var counter = em.GetComponentData<ActionSchedulerCounters>(battle);
             if (request.RequestID == 0)
             {
@@ -44,8 +55,36 @@ namespace Archeus.Battle.Scheduling
             }
             else if (request.RequestID >= counter.NextControlID)
                 return false;
-            id = request.RequestID;
-            pending.Add(request);
+            return true;
+        }
+
+        // Only the event scheduler holds this boundary. Enqueuing a current-action control
+        // through an ordinary behaviour or frame zero can never accept an interruption.
+        internal static bool TryIntercept(EntityManager em, Entity battle, ActionControlRequest request)
+        {
+            if (!ActionQueueService.Healthy(em, battle) || request.RequestID != 0
+                || !Archeus.Battle.VM.AbilityOpcodeSemantics.IsCurrentControl(request.Kind))
+                return false;
+            var state = em.GetComponentData<ActionSchedulerState>(battle);
+            var counters = em.GetComponentData<ActionSchedulerCounters>(battle);
+            if (state.ControlsThisTurn >= MaximumControlsPerTurn)
+            {
+                ActionQueueService.Fail(em, battle, SchedulerFailure.OperationLimit);
+                return false;
+            }
+            if (counters.NextControlID == 0 || counters.NextControlID == ulong.MaxValue)
+            {
+                ActionQueueService.Fail(em, battle, SchedulerFailure.IdentityExhausted);
+                return false;
+            }
+            // This synchronous path has no queued request. Allocate a control identity only
+            // for a decision that commits. Apply can also advance the queue-action counter.
+            if (!Apply(em, battle, request)) return false;
+            AssignIdentity(em, battle, ref request);
+            state.ControlsThisTurn++;
+            em.SetComponentData(battle, state);
+            em.GetBuffer<ActionControlResult>(battle).Add(new ActionControlResult
+                { RequestID = request.RequestID, Accepted = true });
             return true;
         }
 
@@ -88,29 +127,52 @@ namespace Archeus.Battle.Scheduling
                     || request.Kind == ActionControlKind.ReplaceCurrent;
                 if (front)
                     request.Position = nextPosition;
-                var state = em.GetComponentData<ActionSchedulerState>(battle);
-                var results = em.GetBuffer<ActionControlResult>(battle);
-                bool duplicate = request.RequestID <= state.RetiredControlID;
-                foreach (var previous in results)
-                    if (previous.RequestID == request.RequestID)
-                        duplicate = true;
-                if (duplicate)
-                    continue;
-                if (++state.ControlsThisTurn > 2048)
-                {
-                    em.SetComponentData(battle, state);
-                    ActionQueueService.Fail(em, battle, SchedulerFailure.OperationLimit);
-                    return;
-                }
-                em.SetComponentData(battle, state);
-                bool accepted = Apply(em, battle, request);
-                if (accepted && front)
+                if (ApplyOnce(em, battle, request, true) && front)
                     nextPosition++;
-                // No structural changes occur in Apply, so this buffer remains valid.
-                results.Add(
-                    new ActionControlResult { RequestID = request.RequestID, Accepted = accepted }
-                );
             }
+        }
+
+        internal static void RejectDependentRequests(EntityManager em, Entity battle, uint frameID, uint cancelledAction)
+        {
+            if (!em.HasBuffer<ActionControlRequest>(battle)) return;
+            var requests = em.GetBuffer<ActionControlRequest>(battle);
+            for (int i = 0; i < requests.Length;)
+            {
+                var request = requests[i];
+                if (request.FrameID != frameID && !(cancelledAction != 0 && request.ExecutionID == cancelledAction))
+                {
+                    i++;
+                    continue;
+                }
+                requests.RemoveAt(i);
+                ApplyOnce(em, battle, request, false);
+            }
+        }
+
+        private static bool ApplyOnce(EntityManager em, Entity battle, ActionControlRequest request, bool permitted)
+        {
+            var state = em.GetComponentData<ActionSchedulerState>(battle);
+            var results = em.GetBuffer<ActionControlResult>(battle);
+            bool duplicate = request.RequestID <= state.RetiredControlID;
+            foreach (var previous in results)
+                if (previous.RequestID == request.RequestID)
+                    duplicate = true;
+            if (duplicate)
+                return false;
+            if (++state.ControlsThisTurn > MaximumControlsPerTurn)
+            {
+                em.SetComponentData(battle, state);
+                ActionQueueService.Fail(em, battle, SchedulerFailure.OperationLimit);
+                return false;
+            }
+            em.SetComponentData(battle, state);
+            bool accepted = permitted && !Archeus.Battle.VM.AbilityOpcodeSemantics.IsCurrentControl(request.Kind)
+                && Apply(em, battle, request);
+            // No structural changes occur in Apply, so this buffer remains valid.
+            results.Add(
+                new ActionControlResult { RequestID = request.RequestID, Accepted = accepted }
+            );
+            return accepted;
         }
 
         private static bool Apply(EntityManager em, Entity battle, ActionControlRequest request)
@@ -148,6 +210,10 @@ namespace Archeus.Battle.Scheduling
                     if (index < 0 || !ActionQueueAlgorithms.CanInterrupt(states[index].Outcome))
                         return false;
                     var current = states[index];
+                    var attempted = current.Action;
+                    if (!ActionQueueService.PrepareAttempt(em, battle, data, ref attempted,
+                        attempted.Origin == ActionOrigin.PlayerPlanned, out _))
+                        return false;
                     PlannedAction replacement = request.Action;
                     uint inserted = 0;
                     int closestPosition = Math.Min(request.Position, pending.Length);
@@ -243,8 +309,9 @@ namespace Archeus.Battle.Scheduling
                     action.ReservedAP = 0;
                     if (action.Origin == ActionOrigin.PlayerPlanned)
                         action.Origin = ActionOrigin.Passive;
-                    action.CausingExecutionID = request.ExecutionID;
-                    if (!ActionQueueService.Validate(em, battle, data, ref action, false, out _))
+                    action.CausingExecutionID = request.CausingExecutionID;
+                    if (!ActionQueueService.PrepareAttempt(em, battle, data, ref action, false, out _)
+                        || (!action.Interception.IsSet && ActionQueueService.IsRestricted(em, battle, action, false)))
                         return false;
                     int position =
                         request.Kind == ActionControlKind.Append
@@ -332,7 +399,7 @@ namespace Archeus.Battle.Scheduling
                                 ? AttackingStageExecutionType.ExtraAction
                                 : AttackingStageExecutionType.ExtraTurn,
 
-                        CausingExecutionID = request.ExecutionID,
+                        CausingExecutionID = request.CausingExecutionID,
                     };
 
                     transitions.Add(transition);

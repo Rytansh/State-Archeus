@@ -21,6 +21,7 @@ namespace Archeus.Battle.Scheduling
         Cancelled,
         Failed,
         Queued,
+        Restricted,
     }
 
     public enum ActionTargetMode : byte

@@ -4,6 +4,8 @@ using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Data.Events;
 using Archeus.Battle.Events.Context;
 using Archeus.Content.Blobs;
+using Archeus.Battle.Data.Effects;
+using Archeus.Battle.Stats;
 using Archeus.Content.Registries;
 using Unity.Collections;
 using Unity.Entities;
@@ -22,6 +24,8 @@ namespace Archeus.Battle.VM.Execution
             ref NativeList<BehaviourExecutionRequest> results
         )
         {
+            if (SuppressedReaction.Matches(ctx.Entities, entity, evt.Type, phase))
+                return;
             if (
                 evt.Scope == BattleEventScope.Targeted
                 && entity != evt.Source
@@ -79,7 +83,7 @@ namespace Archeus.Battle.VM.Execution
                     continue;
                 }
 
-                if (!BehaviourConditionEvaluator.Evaluate(entity, evt, ref ctx, ref trigger))
+                if (!BehaviourConditionEvaluator.Evaluate(entity, evt, ref ctx, ref trigger, behaviour.ID, registrationIndex))
                 {
                     continue;
                 }
@@ -90,6 +94,7 @@ namespace Archeus.Battle.VM.Execution
                 {
                     // Interceptors remain within the current
                     // causal generation.
+                    case BattleEventPhase.Interception:
                     case BattleEventPhase.PreResolution:
                     {
                         executionGeneration = evt.StructuralData.Generation;
@@ -130,6 +135,9 @@ namespace Archeus.Battle.VM.Execution
                 results.Add(
                     new BehaviourExecutionRequest
                     {
+                        Phase = phase,
+                        Initiative = phase == BattleEventPhase.Interception && ctx.StatsLookup.HasComponent(entity)
+                            ? StatResolver.Resolve(entity, StatType.Initiative, ref ctx) : 0f,
                         BehaviourIndex = behaviourIndex,
 
                         TriggerIndex = triggerIndex,

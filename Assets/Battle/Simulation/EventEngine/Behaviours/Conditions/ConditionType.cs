@@ -10,6 +10,12 @@ namespace Archeus.Battle.Data.Events
         DamageBelow,
         RuntimeIDEquals,
         ActionTypeEquals,
+        SourceIsOtherAlly,
+        EnergyAtLeast,
+        FromInterceptionTrigger,
+        CanAttemptAutomaticAction,
+        FromInterruptionResponse,
+        InterruptedEventTypeEquals,
     }
 
     public enum ConditionTarget
@@ -17,6 +23,9 @@ namespace Archeus.Battle.Data.Events
         Self,
         Target,
         Source,
+        InterruptedSource,
+        InterruptedActionSource,
+        InterruptedActionTarget,
     }
 
     public enum TriggerOwnerType

@@ -6,6 +6,17 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/InterceptionPolicyTests.cs" Link="InterceptionPolicyTests.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/Events/Processing/InterceptionPolicy.cs" Link="InterceptionPolicy.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/Events/Model/Data/BattleEventType.cs" Link="BattleEventType.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/VM/InstructionSet/Opcode.cs" Link="Opcode.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/VM/Definitions/TargetSelectionType.cs" Link="TargetSelectionType.cs" />
+    <Compile Include="../../Assets/Core/Utilities/Authoring/AbilityProgramCompiler.cs" Link="AbilityProgramCompiler.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/VM/InstructionSet/AbilityInstructionFlags.cs" Link="AbilityInstructionFlags.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/VM/InstructionSet/AbilityOpcodeSemantics.cs" Link="AbilityOpcodeSemantics.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/CombatEngine/Actions/Type/CharacterActionType.cs" Link="CharacterActionType.cs" />
+    <Compile Include="../../Assets/Core/Utilities/Data/VMEncoding.cs" Link="VMEncoding.cs" />
+    <Compile Include="../../Assets/Core/Utilities/Data/StableHash32.cs" Link="StableHash32.cs" />
     <Compile Include="../../Assets/Battle/Simulation/CombatEngine/Actions/Scheduling/ActionSchedulerRules.cs" Link="ActionSchedulerRules.cs" />
     <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/ActionQueueAlgorithmTests.cs" Link="ActionQueueAlgorithmTests.cs" />
     <Compile Include="StaticSyntaxChecks.cs" />

@@ -57,6 +57,8 @@ namespace Archeus.Battle.Scheduling
         public uint ContextID;
         public uint ExecutionID;
         public uint FrameID;
+        // ExecutionID identifies the live action scope. A committed outcome may refer to a different cause.
+        public uint CausingExecutionID => Action.Interception.IsSet ? Action.CausingExecutionID : ExecutionID;
         public int Priority;
         public uint OwnerRuntimeID;
         public int RegistrationIndex;

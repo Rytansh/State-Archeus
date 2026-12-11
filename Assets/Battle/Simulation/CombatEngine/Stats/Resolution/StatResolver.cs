@@ -17,6 +17,7 @@ namespace Archeus.Battle.Stats
                 StatType.Attack => stats.Attack,
                 StatType.Defense => stats.Defense,
                 StatType.MaxHealth => stats.MaxHealth,
+                StatType.Initiative => stats.Initiative,
                 StatType.CritRate => stats.CritRATE,
                 StatType.CritDamage => stats.CritDMG,
                 _ => 0f

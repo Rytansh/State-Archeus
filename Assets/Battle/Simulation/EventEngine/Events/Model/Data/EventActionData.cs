@@ -1,4 +1,5 @@
 using Archeus.Battle.Data.Actions;
+using Archeus.Battle.Events.Payloads;
 using Unity.Entities;
 
 namespace Archeus.Battle.Events.Context
@@ -15,6 +16,7 @@ namespace Archeus.Battle.Events.Context
         public uint ContextID;
         public uint CausingExecutionID;
         public Entity InheritedSource;
+        public InterceptionOrigin Interception;
         public CharacterActionType ActionType;
         public ushort ActionResultGroupIndex;
         public ushort HitIndex;

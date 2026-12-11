@@ -54,7 +54,8 @@ namespace Archeus.Testing.Battle.Scheduling
             ActionControlKind reaction = ActionControlKind.ReplaceCurrent,
             World sharedWorld = null,
             ulong battleID = 42,
-            BattleEventType reactionEvent = BattleEventType.ActionAttemptStarted
+            BattleEventType reactionEvent = BattleEventType.ActionAttemptStarted,
+            Func<BlobAssetReference<ContentBlobRegistry>> contentFactory = null
         )
         {
             Snapshot = new SnapshotTestFixture(sharedWorld, battleID);
@@ -78,31 +79,34 @@ namespace Archeus.Testing.Battle.Scheduling
                 .Add(new BattlePlayerReference { Player = Player });
             em.GetBuffer<BattlePlayerReference>(Battle)
                 .Add(new BattlePlayerReference { Player = Opponent });
-            content = BuildContent(reaction, reactionEvent);
+            content = contentFactory != null ? contentFactory() : BuildContent(reaction, reactionEvent);
             em.AddComponentData(
                 Battle,
                 new BattleContentRegistry { BattleRegistryReference = content }
             );
-            if (interrupt)
+            if (contentFactory == null)
             {
-                em.AddBuffer<BehaviourReference>(Karathos)
-                    .Add(new BehaviourReference { BehaviourIndex = 0 });
-                em.GetBuffer<BehaviourRuntimeState>(Karathos).Add(default);
+                if (interrupt)
+                {
+                    em.AddBuffer<BehaviourReference>(Karathos)
+                        .Add(new BehaviourReference { BehaviourIndex = 0 });
+                    em.GetBuffer<BehaviourRuntimeState>(Karathos).Add(default);
+                }
+                em.AddBuffer<BehaviourReference>(Toma)
+                    .Add(new BehaviourReference { BehaviourIndex = 1 });
+                em.GetBuffer<BehaviourRuntimeState>(Toma).Add(default);
+                em.AddBuffer<ActionProgramBinding>(Karathos)
+                    .Add(
+                        new ActionProgramBinding
+                        {
+                            Type = CharacterActionType.SuperchargedAttack,
+                            DefinitionID = 0,
+                            EnergyCost = 5,
+                            TargetMode = ActionTargetMode.SingleEnemy,
+                            ProgramIndex = 1,
+                        }
+                    );
             }
-            em.AddBuffer<BehaviourReference>(Toma)
-                .Add(new BehaviourReference { BehaviourIndex = 1 });
-            em.GetBuffer<BehaviourRuntimeState>(Toma).Add(default);
-            em.AddBuffer<ActionProgramBinding>(Karathos)
-                .Add(
-                    new ActionProgramBinding
-                    {
-                        Type = CharacterActionType.SuperchargedAttack,
-                        DefinitionID = 0,
-                        EnergyCost = 5,
-                        TargetMode = ActionTargetMode.SingleEnemy,
-                        ProgramIndex = 1,
-                    }
-                );
             Dispatch = World.CreateSystem<ActionExecutionSystem>();
             Events = World.CreateSystem<BattleEventProcessingSystem>();
             Phases = World.CreateSystem<BattlePhaseTransitionSystem>();
@@ -262,7 +266,9 @@ namespace Archeus.Testing.Battle.Scheduling
             {
                 var triggers = builder.Allocate(ref behaviours[i].Triggers, 1);
                 triggers[0].EventType = i == 0 ? reactionEvent : BattleEventType.ActionPerformed;
-                triggers[0].Phase = BattleEventPhase.PreResolution;
+                triggers[0].Phase = i == 0 && reactionEvent == BattleEventType.ActionAttemptStarted
+                    && Archeus.Battle.VM.AbilityOpcodeSemantics.IsCurrentControl(reaction)
+                    ? BattleEventPhase.Interception : BattleEventPhase.PreResolution;
                 triggers[0].OwnerType = TriggerOwnerType.Any;
                 triggers[0].VMProgramIndex = i == 0 ? 0 : 2;
                 triggers[0].Priority = 10;

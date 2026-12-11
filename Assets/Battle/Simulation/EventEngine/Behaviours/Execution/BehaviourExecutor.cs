@@ -41,7 +41,9 @@ namespace Archeus.Battle.VM.Execution
                 Target = request.Target,
                 InstructionPointer = 0,
                 StepsExecuted = 0,
-                InheritedSource = evt.ActionData.InheritedSource,
+                InheritedSource = evt.Type == Archeus.Battle.Data.Events.BattleEventType.InterruptionOccurred
+                    ? evt.Payload.Interruption.OriginalSource : evt.ActionData.InheritedSource,
+                Phase = request.Phase,
                 ControlPriority = request.Priority,
                 ControlOwnerID = request.OwnerRuntimeID,
                 ControlRegistration = request.RegistrationIndex,

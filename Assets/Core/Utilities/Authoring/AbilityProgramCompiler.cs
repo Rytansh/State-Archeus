@@ -57,6 +57,9 @@ public static class AbilityProgramCompiler
 
             var opcode = Enum.Parse<AbilityOpcode>(parts[0]);
 
+            if (opcode == AbilityOpcode.TryInterrupt && parts.Length != 1)
+                throw new FormatException("TryInterrupt takes no arguments. Its trigger selects the scope.");
+
             int A = 0;
 
             if (parts.Length > 1)
@@ -86,6 +89,31 @@ public static class AbilityProgramCompiler
         }
 
         return instructions;
+    }
+
+    public static BattleEventPhase ValidateTrigger(BattleEventType type, BattleEventPhase phase,
+        List<InstructionDefinition> instructions, string programID)
+    {
+        // Old attempt triggers expressed exclusive decisions as PreResolution controls.
+        // Promote them at bake time, and apply the same read-only program contract.
+        if (type == BattleEventType.ActionAttemptStarted && phase == BattleEventPhase.PreResolution
+            && instructions.Exists(i => i.Opcode == AbilityOpcode.RequestActionControl
+                && AbilityOpcodeSemantics.AllowsInterception(i.Opcode, i.A)))
+            phase = BattleEventPhase.Interception;
+
+        if (phase == BattleEventPhase.Interception
+            && Archeus.Battle.Events.Context.InterceptionPolicy.Scope(type) == Archeus.Battle.Events.Context.InterruptionScope.None)
+            throw new FormatException($"{programID}: {type} has no pre-commit interception boundary.");
+        foreach (var instruction in instructions)
+        {
+            if (phase == BattleEventPhase.Interception
+                && (!AbilityOpcodeSemantics.AllowsInterception(instruction.Opcode, instruction.A)
+                    || (instruction.Opcode == AbilityOpcode.RequestActionControl && type != BattleEventType.ActionAttemptStarted)))
+                throw new FormatException($"{programID}: {instruction.Opcode} is invalid during interception of {type}.");
+            if (phase != BattleEventPhase.Interception && instruction.Opcode == AbilityOpcode.TryInterrupt)
+                throw new FormatException($"{programID}: TryInterrupt requires an Interception trigger.");
+        }
+        return phase;
     }
 
     private static int ParseArgument(
@@ -163,4 +191,14 @@ public static class AbilityProgramCompiler
                 return 0;
         }
     }
+}
+
+[System.Serializable]
+public class InstructionDefinition
+{
+    public AbilityOpcode Opcode;
+    public int A;
+    public int B;
+    public int C;
+    public AbilityInstructionFlags Flags;
 }

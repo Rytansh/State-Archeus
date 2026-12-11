@@ -132,6 +132,7 @@ namespace Archeus.Battle.Systems.Actions
                             ActionType = action.CharacterAction,
                             CausingExecutionID = action.CausingExecutionID,
                             InheritedSource = action.InheritedSource,
+                            Interception = action.Interception,
                             ActionResultGroupIndex = EventActionData.NoActionResultGroup,
                             HitIndex = EventActionData.NoHit,
                         },

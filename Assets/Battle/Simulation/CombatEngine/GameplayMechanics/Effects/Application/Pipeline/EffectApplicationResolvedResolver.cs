@@ -84,6 +84,7 @@ namespace Archeus.Battle.Events.Resolvers
             ActiveEffect effectToAdd = new ActiveEffect
             {
                 EffectIndex = evt.Payload.Effect.EffectIndex,
+                Stacks = 1,
                 Strength = evt.Payload.Effect.Strength,
                 RemainingDuration = evt.Payload.Effect.Duration,
                 IsPermanent = evt.Payload.Effect.IsPermanent,

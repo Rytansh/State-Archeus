@@ -123,6 +123,7 @@ public partial struct BattlePresentationAssemblySystem : ISystem
             }
 
             case PresentationFactType.ActionInterrupted:
+            case PresentationFactType.ActionRestricted:
             case PresentationFactType.ActionCancelled:
             case PresentationFactType.ActionFailed:
                 if (openActionPackets.TryGetValue(key, out Entity abandoned))

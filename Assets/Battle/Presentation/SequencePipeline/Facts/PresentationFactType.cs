@@ -16,5 +16,6 @@ namespace Archeus.Battle.Presentation.Facts
         ActionFailed,
 
         PhaseChanged,
+        ActionRestricted,
     }
 }

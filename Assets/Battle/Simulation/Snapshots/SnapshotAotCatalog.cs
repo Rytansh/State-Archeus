@@ -128,6 +128,8 @@ namespace Archeus.Battle.Snapshots
             registered.Add(typeof(global::Archeus.Battle.Components.Stats.CurrentHealth));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Stats.SkillRuntimeStatBaseline>();
             registered.Add(typeof(global::Archeus.Battle.Components.Stats.SkillRuntimeStatBaseline));
+            SnapshotComponents.RegisterBuffer<global::Archeus.Battle.Components.Stats.SuppressedReaction>();
+            registered.Add(typeof(global::Archeus.Battle.Components.Stats.SuppressedReaction));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Tags.BattleAttackingCompleteTag>();
             registered.Add(typeof(global::Archeus.Battle.Components.Tags.BattleAttackingCompleteTag));
             SnapshotComponents.RegisterComponent<global::Archeus.Battle.Components.Tags.BattleDrawingCompleteTag>();

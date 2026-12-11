@@ -1,5 +1,6 @@
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Scheduling;
+using Archeus.Battle.Events.Payloads;
 using Unity.Entities;
 
 public enum PlannedActionType : byte
@@ -17,6 +18,7 @@ public struct PlannedAction : IBufferElementData, IStableQueuedAction
     public ActionTargetMode TargetMode;
     public uint CausingExecutionID;
     public Entity InheritedSource;
+    public InterceptionOrigin Interception;
     public int ReservedAP;
     public uint StableID => QueueActionID;
     public PlannedActionType ActionType;

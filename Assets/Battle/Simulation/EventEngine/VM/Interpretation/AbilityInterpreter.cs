@@ -38,12 +38,23 @@ namespace Archeus.Battle.VM.Execution
 
                 ref var instruction = ref program.Instructions[frame.InstructionPointer];
 
-                bool beganGameplayOperation = AbilityInterpreterTooling.TryBeginGameplayOperation(
+                // Check the opcode before flags, allocators, event writes or persistent VM state.
+                bool candidate = frame.Phase == BattleEventPhase.Interception;
+                if (candidate)
+                {
+                    if (!AbilityOpcodeSemantics.AllowsInterception(instruction.Opcode, instruction.A))
+                        return AbilityExecutionResult.Completed;
+                    if (instruction.Opcode is AbilityOpcode.TryInterrupt or AbilityOpcode.RequestActionControl)
+                        return AbilityExecutionResult.RequestInterception(instruction);
+                }
+                EventEmissionContext instructionEmissionContext = default;
+                uint operationID = 0;
+                bool beganGameplayOperation = !candidate && AbilityInterpreterTooling.TryBeginGameplayOperation(
                     in instruction,
                     ref frame,
                     ref context,
-                    out EventEmissionContext instructionEmissionContext,
-                    out uint operationID
+                    out instructionEmissionContext,
+                    out operationID
                 );
 
                 switch (instruction.Opcode)
@@ -57,6 +68,8 @@ namespace Archeus.Battle.VM.Execution
                     }
                     case AbilityOpcode.PushStat:
                     {
+                        if (!context.CharacterStatsLookup.HasComponent(frame.Source))
+                            return AbilityExecutionResult.Aborted;
                         var stats = context.CharacterStatsLookup[frame.Source];
                         float value = instruction.A switch
                         {
@@ -245,6 +258,8 @@ namespace Archeus.Battle.VM.Execution
 
                     // GAMEPLAY OPCODES //
 
+                    case AbilityOpcode.TryInterrupt:
+                        return AbilityExecutionResult.Aborted; // Invalid outside candidate evaluation.
                     case AbilityOpcode.RequestActionControl:
                     {
                         Archeus.Battle.Scheduling.ActionControlVm.Emit(

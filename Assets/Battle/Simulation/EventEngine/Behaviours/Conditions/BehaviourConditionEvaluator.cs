@@ -3,6 +3,10 @@ using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Data.Events;
 using Archeus.Battle.Events.Context;
 using Archeus.Content.Blobs;
+using Archeus.Battle.Components.Combat;
+using Archeus.Battle.Data.Actions;
+using Archeus.Battle.Runtime;
+using Archeus.Battle.Scheduling;
 using Archeus.Core.Debugging;
 using Unity.Entities;
 
@@ -14,7 +18,7 @@ namespace Archeus.Battle.VM.Execution
             Entity conditionOwner,
             BattleEvent tiedEvent,
             ref BattleContext ctx,
-            ref BehaviourTriggerBlob trigger
+            ref BehaviourTriggerBlob trigger, uint behaviourID, int registrationIndex
         )
         {
             if (trigger.Conditions.Length == 0)
@@ -28,7 +32,7 @@ namespace Archeus.Battle.VM.Execution
                 ref EventConditionBlob condition = ref trigger.Conditions[i];
 
                 bool result = EvaluateSingleCondition(
-                    conditionOwner,
+                    conditionOwner, behaviourID, registrationIndex,
                     condition,
                     tiedEvent,
                     ref ctx
@@ -43,12 +47,43 @@ namespace Archeus.Battle.VM.Execution
         }
 
         private static bool EvaluateSingleCondition(
-            Entity conditionOwner,
+            Entity conditionOwner, uint behaviourID, int registrationIndex,
             EventConditionBlob condition,
             BattleEvent tiedEvent,
             ref BattleContext ctx
         )
         {
+            switch (condition.Type)
+            {
+                case ConditionType.InterruptedEventTypeEquals:
+                    return tiedEvent.Type == BattleEventType.InterruptionOccurred
+                        && (uint)tiedEvent.Payload.Interruption.InterruptedType == condition.ReferenceID;
+                case ConditionType.SourceIsOtherAlly:
+                    return conditionOwner != tiedEvent.Source
+                        && BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, conditionOwner, out var ownerSide)
+                        && BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, tiedEvent.Source, out var sourceSide)
+                        && ownerSide == sourceSide;
+                case ConditionType.FromInterruptionResponse:
+                case ConditionType.FromInterceptionTrigger:
+                    var origin = tiedEvent.Type == BattleEventType.InterruptionOccurred
+                        ? tiedEvent.Payload.Interruption.Origin : tiedEvent.ActionData.Interception;
+                    return origin.IsSet && origin.BehaviourID == behaviourID
+                        && origin.RegistrationIndex == registrationIndex
+                        && (condition.Type == ConditionType.FromInterceptionTrigger
+                            ? origin.TriggerIndex : origin.ResponseTriggerIndex) == condition.ReferenceID
+                        && ctx.CardRuntimeIDLookup.HasComponent(conditionOwner)
+                        && ctx.CardRuntimeIDLookup[conditionOwner].Value == origin.OwnerRuntimeID;
+                case ConditionType.CanAttemptAutomaticAction:
+                    var action = new PlannedAction
+                    {
+                        Source = conditionOwner, PrimaryTarget = tiedEvent.Target,
+                        CharacterAction = (CharacterActionType)condition.ReferenceID,
+                    };
+                    return condition.ReferenceID <= byte.MaxValue
+                        && ActionQueueService.TryActive(ctx.Entities, ctx.Battle, out _, out var active)
+                        && ActionQueueService.SelectAutomaticDefinition(ctx.Entities, ref action)
+                        && ActionQueueService.PrepareAttempt(ctx.Entities, ctx.Battle, active, ref action, false, out _);
+            }
             Entity resolvedEntity = ResolveTargetEntity(conditionOwner, condition, tiedEvent);
             if (resolvedEntity == Entity.Null)
             {
@@ -70,8 +105,13 @@ namespace Archeus.Battle.VM.Execution
                 case ConditionType.RuntimeIDEquals:
                     return ctx.CardRuntimeIDLookup.HasComponent(targetEntity)
                         && ctx.CardRuntimeIDLookup[targetEntity].Value == condition.ReferenceID;
+                case ConditionType.EnergyAtLeast:
+                    return ctx.Entities.HasComponent<HeldSuperchargedEnergy>(targetEntity)
+                        && ctx.Entities.GetComponentData<HeldSuperchargedEnergy>(targetEntity).Value >= condition.Value;
                 case ConditionType.ActionTypeEquals:
-                    return (uint)tiedEvent.ActionData.ActionType == condition.ReferenceID;
+                    var action = tiedEvent.Type == BattleEventType.InterruptionOccurred
+                        ? tiedEvent.Payload.Interruption.OriginalAction : tiedEvent.ActionData;
+                    return (uint)action.ActionType == condition.ReferenceID;
                 case ConditionType.HPBelowPercent:
                 {
                     if (!ctx.HealthLookup.HasComponent(targetEntity))
@@ -137,12 +177,19 @@ namespace Archeus.Battle.VM.Execution
 
             switch (condition.Target)
             {
+                case ConditionTarget.InterruptedSource:
+                    return tiedEvent.Payload.Interruption.OriginalSource;
+                case ConditionTarget.InterruptedActionSource:
+                    return tiedEvent.Payload.Interruption.OriginalActionSource;
+                case ConditionTarget.InterruptedActionTarget:
+                    return tiedEvent.Payload.Interruption.OriginalActionTarget;
                 case ConditionTarget.Self:
                     entity = conditionOwner;
                     break;
 
                 case ConditionTarget.Target:
-                    if (tiedEvent.Scope == BattleEventScope.Global)
+                    if (tiedEvent.Scope == BattleEventScope.Global && tiedEvent.Type != BattleEventType.InterruptionOccurred
+                        && tiedEvent.Type != BattleEventType.ActionAttemptStarted)
                     {
                         Logging.Warn(
                             LogCategory.VM,

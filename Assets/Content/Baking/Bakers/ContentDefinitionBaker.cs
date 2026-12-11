@@ -49,6 +49,8 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         }
         CharacterActionBaking.CollectPrograms(validCharacterDefinitions, validAbilityProgramDefinitions);
         foreach (var program in validAbilityProgramDefinitions) DependsOn(program);
+        foreach (var behaviour in validBehaviourDefinitions) DependsOn(behaviour);
+        foreach (var effect in validEffectDefinitions) DependsOn(effect);
         Entity ContentRegistryEntity = GetEntity(TransformUsageFlags.None);
 
         var programIDToIndex = new Dictionary<uint, int>();
@@ -105,18 +107,19 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                 programIDToIndex
             );
             BakeAllSkills(validSkillDefinitions, ref skillsToBake, builder, behaviourIDToIndex);
-            BakeAllBehaviours(
-                validBehaviourDefinitions,
-                ref behavioursToBake,
-                builder,
-                programIDToIndex
-            );
-            BakeAllPrograms(
+            var compiled = BakeAllPrograms(
                 validAbilityProgramDefinitions,
                 ref programsToBake,
                 builder,
                 effectIDToIndex
             );
+            foreach (var character in validCharacterDefinitions)
+                if (character.Actions != null)
+                    foreach (var action in character.Actions)
+                        AbilityProgramCompiler.ValidateTrigger(Archeus.Battle.Data.Events.BattleEventType.ActionPerformed,
+                            Archeus.Battle.Data.Events.BattleEventPhase.Resolution,
+                            compiled[programIDToIndex[StableHash32.HashFromString(action.Program.ID)]], action.Program.ID);
+            BakeAllBehaviours(validBehaviourDefinitions, ref behavioursToBake, builder, programIDToIndex, compiled);
             BakeAllEffects(validEffectDefinitions, ref effectsToBake, builder, behaviourIDToIndex);
 
             BlobAssetReference<ContentBlobRegistry> registryReference =
@@ -169,12 +172,13 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         List<BehaviourDefinition> behaviourDefs,
         ref BlobBuilderArray<BehaviourDefinitionBlob> outputArray,
         BlobBuilder builder,
-        Dictionary<uint, int> programMap
+        Dictionary<uint, int> programMap,
+        List<List<InstructionDefinition>> compiled
     )
     {
         for (int i = 0; i < behaviourDefs.Count; i++)
         {
-            WriteBehaviour(ref outputArray[i], behaviourDefs[i], ref builder, programMap);
+            WriteBehaviour(ref outputArray[i], behaviourDefs[i], ref builder, programMap, compiled);
             Logging.Info(
                 LogCategory.Content,
                 "Baked behaviour " + behaviourDefs[i].name + " successfully."
@@ -182,21 +186,25 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         }
     }
 
-    private static void BakeAllPrograms(
+    private static List<List<InstructionDefinition>> BakeAllPrograms(
         List<AbilityProgramDefinition> programDefs,
         ref BlobBuilderArray<AbilityProgram> outputArray,
         BlobBuilder builder,
         Dictionary<uint, int> effectMap
     )
     {
+        var compiled = new List<List<InstructionDefinition>>(programDefs.Count);
         for (int i = 0; i < programDefs.Count; i++)
         {
-            WriteProgram(ref outputArray[i], programDefs[i], ref builder, effectMap);
+            var code = AbilityProgramCompiler.Compile(programDefs[i].Source, effectMap);
+            compiled.Add(code);
+            WriteProgram(ref outputArray[i], programDefs[i], ref builder, code);
             Logging.Info(
                 LogCategory.Content,
                 "Baked program " + programDefs[i].name + " successfully."
             );
         }
+        return compiled;
     }
 
     private static void BakeAllEffects(
@@ -312,11 +320,12 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         }
     }
 
-    private static void WriteBehaviour(
+    public static void WriteBehaviour(
         ref BehaviourDefinitionBlob blob,
         BehaviourDefinition def,
         ref BlobBuilder builder,
-        Dictionary<uint, int> programMap
+        Dictionary<uint, int> programMap,
+        List<List<InstructionDefinition>> compiled
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
@@ -326,17 +335,14 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             var trigger = def.Triggers[i];
             ref var blobListener = ref triggers[i];
             blobListener.EventType = trigger.EventType;
-            blobListener.Phase = trigger.Phase;
             blobListener.OwnerType = trigger.OwnerType;
             uint programID = StableHash32.HashFromString(trigger.VMProgramID);
             if (!programMap.TryGetValue(programID, out int programIndex))
             {
-                Logging.Error(
-                    LogCategory.System,
-                    $"Program not found for ID {trigger.VMProgramID}"
-                );
-                programIndex = -1;
+                throw new System.InvalidOperationException($"{def.ID}: missing trigger program {trigger.VMProgramID}.");
             }
+            blobListener.Phase = AbilityProgramCompiler.ValidateTrigger(trigger.EventType, trigger.Phase,
+                compiled[programIndex], trigger.VMProgramID);
             blobListener.VMProgramIndex = programIndex;
             blobListener.Priority = trigger.Priority;
 
@@ -358,19 +364,14 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         }
     }
 
-    private static void WriteProgram(
+    public static void WriteProgram(
         ref AbilityProgram blob,
         AbilityProgramDefinition def,
         ref BlobBuilder builder,
-        Dictionary<uint, int> effectMap
+        List<InstructionDefinition> compiled
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
-
-        List<InstructionDefinition> compiled = AbilityProgramCompiler.Compile(
-            def.Source,
-            effectMap
-        );
 
         var instructions = builder.Allocate(ref blob.Instructions, compiled.Count);
 

@@ -2,6 +2,7 @@ namespace Archeus.Battle.Events.Payloads
 {
     public struct EventPayload
     {
+        public InterruptionPayload Interruption;
         public FlowPayload Flow;
         public ResourcePayload Resource;
         public DamagePayload Damage;
