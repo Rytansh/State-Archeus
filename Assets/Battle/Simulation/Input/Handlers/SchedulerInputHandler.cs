@@ -72,8 +72,10 @@ namespace Archeus.Battle.Input
                     || command.ControlKind == ActionControlKind.ReplaceCurrent
                     || command.ControlKind == ActionControlKind.ExtraAction
                     || command.ControlKind == ActionControlKind.ExtraTurn;
-                if (arm && state.Length == 0)
+                if (arm && (state.Length == 0 || Archeus.Battle.VM.AbilityOpcodeSemantics.IsCurrentControl(command.ControlKind)))
                 {
+                    if (state.Length != 0 && state[0].Outcome != ActionOutcome.AttemptStarted)
+                        return false;
                     var armed = em.GetBuffer<ArmedActionControl>(input.Battle);
                     if (armed.Length >= ActionQueueAlgorithms.MaximumControlsPerBoundary)
                         return false;

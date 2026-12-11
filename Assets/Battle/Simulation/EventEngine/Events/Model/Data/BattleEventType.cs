@@ -41,6 +41,7 @@ namespace Archeus.Battle.Data.Events
         ReactionTriggered,
         ActionAttemptStarted,
         ActionPerformed,
+        InterruptionOccurred,
     }
 
     public enum BattleEventScope : byte
@@ -54,6 +55,7 @@ namespace Archeus.Battle.Data.Events
         PreResolution,
         Resolution,
         PostResolution,
+        Interception,
     }
 
     public enum EventValueType

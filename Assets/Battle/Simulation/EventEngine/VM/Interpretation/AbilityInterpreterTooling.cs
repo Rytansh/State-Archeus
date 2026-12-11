@@ -22,6 +22,13 @@ namespace Archeus.Battle.VM.Execution
             AbilityInstructionFlags flags = instruction.Flags;
             if ((flags & AbilityInstructionFlags.GameplayOperation) == 0) return false;
             if (frame.Targets.Length == 0) return false;
+            operationID = OperationIDAllocator.Allocate(context.OperationCounter, context.CausalScopes, ref operationContext.Validity);
+            if (operationID == EventExecutionData.InvalidOperationID)
+            {
+                ActionQueueService.Fail(context.Entities, context.Battle, SchedulerFailure.IdentityExhausted);
+                frame.Faulted = true;
+                return false;
+            }
             bool isDirectActionOperation = operationContext.ActionData.HasActionContext
                 && operationContext.ExecutionData.OperationID == EventExecutionData.InvalidOperationID;
             if (operationContext.ActionData.HasActionContext)
@@ -34,7 +41,6 @@ namespace Archeus.Battle.VM.Execution
                 operationContext.ActionData.HitIndex = ActionHitIndexAllocator.Allocate(
                     operationContext.ActionData.ActionExecutionID, context.ActionExecutionStates);
             }
-            operationID = OperationIDAllocator.Allocate(context.OperationCounter);
             operationContext.ExecutionData.OperationID = operationID;
             return true;
         }

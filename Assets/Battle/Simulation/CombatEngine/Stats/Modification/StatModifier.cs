@@ -22,7 +22,8 @@ namespace Archeus.Battle.Data.Effects
         PoolAffinity,
 
         ALLDamageBonus,
-        DOTDamageBonus
+        DOTDamageBonus,
+        Initiative
     }
 
     public enum ModifierOperation : byte

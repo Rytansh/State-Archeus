@@ -48,7 +48,10 @@ namespace Archeus.Battle.Systems.Actions
                 )
                     continue;
                 var pending = em.GetBuffer<PlannedAction>(context);
-                if (pending.Length == 0)
+                while (pending.Length != 0 &&
+                    CausalValidity.State(em, battle, pending[0].Validity) == ValidityState.Invalid)
+                    ActionQueueService.TryRemove(em, battle, context, pending[0].QueueActionID, false);
+                if (pending.Length == 0 || CausalValidity.State(em, battle, pending[0].Validity) != ValidityState.Valid)
                     continue;
                 var scheduler = em.GetComponentData<ActionSchedulerState>(battle);
                 if (++scheduler.DispatchesThisTurn > ActionQueueAlgorithms.MaximumDispatchesPerTurn)
@@ -63,8 +66,15 @@ namespace Archeus.Battle.Systems.Actions
                     continue;
                 }
                 PlannedAction action = pending[0];
-                pending.RemoveAt(0);
                 uint executionID = counter.NextID++;
+                var scope = CausalScope.Action(executionID);
+                if (!CausalValidity.Begin(em.GetBuffer<CausalScopeRecord>(battle), scope, action.Validity))
+                {
+                    ActionQueueService.Fail(em, battle, SchedulerFailure.IdentityExhausted);
+                    continue;
+                }
+                pending = em.GetBuffer<PlannedAction>(context);
+                pending.RemoveAt(0);
                 em.SetComponentData(battle, counter);
                 em.SetComponentData(battle, scheduler);
                 em.GetBuffer<ActionExecutionState>(battle)
@@ -121,6 +131,7 @@ namespace Archeus.Battle.Systems.Actions
                     {
                         Type = BattleEventType.ActionAttemptStarted,
                         Scope = BattleEventScope.Global,
+                        Validity = scope,
                         Source = action.Source,
                         Target = action.PrimaryTarget,
                         ActionData = new EventActionData
@@ -132,6 +143,7 @@ namespace Archeus.Battle.Systems.Actions
                             ActionType = action.CharacterAction,
                             CausingExecutionID = action.CausingExecutionID,
                             InheritedSource = action.InheritedSource,
+                            Interception = action.Interception,
                             ActionResultGroupIndex = EventActionData.NoActionResultGroup,
                             HitIndex = EventActionData.NoHit,
                         },

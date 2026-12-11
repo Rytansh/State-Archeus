@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b626c8150603f9941a7b95d48a50c87f, type: 3}
+  m_Name: KarathosInterception
+  m_EditorClassIdentifier:
+  ID: KarathosInterception
+  Triggers:
+  - EventType: 24
+    Phase: 3
+    OwnerType: 0
+    VMProgramID: InterruptAttempt
+    Priority: 0
+    Conditions:
+    - Type: 8
+      Target: 0
+      Value: 0
+      ReferenceID: 0
+    - Type: 7
+      Target: 0
+      Value: 0
+      ReferenceID: 2
+    - Type: 9
+      Target: 0
+      Value: 5
+      ReferenceID: 0
+    - Type: 11
+      Target: 0
+      Value: 0
+      ReferenceID: 2
+  - EventType: 26
+    Phase: 2
+    OwnerType: 1
+    VMProgramID: InsertSuperchargedAttack
+    Priority: 0
+    Conditions:
+    - Type: 10
+      Target: 0
+      Value: 0
+      ReferenceID: 0
+  - EventType: 24
+    Phase: 2
+    OwnerType: 1
+    VMProgramID: GainAttention
+    Priority: 0
+    Conditions:
+    - Type: 12
+      Target: 0
+      Value: 0
+      ReferenceID: 1
+    - Type: 7
+      Target: 0
+      Value: 0
+      ReferenceID: 2

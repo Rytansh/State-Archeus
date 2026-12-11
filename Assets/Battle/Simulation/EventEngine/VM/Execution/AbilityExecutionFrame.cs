@@ -17,6 +17,7 @@ namespace Archeus.Battle.VM.Execution
         public bool Faulted;
         public Entity InheritedSource;
         public FixedList64Bytes<float> LocalMemory;
+        public Archeus.Battle.Data.Events.BattleEventPhase Phase;
         public int ControlPriority;
         public uint ControlOwnerID;
         public int ControlRegistration;

@@ -32,5 +32,6 @@ namespace Archeus.Battle.Data.VM
         End,
         RequestActionControl,
         PushInheritedStat,
+        TryInterrupt,
     }
 }

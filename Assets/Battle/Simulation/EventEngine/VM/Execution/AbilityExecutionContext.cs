@@ -15,6 +15,7 @@ namespace Archeus.Battle.VM.Execution
         public ComponentLookup<CharacterRuntimeStatBaseline> CharacterStatsLookup;
         public DynamicBuffer<ActionExecutionState> ActionExecutionStates;
         public RefRW<BattleOperationIDCounter> OperationCounter;
+        public DynamicBuffer<CausalScopeRecord> CausalScopes;
         public ComponentLookup<BattleSideAssignment> TeamLookup;
         public ComponentLookup<CurrentHealth> CurrentHealthLookup;
         public BlobAssetReference<ContentBlobRegistry> ContentRegistry;

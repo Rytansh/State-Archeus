@@ -57,6 +57,9 @@ public static class AbilityProgramCompiler
 
             var opcode = Enum.Parse<AbilityOpcode>(parts[0]);
 
+            if (opcode == AbilityOpcode.TryInterrupt && parts.Length != 1)
+                throw new FormatException("TryInterrupt takes no arguments. Its trigger selects the scope.");
+
             int A = 0;
 
             if (parts.Length > 1)
@@ -81,11 +84,50 @@ public static class AbilityProgramCompiler
                             ? int.Parse(parts[3])
                             : 0,
                     Flags = AbilityOpcodeSemantics.GetFlags(opcode),
+                    RestrictedAttempt = opcode == AbilityOpcode.RequestActionControl
+                        ? ReadRestrictedAttempt(parts, (ActionControlKind)A) : default,
                 }
             );
         }
 
         return instructions;
+    }
+
+    private static RestrictedAttemptPolicy ReadRestrictedAttempt(string[] parts, ActionControlKind kind)
+    {
+        if (parts.Length <= 4) return RestrictedAttemptPolicy.RejectRestricted;
+        if (parts.Length != 5 || parts[4] != nameof(RestrictedAttemptPolicy.ObserveRestricted)
+            || !ActionQueueAlgorithms.InsertsAutomaticAttempt(kind))
+            throw new FormatException("ObserveRestricted is available only on automatic action insertion controls.");
+        return RestrictedAttemptPolicy.ObserveRestricted;
+    }
+
+    public static BattleEventPhase ValidateTrigger(BattleEventType type, BattleEventPhase phase,
+        List<InstructionDefinition> instructions, string programID)
+    {
+        // Old attempt triggers expressed exclusive decisions as PreResolution controls.
+        // Promote them at bake time, and apply the same read-only program contract.
+        if (type == BattleEventType.ActionAttemptStarted && phase == BattleEventPhase.PreResolution
+            && instructions.Exists(i => i.Opcode == AbilityOpcode.RequestActionControl
+                && AbilityOpcodeSemantics.AllowsInterception(i.Opcode, i.A)))
+            phase = BattleEventPhase.Interception;
+
+        if (phase == BattleEventPhase.Interception
+            && Archeus.Battle.Events.Context.InterceptionPolicy.Scope(type) == Archeus.Battle.Events.Context.InterruptionScope.None)
+            throw new FormatException($"{programID}: {type} has no pre-commit interception boundary.");
+        foreach (var instruction in instructions)
+        {
+            if (phase == BattleEventPhase.Interception
+                && (!AbilityOpcodeSemantics.AllowsInterception(instruction.Opcode, instruction.A)
+                    || (instruction.Opcode == AbilityOpcode.RequestActionControl && type != BattleEventType.ActionAttemptStarted)))
+                throw new FormatException($"{programID}: {instruction.Opcode} is invalid during interception of {type}.");
+            if (phase != BattleEventPhase.Interception &&
+                (instruction.Opcode == AbilityOpcode.TryInterrupt ||
+                    (instruction.Opcode == AbilityOpcode.RequestActionControl &&
+                     AbilityOpcodeSemantics.AllowsInterception(instruction.Opcode, instruction.A))))
+                throw new FormatException($"{programID}: {instruction.Opcode} requires a pre-commit Interception trigger.");
+        }
+        return phase;
     }
 
     private static int ParseArgument(
@@ -163,4 +205,15 @@ public static class AbilityProgramCompiler
                 return 0;
         }
     }
+}
+
+[System.Serializable]
+public class InstructionDefinition
+{
+    public AbilityOpcode Opcode;
+    public int A;
+    public int B;
+    public int C;
+    public AbilityInstructionFlags Flags;
+    public RestrictedAttemptPolicy RestrictedAttempt;
 }

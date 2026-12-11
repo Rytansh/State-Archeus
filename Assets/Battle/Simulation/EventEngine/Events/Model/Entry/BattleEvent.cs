@@ -17,5 +17,6 @@ namespace Archeus.Battle.Buffers.Events
         public EventStructuralData StructuralData;
         public EventActionData ActionData;
         public EventExecutionData ExecutionData;
+        public CausalScope Validity;
     }
 }

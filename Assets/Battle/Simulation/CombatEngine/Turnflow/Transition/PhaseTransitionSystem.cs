@@ -8,6 +8,7 @@ using Archeus.Battle.Runtime;
 using Archeus.Battle.Scheduling;
 using Unity.Collections;
 using Unity.Entities;
+using Archeus.Battle.Events.Context;
 
 namespace Archeus.Battle.Systems.Setup
 {
@@ -52,7 +53,8 @@ namespace Archeus.Battle.Systems.Setup
             BattleStageMask bit = Mask(phase);
             foreach (var skip in em.GetBuffer<PendingStageSkip>(battle))
                 if (
-                    skip.Player == data.ActingPlayer
+                    CausalValidity.State(em, battle, skip.Validity) == ValidityState.Valid
+                    && skip.Player == data.ActingPlayer
                     && (skip.Stages & bit) != 0
                     && (
                         skip.ContextID == data.ContextID
@@ -266,10 +268,10 @@ namespace Archeus.Battle.Systems.Setup
 
                 requests.RemoveAt(i);
 
-                bool eligible =
-                    request.Type == AttackingStageExecutionType.ExtraAction
+                bool eligible = CausalValidity.State(em, battle, request.Validity) == ValidityState.Valid &&
+                    (request.Type == AttackingStageExecutionType.ExtraAction
                         ? ActionQueueService.CanReceiveExtraAction(em, request.Character, battle)
-                        : ActionQueueService.IsLivingFieldActor(em, request.Character, battle);
+                        : ActionQueueService.IsLivingFieldActor(em, request.Character, battle));
 
                 if (
                     eligible
@@ -333,6 +335,9 @@ namespace Archeus.Battle.Systems.Setup
                 for (int i = skips.Length - 1; i >= 0; i--)
                 {
                     var entry = skips[i];
+                    var validity = CausalValidity.State(em, battle, entry.Validity);
+                    if (validity == ValidityState.Invalid) skips.RemoveAt(i);
+                    if (validity != ValidityState.Valid) continue;
                     bool scope =
                         entry.ContextID == data.ContextID
                         || (
@@ -435,10 +440,11 @@ namespace Archeus.Battle.Systems.Setup
                         offers.RemoveAt(i);
             uint epoch = em.GetComponentData<BattlePhaseEpoch>(battle).Value;
             for (int i = offers.Length - 1; i >= 0; i--)
-                if (offers[i].ContextID == contextID && offers[i].PhaseEpoch != epoch)
+                if (CausalValidity.State(em, battle, offers[i].Validity) == ValidityState.Invalid ||
+                    (offers[i].ContextID == contextID && offers[i].PhaseEpoch != epoch))
                     offers.RemoveAt(i);
             foreach (var selection in offers)
-                if (selection.ContextID == contextID)
+                if (selection.ContextID == contextID && CausalValidity.State(em, battle, selection.Validity) == ValidityState.Valid)
                     return true;
             return false;
         }

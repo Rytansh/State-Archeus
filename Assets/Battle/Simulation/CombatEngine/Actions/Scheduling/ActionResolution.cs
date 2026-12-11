@@ -57,7 +57,7 @@ namespace Archeus.Battle.Scheduling
             if (
                 !ActionQueueService.TryActive(em, ctx.Battle, out Entity context, out var data)
                 || context != state.Context
-                || !ActionQueueService.Validate(
+                || !ActionQueueService.PrepareAttempt(
                     em,
                     ctx.Battle,
                     data,
@@ -68,6 +68,12 @@ namespace Archeus.Battle.Scheduling
             )
             {
                 state.Outcome = ActionOutcome.Failed;
+                ctx.ActionExecutionStates[index] = state;
+                return;
+            }
+            if (ActionQueueService.IsRestricted(em, ctx.Battle, action, action.Origin == ActionOrigin.PlayerPlanned))
+            {
+                state.Outcome = ActionOutcome.Restricted;
                 ctx.ActionExecutionStates[index] = state;
                 return;
             }
@@ -162,6 +168,12 @@ namespace Archeus.Battle.Scheduling
                 return;
             }
             var operation = emission;
+            operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(ctx.OperationCounter, ctx.CausalScopes, ref operation.Validity);
+            if (!operation.ExecutionData.HasOperation)
+            {
+                ActionQueueService.Fail(ctx.Entities, ctx.Battle, SchedulerFailure.IdentityExhausted);
+                return;
+            }
             operation.ActionData.ActionResultGroupIndex = ActionResultGroupAllocator.Allocate(
                 state.ActionExecutionID,
                 ctx.ActionExecutionStates
@@ -169,9 +181,6 @@ namespace Archeus.Battle.Scheduling
             operation.ActionData.HitIndex = ActionHitIndexAllocator.Allocate(
                 state.ActionExecutionID,
                 ctx.ActionExecutionStates
-            );
-            operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(
-                ctx.OperationCounter
             );
             float multiplier =
                 state.ActionType
@@ -251,6 +260,7 @@ namespace Archeus.Battle.Scheduling
             var type =
                 outcome == ActionOutcome.Completed ? PresentationFactType.ActionCompleted
                 : outcome == ActionOutcome.Interrupted ? PresentationFactType.ActionInterrupted
+                : outcome == ActionOutcome.Restricted ? PresentationFactType.ActionRestricted
                 : outcome == ActionOutcome.Cancelled ? PresentationFactType.ActionCancelled
                 : PresentationFactType.ActionFailed;
             uint sequence = ctx.PresentationSequenceCounter.ValueRO.NextSequence;
@@ -276,7 +286,7 @@ namespace Archeus.Battle.Scheduling
                 em,
                 ctx.Battle,
                 outcome == ActionOutcome.Completed ? SchedulerFactKind.Completed
-                    : outcome == ActionOutcome.Interrupted || outcome == ActionOutcome.Cancelled
+                    : outcome is ActionOutcome.Interrupted or ActionOutcome.Cancelled or ActionOutcome.Restricted
                         ? SchedulerFactKind.AttemptSettled
                     : SchedulerFactKind.Failed,
                 state.Action,

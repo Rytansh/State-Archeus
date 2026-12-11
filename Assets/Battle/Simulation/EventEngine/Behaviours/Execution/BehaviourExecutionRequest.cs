@@ -1,5 +1,6 @@
 using Archeus.Battle.Events.Context;
 using Unity.Entities;
+using Archeus.Battle.Data.Events;
 
 namespace Archeus.Battle.Buffers.VM
 {
@@ -10,6 +11,8 @@ namespace Archeus.Battle.Buffers.VM
         public int Priority;
         public int RegistrationIndex;
         public bool IsActionProgram;
+        public BattleEventPhase Phase;
+        public float Initiative;
         public int ProgramIndex;
 
         public Entity Owner;

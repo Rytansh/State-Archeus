@@ -20,6 +20,7 @@ namespace Archeus.Battle.Events.Context
         public DynamicBuffer<ChainedBattleEvent> ChainedEventQueue;
         public DynamicBuffer<ActionExecutionState> ActionExecutionStates;
         public RefRW<BattleOperationIDCounter> OperationCounter;
+        public DynamicBuffer<CausalScopeRecord> CausalScopes;
         public DynamicBuffer<BehaviourExecutionRequest> ExecutionRequests;
         public EntityManager Entities;
 

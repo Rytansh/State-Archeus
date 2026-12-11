@@ -3,6 +3,7 @@ using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Components.Tags;
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Data.VM;
+using Archeus.Battle.Data.Events;
 using Archeus.Battle.VM.Execution;
 using Unity.Entities;
 
@@ -53,12 +54,18 @@ namespace Archeus.Battle.Scheduling
                     _ => Entity.Null,
                 };
             }
+            bool interruption = evt.Type == BattleEventType.InterruptionOccurred;
+            var interrupted = evt.Payload.Interruption;
+            var origin = interrupted.Origin;
+            if (interruption && frame.ControlOwnerID == origin.OwnerRuntimeID && frame.ControlRegistration == origin.RegistrationIndex)
+                origin.ResponseTriggerIndex = frame.ControlTrigger;
             var request = new ActionControlRequest
             {
                 Kind = (ActionControlKind)instruction.A,
                 ContextID = active.ContextID,
                 ExecutionID = evt.ActionData.ActionExecutionID,
                 FrameID = context.EmissionContext.CurrentFrameID,
+                Validity = context.EmissionContext.Validity,
                 Priority = frame.ControlPriority,
                 OwnerRuntimeID = frame.ControlOwnerID,
                 RegistrationIndex = frame.ControlRegistration,
@@ -73,19 +80,29 @@ namespace Archeus.Battle.Scheduling
                     ActionType = PlannedActionType.CharacterAction,
                     CharacterAction = (CharacterActionType)instruction.B,
                     Source = actor,
+                    RestrictedAttempt = instruction.RestrictedAttempt,
                     PrimaryTarget = frame.Target,
-                    InheritedSource = context.Entities.HasComponent<CardRuntimeID>(frame.Source)
+                    Interception = interruption ? origin : default,
+                    InheritedSource = interruption ? interrupted.OriginalSource
+                        : context.Entities.HasComponent<CardRuntimeID>(frame.Source)
                         ? frame.Source
                         : Entity.Null,
-                    Origin =
-                        (CharacterActionType)instruction.B == CharacterActionType.CounterAttack
+                    Origin = interruption && interrupted.InterruptedType == BattleEventType.ActionAttemptStarted && kind == ActionControlKind.InsertNext
+                        ? ActionOrigin.InterruptReplacement
+                        : (CharacterActionType)instruction.B == CharacterActionType.CounterAttack
                             ? ActionOrigin.Counterattack
                         : (CharacterActionType)instruction.B == CharacterActionType.FollowUpAttack
                             ? ActionOrigin.FollowUp
                         : ActionOrigin.Passive,
-                    CausingExecutionID = evt.ActionData.ActionExecutionID,
+                    CausingExecutionID = interruption ? interrupted.OriginalAction.ActionExecutionID : evt.ActionData.ActionExecutionID,
                 },
             };
+            if (ActionQueueAlgorithms.InsertsAutomaticAttempt(kind))
+            {
+                if ((uint)instruction.B > byte.MaxValue)
+                    return false;
+                ActionQueueService.SelectAutomaticDefinition(context.Entities, ref request.Action);
+            }
             return ActionControlProcessor.Enqueue(context.Entities, context.Battle, request, out _);
         }
     }

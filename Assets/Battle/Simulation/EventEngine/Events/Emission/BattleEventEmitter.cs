@@ -34,9 +34,11 @@ namespace Archeus.Battle.Events.Factory
                 GroupID = context.StructuralData.GroupID,
                 Generation = context.StructuralData.Generation,
                 ParentFrameID = context.CurrentFrameID,
+                ValidityParentFrameID = context.CurrentFrameID,
             };
             evt.ActionData = context.ActionData;
             evt.ExecutionData = context.ExecutionData;
+            evt.Validity = context.Validity;
 
             queue.Add(new ChainedBattleEvent { Event = evt });
         }
@@ -52,10 +54,28 @@ namespace Archeus.Battle.Events.Factory
                 GroupID = context.StructuralData.GroupID,
                 Generation = checked((ushort)(context.StructuralData.Generation + 1)),
                 ParentFrameID = context.CurrentFrameID,
+                ValidityParentFrameID = context.CurrentFrameID,
             };
             evt.ActionData = context.ActionData;
             evt.ExecutionData = context.ExecutionData;
+            evt.Validity = context.Validity;
 
+            queue.Add(new ChainedBattleEvent { Event = evt });
+        }
+
+        internal static void EmitInterruptionOutcome(BattleEvent evt, ref DynamicBuffer<ChainedBattleEvent> queue,
+            in EventFrame interrupted, EventActionData enclosingAction, EventExecutionData enclosingOperation, CausalScope enclosingScope)
+        {
+            evt.StructuralData = new EventStructuralData
+            {
+                GroupID = interrupted.Event.StructuralData.GroupID,
+                Generation = checked((ushort)(interrupted.Event.StructuralData.Generation + 1)),
+                ParentFrameID = interrupted.ID,
+                ValidityParentFrameID = interrupted.Event.StructuralData.ValidityParentFrameID,
+            };
+            evt.ActionData = enclosingAction;
+            evt.ExecutionData = enclosingOperation;
+            evt.Validity = enclosingScope;
             queue.Add(new ChainedBattleEvent { Event = evt });
         }
 

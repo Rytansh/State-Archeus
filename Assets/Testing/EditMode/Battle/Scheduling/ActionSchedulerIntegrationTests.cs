@@ -155,10 +155,11 @@ namespace Archeus.Testing.Battle.Scheduling
             Assert.That(f.EM.GetBuffer<PlannedAction>(f.Context).Length, Is.Zero);
         }
 
-        [Test]
-        public void PerformedHookCannotRetroactivelyInterruptAnAuthorizedAttack()
+        [TestCase(BattleEventType.ActionPerformed)]
+        [TestCase(BattleEventType.DamageReceived)]
+        public void CommittedHooksCannotRetroactivelyInterruptAnAuthorizedAttack(BattleEventType type)
         {
-            using var f = new SchedulerTestFixture(reactionEvent: BattleEventType.ActionPerformed);
+            using var f = new SchedulerTestFixture(reactionEvent: type);
             f.Plan(f.Toma, f.Enemy, CharacterActionType.SuperchargedAttack);
             f.Commit();
             f.RunAction();

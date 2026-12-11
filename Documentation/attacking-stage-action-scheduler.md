@@ -45,7 +45,7 @@ regression coverage; production creation does not add it and no production syste
 flowchart TD
     P[Planning: validate and reserve AP] --> Q[Active context pending queue]
     Q --> D[Dequeue: allocate execution ID]
-    D --> A[ActionAttemptStarted / PreResolution]
+    D --> A[ActionAttemptStarted / Interception]
     A --> C{Typed interception accepted?}
     C -->|yes| I[Interrupted or Cancelled; optional replacement inserted next]
     C -->|no| R[Authorize: validate again and commit energy]
@@ -117,12 +117,12 @@ action kinds fail explicitly.
 ## Lifecycle and interruption
 
 Lifecycle states distinguish Queued, AttemptStarted, Authorized, ConsequencesApplied, Completed,
-Interrupted, Cancelled, and Failed.
+Interrupted, Cancelled, Restricted, and Failed.
 
 1. Dispatch removes the pending entry, allocates an execution ID, opens a presentation packet,
    and emits `ActionAttemptStarted`.
-2. PreResolution passives run through the ordinary trigger collector and VM. Typed interception
-   requests apply before the attempt's resolver.
+2. Interception passives arbitrate by effective Initiative before ordinary PreResolution behaviours.
+   A successful interruption emits `InterruptionOccurred`. See the [interception and authoring guide](event-interception.md).
 3. An interrupt/cancel is accepted only while `Outcome == AttemptStarted`. An accepted replacement
    is validated and inserted before changing the original outcome. An ineligible replacement
    leaves the original attempt able to proceed.
@@ -137,7 +137,7 @@ Interrupted, Cancelled, and Failed.
    an interrupted/cancelled attempt without duplicating its earlier decision fact.
 
 `ActionSchedulerIntegrationTests.RealKarathosPassiveInterruptsTomaBeforeEnergyAndInheritsSourceWithoutChildContext`
-builds a test content blob with an actual PreResolution passive and `RequestActionControl`
+builds a test content blob with an actual Interception passive and `RequestActionControl`
 instruction. It plans Mei → Toma Supercharged → Harun. Expected sequence is Mei complete → Toma
 interrupted → Karathos Supercharged complete → Harun complete. Toma retains 5 energy; Karathos
 spends his own 5. His bound VM program uses Toma's inherited Attack. No AP, child context, phase
@@ -150,7 +150,7 @@ programs use `RequestActionControl`; direct writes to scheduler buffers are not 
 Normal VM requests carry their actual event frame, context, execution, trigger priority, owner
 runtime ID, registration, and trigger index. Frame-zero requests apply in `ActionControlSystem`.
 
-Requests at a boundary apply by priority descending, owner runtime ID ascending, registration
+Ordinary queue requests at a boundary apply by priority descending, owner runtime ID ascending, registration
 index, trigger index, then request ID. IDs are deduplicated across the current normal turn, with a
 retired watermark preventing old requests from replaying later. Consecutive accepted insert-next
 requests retain that sorted front order. Positional operations address the queue as it exists at
@@ -263,7 +263,7 @@ snapshot smoke panel. It reads the presentation mirror, not simulation buffers:
 4. Explicitly enable development controls to grant local debug authority. These still route typed,
    fenced, validated commands through the gateway. Insert/append automatic actions or arm a next
    attempt interruption/replacement/Extra Action/Extra Turn before committing a nonempty plan.
-   Armed requests run at the next attempt's actual PreResolution boundary. Real passives use the
+   Armed requests run at the next attempt's Interception boundary. Real passives use the
    ordinary VM path, as the synthetic integration scenario demonstrates.
 5. Offer an enemy preselected interruption, then use the offered queue-row button to select the
    stable action ID. This local debug view can submit both players' choices; a production network

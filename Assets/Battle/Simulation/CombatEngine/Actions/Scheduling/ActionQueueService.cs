@@ -12,6 +12,7 @@ using Archeus.Battle.Presentation.State;
 using Archeus.Battle.Runtime;
 using Archeus.Gameplay.Stats;
 using Unity.Entities;
+using Archeus.Battle.Events.Context;
 
 namespace Archeus.Battle.Scheduling
 {
@@ -51,6 +52,7 @@ namespace Archeus.Battle.Scheduling
             ecb.AddBuffer<ActionControlResult>(battle);
             ecb.AddBuffer<ArmedActionControl>(battle);
             ecb.AddBuffer<ActionOutcomeRecord>(battle);
+            ecb.AddBuffer<Archeus.Battle.Events.Context.CausalScopeRecord>(battle);
             ecb.AddBuffer<PendingContextTransition>(battle);
             ecb.AddBuffer<PendingStageSkip>(battle);
             ecb.AddBuffer<PendingInterruptSelection>(battle);
@@ -80,6 +82,14 @@ namespace Archeus.Battle.Scheduling
                 && data.ExecutionStatus == AttackingStageExecutionStatus.Active;
         }
 
+        public static bool HasPendingFrameControls(EntityManager em, Entity battle)
+        {
+            if (!em.HasBuffer<ActionControlRequest>(battle)) return false;
+            foreach (var request in em.GetBuffer<ActionControlRequest>(battle, true))
+                if (request.FrameID != 0) return true;
+            return false;
+        }
+
         public static bool IsSettled(EntityManager em, Entity battle)
         {
             return (
@@ -97,7 +107,7 @@ namespace Archeus.Battle.Scheduling
                 && (
                     !em.HasBuffer<BehaviourExecutionRequest>(battle)
                     || em.GetBuffer<BehaviourExecutionRequest>(battle).Length == 0
-                );
+                ) && !HasPendingFrameControls(em, battle);
         }
 
         public static bool Healthy(EntityManager em, Entity battle) =>
@@ -246,7 +256,56 @@ namespace Archeus.Battle.Scheduling
             return em.HasComponent<CharacterRuntimeStatBaseline>(action.Source);
         }
 
+        // VM controls name a type. A character's first authored binding of that type is the default.
+        public static bool SelectAutomaticDefinition(EntityManager em, ref PlannedAction action)
+        {
+            if (em.HasBuffer<ActionProgramBinding>(action.Source))
+                foreach (var binding in em.GetBuffer<ActionProgramBinding>(action.Source, true))
+                    if (binding.Type == action.CharacterAction)
+                    {
+                        action.DefinitionID = binding.DefinitionID;
+                        return true;
+                    }
+            return action.CharacterAction is CharacterActionType.NormalAttack or CharacterActionType.SuperchargedAttack;
+        }
+
+        public static bool IsRestricted(EntityManager em, Entity battle, in PlannedAction action, bool manual)
+        {
+            if (!MeetsLeadActionRestriction(em, action.Source, battle))
+                return true;
+            if (!em.HasComponent<ActionEligibility>(action.Source))
+                return false;
+            var eligibility = em.GetComponentData<ActionEligibility>(action.Source);
+            uint allowed = manual ? eligibility.ManualMask : eligibility.AutomaticMask;
+            return (allowed & ActionEligibility.Mask(action.CharacterAction)) == 0;
+        }
+
         public static bool Validate(
+            EntityManager em,
+            Entity battle,
+            AttackingStageExecutionContext context,
+            ref PlannedAction action,
+            bool manual,
+            out ActionProgramBinding definition
+        )
+        {
+            return PrepareAttempt(em, battle, context, ref action, manual, out definition)
+                && !IsRestricted(em, battle, action, manual);
+        }
+
+        public static bool CanQueueAutomaticAttempt(EntityManager em, Entity battle,
+            AttackingStageExecutionContext context, ref PlannedAction action)
+        {
+            return PrepareAttempt(em, battle, context, ref action, false, out _) &&
+                (action.RestrictedAttempt switch
+                {
+                    RestrictedAttemptPolicy.ObserveRestricted => true,
+                    RestrictedAttemptPolicy.RejectRestricted => !IsRestricted(em, battle, action, false),
+                    _ => false,
+                });
+        }
+
+        public static bool PrepareAttempt(
             EntityManager em,
             Entity battle,
             AttackingStageExecutionContext context,
@@ -290,16 +349,6 @@ namespace Archeus.Battle.Scheduling
             )
                 return false;
 
-            if (!MeetsLeadActionRestriction(em, action.Source, battle))
-                return false;
-
-            if (em.HasComponent<ActionEligibility>(action.Source))
-            {
-                var eligibility = em.GetComponentData<ActionEligibility>(action.Source);
-                uint mask = manual ? eligibility.ManualMask : eligibility.AutomaticMask;
-                if ((mask & ActionEligibility.Mask(action.CharacterAction)) == 0)
-                    return false;
-            }
             if (!Definition(em, action, out definition))
                 return false;
             if (definition.ProgramIndex >= 0)
@@ -399,6 +448,9 @@ namespace Archeus.Battle.Scheduling
             action.Origin = ActionOrigin.PlayerPlanned;
             action.CausingExecutionID = 0;
             action.InheritedSource = Entity.Null;
+            action.Interception = default;
+            action.Validity = default;
+            action.RestrictedAttempt = default;
             if (!Validate(em, battle, data, ref action, true, out _))
                 return false;
             var buffer = em.GetBuffer<PlannedAction>(context);
@@ -465,6 +517,7 @@ namespace Archeus.Battle.Scheduling
                 !Healthy(em, battle)
                 || !TryActive(em, battle, out Entity active, out _)
                 || active != context
+                || CausalValidity.State(em, battle, action.Validity) != ValidityState.Valid
             )
                 return false;
             var counter = em.GetComponentData<ActionSchedulerCounters>(battle);

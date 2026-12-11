@@ -30,5 +30,6 @@ public class EventConditionDefinition
 
     [Tooltip("Used for numeric comparisons (%, stacks, etc.)")]
     public float Value;
+    [Tooltip("Enum value for action/event filters, or the zero-based trigger index for interception provenance.")]
     public uint ReferenceID;
 }
