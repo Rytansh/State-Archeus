@@ -12,6 +12,7 @@ namespace Archeus.Battle.Components.Stats
         public uint Revision;
         public BehaviourActivation Activation;
         public BehaviourOrigin Origin;
+        public GameplayProvider Provider;
         public ulong MemoryScope;
     }
 

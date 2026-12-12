@@ -184,7 +184,7 @@ namespace Archeus.Battle.Systems.Events
                 CausalValidity.Decide(ctx.CausalScopes, frame.Event.Validity, outcome);
                 ref var interrupted = ref frames.ElementAt(candidate.FrameIndex);
                 interrupted.Outcome = outcome;
-                interrupted.Completed = true;
+                CompleteFrame(ref interrupted, ref ctx);
                 SettleInvalidFrames(ref ctx, ref frames);
                 ActionControlProcessor.RejectInvalidRequests(ctx.Entities, ctx.Battle);
                 if (!cancelled)
@@ -216,9 +216,6 @@ namespace Archeus.Battle.Systems.Events
             if (!behaviourStateLookup.HasBuffer(behaviour.Owner))
                 return AbilityExecutionStatus.Completed;
             var states = behaviourStateLookup[behaviour.Owner];
-            if (!BehaviourExecutor.TryResolve(behaviour, in frame.Event, ref ctx, out int index)
-                || (uint)index >= (uint)states.Length)
-                return AbilityExecutionStatus.Completed;
             origin.BehaviourID = ctx.BattleRegistryReference
                 .Value
                 .Behaviours[behaviour.BehaviourIndex]

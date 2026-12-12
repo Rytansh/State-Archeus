@@ -19,9 +19,9 @@ namespace Archeus.Battle.VM.Execution
     {
         public static bool Evaluate(
             Entity conditionOwner,
-            BattleEvent tiedEvent,
+            in BattleEvent tiedEvent,
             ref BattleContext ctx,
-            ref BehaviourTriggerBlob trigger, uint behaviourID, int registrationIndex
+            ref BehaviourTriggerBlob trigger, uint behaviourID, uint ownerID, int registrationIndex, in BehaviourReference instance
         )
         {
             if (trigger.Conditions.Length == 0)
@@ -35,10 +35,8 @@ namespace Archeus.Battle.VM.Execution
                 ref EventConditionBlob condition = ref trigger.Conditions[i];
 
                 bool result = EvaluateSingleCondition(
-                    conditionOwner, behaviourID, registrationIndex,
-                    condition,
-                    tiedEvent,
-                    ref ctx
+                    conditionOwner, behaviourID, ownerID, registrationIndex, in instance,
+                    in condition, in tiedEvent, ref ctx, !TriggerCollector.IsDeferred(ref trigger, tiedEvent.Type)
                 );
                 Logging.Info(LogCategory.VM, $"Condition {condition.Type} → {result}");
                 if (!result)
@@ -49,13 +47,14 @@ namespace Archeus.Battle.VM.Execution
             return true;
         }
 
-        internal static bool EvaluateLiveMemory(Entity owner, int order, in BattleEvent evt,
-            ref BattleContext context, ref BehaviourTriggerBlob trigger)
+        internal static bool EvaluateLiveMemory(Entity owner, uint ownerID, int order,
+            in BehaviourReference instance, in BattleEvent evt, ref BattleContext context, ref BehaviourTriggerBlob trigger)
         {
             for (int i = 0; i < trigger.Conditions.Length; i++)
             {
-                var condition = trigger.Conditions[i];
-                if (IsMemory(condition.Type) && !EvaluateMemory(owner, order, in condition, in evt, ref context))
+                ref var condition = ref trigger.Conditions[i];
+                if (IsMemory(condition.Type) && !EvaluateMemory(owner, ownerID, order, in instance, in condition,
+                    in evt, ref context, !TriggerCollector.IsDeferred(ref trigger, evt.Type)))
                     return false;
             }
             return true;
@@ -64,15 +63,12 @@ namespace Archeus.Battle.VM.Execution
         private static bool IsMemory(ConditionType type) => type is ConditionType.MemoryCompare
             or ConditionType.MemoryKeyCompare or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey;
 
-        private static bool EvaluateMemory(Entity owner, int order, in EventConditionBlob condition,
-            in BattleEvent evt, ref BattleContext context)
+        private static bool EvaluateMemory(Entity owner, uint ownerID, int order, in BehaviourReference instance,
+            in EventConditionBlob condition, in BattleEvent evt, ref BattleContext context, bool useLiveAction)
         {
             var store = new GameplayMemoryStore(context.Entities, context.Battle);
-            if (!BehaviourRegistration.TryFind(context.Entities, owner, order, out _, out var instance))
-                return false;
-            uint ownerID = ActionOrderPublication.RuntimeID(context.Entities, owner);
             ulong scope = GameplayMemoryVm.ResolveScope(store, context.ActionExecutionStates, ownerID, order,
-                instance.MemoryScope, condition.MemoryBinding, in evt);
+                in instance, condition.MemoryBinding, in evt, useLiveAction: useLiveAction);
             bool keyed = condition.Type != ConditionType.MemoryCompare;
             uint key = keyed ? ActionOrderPublication.RuntimeID(context.Entities, ResolveTargetEntity(owner, condition, evt)) : 0;
             if (!store.TryRead(scope, condition.MemoryVariable, condition.MemoryType, key, keyed, out var value, out bool exists))
@@ -86,20 +82,18 @@ namespace Archeus.Battle.VM.Execution
         }
 
         private static bool EvaluateSingleCondition(
-            Entity conditionOwner, uint behaviourID, int registrationIndex,
-            EventConditionBlob condition,
-            BattleEvent tiedEvent,
-            ref BattleContext ctx
+            Entity conditionOwner, uint behaviourID, uint ownerID, int registrationIndex, in BehaviourReference instance,
+            in EventConditionBlob condition, in BattleEvent tiedEvent,
+            ref BattleContext ctx, bool useLiveAction
         )
         {
             if (IsMemory(condition.Type))
-                return EvaluateMemory(conditionOwner, registrationIndex, in condition, in tiedEvent, ref ctx);
+                return EvaluateMemory(conditionOwner, ownerID, registrationIndex, in instance,
+                    in condition, in tiedEvent, ref ctx, useLiveAction);
             switch (condition.Type)
             {
                 case ConditionType.FromOwnOrigin:
-                    return tiedEvent.OriginInstanceID != 0 && BehaviourRegistration.TryFind(ctx.Entities,
-                        conditionOwner, registrationIndex, out _, out var grant)
-                        && grant.Origin.InstanceID == tiedEvent.OriginInstanceID;
+                    return tiedEvent.Provider.IsSet && instance.Provider.Equals(tiedEvent.Provider);
                 case ConditionType.OwnerOnField:
                     return BattlefieldQueries.IsParticipant(ctx.Entities, conditionOwner, ctx.Battle);
                 case ConditionType.ActiveTurnIsAlly:
@@ -130,8 +124,7 @@ namespace Archeus.Battle.VM.Execution
                         && origin.RegistrationIndex == registrationIndex
                         && (condition.Type == ConditionType.FromInterceptionTrigger
                             ? origin.TriggerIndex : origin.ResponseTriggerIndex) == condition.ReferenceID
-                        && ctx.CardRuntimeIDLookup.HasComponent(conditionOwner)
-                        && ctx.CardRuntimeIDLookup[conditionOwner].Value == origin.OwnerRuntimeID;
+                        && ownerID == origin.OwnerRuntimeID;
                 case ConditionType.CanAttemptAutomaticAction:
                     var action = new PlannedAction
                     {

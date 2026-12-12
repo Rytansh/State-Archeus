@@ -110,7 +110,7 @@ namespace Archeus.Battle.Systems.Effects
 
                             var memory = new GameplayMemoryStore(entities, battle);
                             memory.Retire(effect.InstanceID);
-                            BehaviourRegistration.RetireOrigin(entities, entity, BehaviourOriginKind.Effect, effect.InstanceID);
+                            BehaviourRegistration.RetireProvider(entities, entity, effect.Provider);
                             var group = entities.GetComponentData<BattleEventGroupIDCounter>(battle);
                             battleEvents.Add(
                                 new BattleEvent
@@ -119,7 +119,7 @@ namespace Archeus.Battle.Systems.Effects
                                     Scope = BattleEventScope.Targeted,
                                     Source = battle,
                                     Target = entity,
-                                    OriginInstanceID = effect.InstanceID,
+                                    Provider = effect.Provider,
                                     StructuralData = new EventStructuralData { GroupID = group.NextID++ },
                                     Payload = new EventPayload
                                     {

@@ -1,4 +1,5 @@
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
 
 namespace Archeus.Battle.Events.Context
 {
@@ -10,8 +11,10 @@ namespace Archeus.Battle.Events.Context
         public CausalScope Validity;
         public uint CurrentFrameID;
         public Entity ExecutionOwner;
-        public bool AllowDeadExecution;
+        // A permission belongs to the execution owner and the death that authorized it.
+        public uint DeathAuthorizationOrdinal;
+        public Entity CausalSource;
         public ulong BehaviourInstanceID;
-        public ulong OriginInstanceID;
+        public GameplayProvider ExecutionProvider;
     }
 }

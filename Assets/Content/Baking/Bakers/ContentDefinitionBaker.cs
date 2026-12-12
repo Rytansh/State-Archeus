@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Archeus.Battle.Data.Effects;
 using Archeus.Battle.Data.VM;
 using Archeus.Battle.Data.Events;
+using Archeus.Battle.VM.Execution;
 using Archeus.Content.Blobs;
 using Archeus.Content.Registries;
 using Archeus.Core.Debugging;
@@ -114,6 +115,10 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                 builder,
                 effectIDToIndex
             );
+            ValidateMemorySymbols(validCharacterDefinitions, validSkillDefinitions, validBehaviourDefinitions,
+                validAbilityProgramDefinitions, validEffectDefinitions, compiled);
+            ValidateProviderSchemas(validCharacterDefinitions, validSkillDefinitions, validEffectDefinitions,
+                validBehaviourDefinitions, behaviourIDToIndex, programIDToIndex, compiled);
             foreach (var character in validCharacterDefinitions)
                 if (character.Actions != null)
                     foreach (var action in character.Actions)
@@ -138,6 +143,77 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                 new ContentBlobRegistryComponent { BlobRegistryReference = registryReference }
             );
         }
+    }
+
+    private static void ValidateMemorySymbols(
+        List<CharacterDefinition> characters, List<SkillDefinition> skills, List<BehaviourDefinition> behaviours,
+        List<AbilityProgramDefinition> programs, List<EffectDefinition> effects, List<List<InstructionDefinition>> compiled)
+    {
+        var symbols = new GameplayMemorySymbols();
+        foreach (var character in characters) GameplayMemoryBaking.AddDeclarations(symbols, character.Memory, character.ID);
+        foreach (var skill in skills) GameplayMemoryBaking.AddDeclarations(symbols, skill.Memory, skill.ID);
+        foreach (var effect in effects) GameplayMemoryBaking.AddDeclarations(symbols, effect.Memory, effect.ID);
+        foreach (var behaviour in behaviours)
+        {
+            GameplayMemoryBaking.AddDeclarations(symbols, behaviour.Memory, behaviour.ID);
+            foreach (var trigger in behaviour.Triggers)
+                foreach (var condition in trigger.Conditions)
+                    if (condition.Type is ConditionType.MemoryCompare or ConditionType.MemoryKeyCompare
+                        or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey)
+                    {
+                        symbols.Variable(condition.MemoryVariable, behaviour.ID);
+                        symbols.Binding(condition.MemoryBinding, behaviour.ID);
+                    }
+        }
+        for (int i = 0; i < programs.Count; i++)
+        {
+            var program = programs[i];
+            GameplayMemoryBaking.AddDeclarations(symbols, program.InvocationMemory, program.ID);
+            GameplayMemoryBaking.AddDeclarations(symbols, program.ActionMemory, program.ID);
+            foreach (var instruction in compiled[i])
+                if (GameplayMemoryOperands.IsAccess(instruction.Opcode))
+                {
+                    symbols.Variable(instruction.MemoryVariable, program.ID);
+                    symbols.Binding(instruction.MemoryBinding, program.ID);
+                }
+        }
+    }
+
+    private static void ValidateProviderSchemas(List<CharacterDefinition> characters, List<SkillDefinition> skills,
+        List<EffectDefinition> effects, List<BehaviourDefinition> behaviours, Dictionary<uint, int> behaviourMap,
+        Dictionary<uint, int> programMap, List<List<InstructionDefinition>> compiled)
+    {
+        void Check(IEnumerable<string> grants, string alias, List<GameplayMemoryVariable> schema, string provider, bool terminal)
+        {
+            uint binding = GameplayMemoryOperands.Binding(alias);
+            foreach (string grant in grants)
+            {
+                if (!behaviourMap.TryGetValue(StableHash32.HashFromString(grant), out int behaviour))
+                    continue;
+                foreach (var trigger in behaviours[behaviour].Triggers)
+                {
+                    if (!programMap.TryGetValue(StableHash32.HashFromString(trigger.VMProgramID), out int program))
+                        continue;
+                    string context = $"{provider} / {grant} / {trigger.VMProgramID}";
+                    GameplayMemoryBaking.Validate(compiled[program], binding, schema, context);
+                    if (terminal)
+                        GameplayMemoryBaking.Validate(compiled[program], GameplayMemoryOperands.Origin, schema, context);
+                    foreach (var condition in trigger.Conditions)
+                    {
+                        if (condition.Type is not (ConditionType.MemoryCompare or ConditionType.MemoryKeyCompare
+                            or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey))
+                            continue;
+                        uint conditionBinding = GameplayMemoryOperands.Binding(condition.MemoryBinding);
+                        if (conditionBinding == binding || (terminal && conditionBinding == GameplayMemoryOperands.Origin))
+                            GameplayMemoryBaking.ValidateSlot(schema, StableHash32.HashFromString(condition.MemoryVariable),
+                                condition.MemoryType, condition.Type != ConditionType.MemoryCompare, context);
+                    }
+                }
+            }
+        }
+        foreach (var character in characters) Check(character.BehaviourIDs, "Character", character.Memory, character.ID, false);
+        foreach (var skill in skills) Check(skill.BehaviourIDs, "Skill", skill.Memory, skill.ID, true);
+        foreach (var effect in effects) Check(effect.BehaviourIDs, "Effect", effect.Memory, effect.ID, true);
     }
 
     private static void BakeAllCharacters(
@@ -340,6 +416,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
         blob.ID = StableHash32.HashFromString(def.ID);
         GameplayMemoryBaking.Write(ref blob.Memory, builder, def.Memory, def.ID);
         var triggers = builder.Allocate(ref blob.Triggers, def.Triggers.Count);
+        var dispatch = new SortedDictionary<int, List<int>>();
         for (int i = 0; i < def.Triggers.Count; i++)
         {
             var trigger = def.Triggers[i];
@@ -348,6 +425,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             blobListener.OwnerType = trigger.OwnerType;
             blobListener.OwnerLifecycle = trigger.OwnerLifecycle;
             blobListener.Timing = trigger.Timing;
+            blobListener.GameplaySource = trigger.GameplaySource;
             uint programID = StableHash32.HashFromString(trigger.VMProgramID);
             if (!programMap.TryGetValue(programID, out int programIndex))
             {
@@ -355,9 +433,27 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             }
             blobListener.Phase = AbilityProgramCompiler.ValidateTrigger(trigger.EventType, trigger.Phase,
                 compiled[programIndex], trigger.VMProgramID);
-            GameplayMemoryBaking.ValidateTrigger(trigger, blobListener.Phase, $"{def.ID} trigger {i}");
-            GameplayMemoryBaking.Validate(compiled[programIndex], GameplayMemoryOperands.Instance,
-                def.Memory, $"{def.ID} / {trigger.VMProgramID}");
+            string hook = $"{def.ID} trigger {i} / {trigger.VMProgramID}";
+            GameplayMemoryBaking.ValidateTrigger(trigger, blobListener.Phase, hook);
+            GameplayMemoryBaking.Validate(compiled[programIndex], GameplayMemoryOperands.Instance, def.Memory, hook);
+            bool deferred = TriggerCollector.IsDeferred(blobListener.Phase, trigger.Timing, trigger.EventType);
+            foreach (var instruction in compiled[programIndex])
+            {
+                if (!GameplayMemoryOperands.IsAccess(instruction.Opcode))
+                    continue;
+                uint binding = unchecked((uint)instruction.B);
+                if (binding == GameplayMemoryOperands.Action
+                    && (deferred || (trigger.EventType == BattleEventType.ActionCompleted
+                        && GameplayMemoryOperands.IsWrite(instruction.Opcode))))
+                    throw new System.FormatException($"{hook}: live action memory requires DuringSettlement. ActionCompleted permits reads.");
+                if (binding == GameplayMemoryOperands.CausingAction
+                    && trigger.EventType is not (BattleEventType.DeathRequested or BattleEventType.DeathResolved or BattleEventType.EntityKilled))
+                    throw new System.FormatException($"{hook}: CausingAction is a death-event memory binding.");
+            }
+            int dispatchKey = BehaviourTriggerRange.EventKey(blobListener.EventType, blobListener.Phase);
+            if (!dispatch.TryGetValue(dispatchKey, out var subscriptions))
+                dispatch.Add(dispatchKey, subscriptions = new List<int>());
+            subscriptions.Add(i);
             blobListener.VMProgramIndex = programIndex;
             blobListener.Priority = trigger.Priority;
 
@@ -383,7 +479,11 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                     bakedCondition.MemoryType = defCondition.MemoryType;
                     bakedCondition.MemoryComparison = defCondition.MemoryComparison;
                     bakedCondition.MemoryOperand = defCondition.MemoryOperand?.Value() ?? default;
-                    if (bakedCondition.MemoryBinding == GameplayMemoryOperands.Local || bakedCondition.MemoryVariable == 0
+                    if (bakedCondition.MemoryBinding == GameplayMemoryOperands.Local
+                        || (deferred && bakedCondition.MemoryBinding == GameplayMemoryOperands.Action)
+                        || (bakedCondition.MemoryBinding == GameplayMemoryOperands.CausingAction
+                            && trigger.EventType is not (BattleEventType.DeathRequested or BattleEventType.DeathResolved or BattleEventType.EntityKilled))
+                        || bakedCondition.MemoryVariable == 0
                         || !System.Enum.IsDefined(typeof(GameplayValueType), bakedCondition.MemoryType)
                         || bakedCondition.MemoryType == GameplayValueType.Invalid)
                         throw new System.FormatException($"{def.ID} trigger {i}: invalid memory condition.");
@@ -398,6 +498,17 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                 }
                 conditions[j] = bakedCondition;
             }
+        }
+
+        var ranges = builder.Allocate(ref blob.Dispatch, dispatch.Count);
+        var triggerIndices = builder.Allocate(ref blob.DispatchTriggerIndices, def.Triggers.Count);
+        int rangeIndex = 0;
+        int next = 0;
+        foreach (var pair in dispatch)
+        {
+            ranges[rangeIndex++] = new BehaviourTriggerRange { Key = pair.Key, Start = next, Count = pair.Value.Count };
+            foreach (int trigger in pair.Value)
+                triggerIndices[next++] = trigger;
         }
     }
 

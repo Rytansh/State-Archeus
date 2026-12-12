@@ -1,4 +1,5 @@
 using Archeus.Battle.Presentation.State;
+using Archeus.Battle.Events.Payloads;
 
 namespace Archeus.Battle.Presentation.Facts
 {
@@ -7,6 +8,7 @@ namespace Archeus.Battle.Presentation.Facts
         public BattleVisibleState PhaseState;
         public PresentationHitPayload HitPayload;
         public PresentationLifecyclePayload Lifecycle;
+        public HealingPayload Healing;
         public Archeus.Battle.Presentation.State.SchedulerFactPayload Scheduler;
     }
 

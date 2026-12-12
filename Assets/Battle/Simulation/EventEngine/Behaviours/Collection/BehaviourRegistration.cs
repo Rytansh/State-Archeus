@@ -43,22 +43,51 @@ namespace Archeus.Battle.VM.Execution
             if (order < 0 || !entities.HasBuffer<BehaviourReference>(owner))
                 return false;
             var behaviours = entities.GetBuffer<BehaviourReference>(owner, true);
-            for (int i = 0; i < behaviours.Length; i++)
+            int first = 0;
+            int last = behaviours.Length - 1;
+            while (first <= last)
             {
-                var candidate = behaviours[i];
-                if (Order(in candidate, i) != order)
-                    continue;
-                index = i;
-                instance = candidate;
-                return true;
+                int mid = first + ((last - first) >> 1);
+                var candidate = behaviours[mid];
+                int candidateOrder = Order(in candidate, mid);
+                if (candidateOrder == order)
+                {
+                    index = mid;
+                    instance = candidate;
+                    return true;
+                }
+                if (candidateOrder < order)
+                    first = mid + 1;
+                else
+                    last = mid - 1;
             }
             return false;
         }
 
         public static int Register(EntityManager entities, Entity battle, Entity owner, int definitionIndex,
-            BehaviourOrigin origin = default)
+            BehaviourOrigin origin = default) =>
+            Register(entities, battle, owner, definitionIndex, origin, default);
+
+        public static int RegisterProvided(EntityManager entities, Entity battle, Entity owner,
+            int definitionIndex, GameplayProvider provider)
+        {
+            var memory = new GameplayMemoryStore(entities, battle);
+            if (provider.Kind is not (GameplayMemoryScopeKind.Skill or GameplayMemoryScopeKind.Effect)
+                || !memory.TryGetProvider(provider.ID, provider.Kind, out var verified) || !verified.Equals(provider)
+                || !memory.TryGetScope(provider.ID, out var scope) || scope.Retiring
+                || !entities.HasComponent<CardRuntimeID>(owner)
+                || entities.GetComponentData<CardRuntimeID>(owner).Value != provider.OwnerID)
+                throw new ArgumentException("The gameplay provider must be active and belong to the registration owner.", nameof(provider));
+            var kind = provider.Kind == GameplayMemoryScopeKind.Skill ? BehaviourOriginKind.Skill : BehaviourOriginKind.Effect;
+            return Register(entities, battle, owner, definitionIndex,
+                new BehaviourOrigin { Kind = kind, InstanceID = provider.ID }, provider);
+        }
+
+        private static int Register(EntityManager entities, Entity battle, Entity owner, int definitionIndex,
+            BehaviourOrigin origin, GameplayProvider provider)
         {
             if (!BattlefieldQueries.Belongs(entities, owner, battle)
+                || !entities.HasComponent<CardRuntimeID>(owner)
                 || !entities.HasComponent<BehaviourRegistrationCounter>(owner)
                 || !entities.HasBuffer<BehaviourReference>(owner)
                 || !entities.HasBuffer<BehaviourRuntimeState>(owner)
@@ -77,13 +106,15 @@ namespace Archeus.Battle.VM.Execution
                 throw new InvalidOperationException("Behaviour registration identities exhausted.");
 
             int id = ++counter.LastID;
-            var instance = new BehaviourReference { BehaviourIndex = definitionIndex, RegistrationID = id, Origin = origin };
-            ref var schema = ref registry.Value.Behaviours[definitionIndex].Memory;
-            if (schema.Length > 0)
+            var instance = new BehaviourReference
+            {
+                BehaviourIndex = definitionIndex, RegistrationID = id, Origin = origin, Provider = provider,
+            };
+            if (registry.Value.Behaviours[definitionIndex].Memory.Length > 0)
             {
                 uint ownerID = entities.GetComponentData<CardRuntimeID>(owner).Value;
-                instance.MemoryScope = new GameplayMemoryStore(entities, battle).Create(GameplayMemoryScopeKind.Behaviour,
-                    ownerID, Identity(ownerID, id - 1), ref schema);
+                instance.MemoryScope = new GameplayMemoryStore(entities, battle).CreateBaked(GameplayMemoryScopeKind.Behaviour,
+                    ownerID, Identity(ownerID, id - 1), definitionIndex);
             }
             behaviours.Add(instance);
             states.Add(default);
@@ -95,6 +126,11 @@ namespace Archeus.Battle.VM.Execution
             DynamicBuffer<BehaviourReference> behaviours)
         {
             var counter = entities.GetComponentData<BehaviourRegistrationCounter>(owner);
+            // Production registrations are monotonic and appended in order. Only legacy
+            // positional buffers need the migration pass.
+            if (behaviours.Length == 0 || (behaviours[behaviours.Length - 1].RegistrationID != 0
+                && behaviours[0].RegistrationID != 0))
+                return counter;
             for (int i = 0; i < behaviours.Length; i++)
             {
                 var instance = behaviours[i];
@@ -143,7 +179,7 @@ namespace Archeus.Battle.VM.Execution
             for (int i = behaviours.Length - 1; i >= 0; i--)
             {
                 var instance = behaviours[i];
-                if (instance.Activation == BehaviourActivation.Retiring
+                if (instance.Activation == BehaviourActivation.Retiring || instance.Provider.IsSet
                     || instance.Origin.Kind != origin.Kind || instance.Origin.InstanceID != origin.InstanceID)
                     continue;
                 Remove(entities, battle, owner, i);
@@ -178,22 +214,21 @@ namespace Archeus.Battle.VM.Execution
                 Target = owner,
                 StructuralData = new EventStructuralData { GroupID = counter.NextID++ },
                 BehaviourInstanceID = Identity(entities.GetComponentData<CardRuntimeID>(owner).Value, order),
-                OriginInstanceID = instance.Origin.InstanceID,
+                Provider = instance.Provider,
             });
             entities.SetComponentData(battle, counter);
             return true;
         }
 
-        internal static void RetireOrigin(EntityManager entities, Entity owner, BehaviourOriginKind kind, ulong originID)
+        internal static void RetireProvider(EntityManager entities, Entity owner, GameplayProvider provider)
         {
-            if (originID == 0 || !entities.HasBuffer<BehaviourReference>(owner))
+            if (!provider.IsSet || !entities.HasBuffer<BehaviourReference>(owner))
                 return;
             var behaviours = entities.GetBuffer<BehaviourReference>(owner);
             for (int i = 0; i < behaviours.Length; i++)
             {
                 var instance = behaviours[i];
-                if (instance.Origin.Kind != kind || instance.Origin.InstanceID != originID
-                    || instance.Activation == BehaviourActivation.Retiring)
+                if (!instance.Provider.Equals(provider) || instance.Activation == BehaviourActivation.Retiring)
                     continue;
                 instance.Activation = BehaviourActivation.Retiring;
                 instance.Revision = checked(instance.Revision + 1);
@@ -227,11 +262,7 @@ namespace Archeus.Battle.VM.Execution
                 && (evt.Type is BattleEventType.BehaviourExpired or BattleEventType.SkillExpired
                     or BattleEventType.EffectExpired or BattleEventType.EffectRemoved)
                 && (evt.BehaviourInstanceID == Identity(ownerID, order)
-                    || (evt.BehaviourInstanceID == 0 && evt.OriginInstanceID != 0
-                        && evt.OriginInstanceID == instance.Origin.InstanceID
-                        && ((evt.Type == BattleEventType.SkillExpired && instance.Origin.Kind == BehaviourOriginKind.Skill)
-                            || (evt.Type is BattleEventType.EffectExpired or BattleEventType.EffectRemoved
-                                && instance.Origin.Kind == BehaviourOriginKind.Effect)))));
+                    || (evt.BehaviourInstanceID == 0 && evt.Provider.IsSet && evt.Provider.Equals(instance.Provider))));
 
         internal static bool MatchesLifecycle(EntityManager entities, Entity owner,
             OwnerLifecycleRequirement requirement, in BattleEvent evt) =>

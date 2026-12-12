@@ -19,6 +19,7 @@ public class BehaviourTriggerDefinition
     public TriggerOwnerType OwnerType;
     public OwnerLifecycleRequirement OwnerLifecycle;
     public ReactionTiming Timing;
+    public GameplaySourceSelection GameplaySource;
 
     [Tooltip("VM Program ID to execute")]
     public string VMProgramID;

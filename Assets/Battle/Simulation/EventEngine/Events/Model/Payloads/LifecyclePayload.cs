@@ -1,4 +1,5 @@
 using Archeus.Battle.Events.Context;
+using Archeus.Battle.VM.Execution;
 
 namespace Archeus.Battle.Events.Payloads
 {
@@ -6,11 +7,13 @@ namespace Archeus.Battle.Events.Payloads
     {
         public uint CharacterID;
         public uint ResponsibleCharacterID;
+        public uint ResponsibleCardID;
+        public uint CausalSourceID;
         public uint DeathOrdinal;
         public uint CausingOperationID;
         public EventActionData CausingAction;
         public ulong BehaviourInstanceID;
-        public ulong OriginInstanceID;
+        public GameplayProvider ResponsibleProvider;
         public float Health;
         public bool HealthIsFraction;
     }

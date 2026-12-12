@@ -213,6 +213,7 @@ namespace Archeus.Testing.Battle.Scheduling
             Assert.That(CharacterLifecycle.IsDead(f.EM, f.Enemy), Is.False);
             Assert.That(f.HP(f.Enemy), Is.EqualTo(250));
             Assert.That(f.HP(f.Toma), Is.EqualTo(960));
+            Assert.That(Facts(f, PresentationFactType.DamageApplied).Last().FactMetadata.SourceRuntimeID, Is.EqualTo(200));
             Assert.That(BattlefieldQueries.IsLivingCombatant(f.EM, f.Enemy, f.Battle), Is.True);
             Assert.That(Facts(f, PresentationFactType.EntityKilled).Length, Is.EqualTo(1));
             Assert.That(Facts(f, PresentationFactType.EntityRevived).Length, Is.EqualTo(1));

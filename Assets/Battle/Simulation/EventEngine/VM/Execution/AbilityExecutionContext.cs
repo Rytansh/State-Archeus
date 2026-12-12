@@ -24,9 +24,10 @@ namespace Archeus.Battle.VM.Execution
         public DynamicBuffer<BehaviourRuntimeState> StateBuffer;
         public int StateIndex;
         public GameplayMemoryStore Memory;
-        public ulong InstanceMemoryScope;
-        public NativeList<ActionDamageTotal> ActionDamage;
-        public NativeList<uint> CommittedOperations;
+        public BehaviourReference MemoryInstance;
+        public NativeList<ActionTargetTotals> ActionTotals;
+        public OperationResults OperationResults;
+        public NativeParallelHashMap<uint, Entity> CharacterReferences;
         public BufferLookup<ActiveEffect> EffectLookup;
         public EventEmissionContext EmissionContext;
         public EntityManager Entities;

@@ -568,24 +568,25 @@ namespace Archeus.Battle.Scheduling
                         if (action.Source != actor)
                             continue;
                         pending.RemoveAt(i);
-                        ActionOrderPublication.Emit(em, battle, SchedulerFactKind.Removed, action, ActionOutcome.Cancelled);
+                        CancelPendingAction(em, battle, context, action, RefundReservedActionPointsOnDeath);
                     }
                     context = data.ParentContext;
                 }
             }
 
             ActionControlProcessor.RejectActorRequests(em, battle, actor);
+            uint issuer = ActionOrderPublication.RuntimeID(em, actor);
             var transitions = em.GetBuffer<PendingContextTransition>(battle);
             for (int i = transitions.Length - 1; i >= 0; i--)
-                if (transitions[i].Character == actor)
+                if (transitions[i].Character == actor || (issuer != 0 && transitions[i].IssuerRuntimeID == issuer))
                     transitions.RemoveAt(i);
             var skips = em.GetBuffer<PendingStageSkip>(battle);
             for (int i = skips.Length - 1; i >= 0; i--)
-                if (skips[i].RequestedBy == actor)
+                if (skips[i].RequestedBy == actor || (issuer != 0 && skips[i].IssuerRuntimeID == issuer))
                     skips.RemoveAt(i);
             var selections = em.GetBuffer<PendingInterruptSelection>(battle);
             for (int i = selections.Length - 1; i >= 0; i--)
-                if (selections[i].RequestedBy == actor)
+                if (selections[i].RequestedBy == actor || (issuer != 0 && selections[i].IssuerRuntimeID == issuer))
                     selections.RemoveAt(i);
         }
 
@@ -612,6 +613,16 @@ namespace Archeus.Battle.Scheduling
                 )
             )
                 return false;
+            CancelPendingAction(em, battle, context, removed, refund);
+            return true;
+        }
+
+        // Provisional gameplay policy. Keep it separate from queue removal and accounting.
+        private const bool RefundReservedActionPointsOnDeath = false;
+
+        private static void CancelPendingAction(EntityManager em, Entity battle, Entity context,
+            in PlannedAction removed, bool refund)
+        {
             if (refund && removed.Origin == ActionOrigin.PlayerPlanned)
             {
                 var data = em.GetComponentData<AttackingStageExecutionContext>(context);
@@ -628,7 +639,6 @@ namespace Archeus.Battle.Scheduling
                 removed,
                 ActionOutcome.Cancelled
             );
-            return true;
         }
     }
 }

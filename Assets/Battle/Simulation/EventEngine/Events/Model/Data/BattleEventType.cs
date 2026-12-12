@@ -51,6 +51,7 @@ namespace Archeus.Battle.Data.Events
         ActionCompleted,
         BehaviourExpired,
         SkillExpired,
+        HealingApplied,
     }
 
     public enum BattleEventScope : byte
@@ -77,11 +78,22 @@ namespace Archeus.Battle.Data.Events
         Default, DuringSettlement, AfterExecution,
     }
 
+    public enum GameplaySourceSelection : byte
+    {
+        Owner, EventSource, EventTarget, InheritedSource,
+    }
+
     public enum EventValueType
     {
         DamageBase,
         DamageFinal,
         DamageMultiplier,
         HealthLost,
+        HealingRequested,
+        HealthRestored,
+        HealingUnapplied,
+        HealingHealthBefore,
+        HealingHealthAfter,
+        HealingMaxHealth,
     }
 }

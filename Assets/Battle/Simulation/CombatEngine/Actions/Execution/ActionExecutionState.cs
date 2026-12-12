@@ -13,6 +13,8 @@ namespace Archeus.Battle.Buffers.Actions
         public PlannedAction Action;
         public ActionOutcome Outcome;
         public bool ProgramQueued;
+        public bool ProgramFinished;
+        public uint PerformedFrameID;
         public uint BoundaryID;
         public ulong MemoryScope;
         public bool CompletionPublished;

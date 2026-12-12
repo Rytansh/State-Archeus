@@ -426,6 +426,7 @@ namespace Archeus.Battle.Scheduling
                     PendingContextTransition transition = new PendingContextTransition
                     {
                         RequestID = request.RequestID,
+                        IssuerRuntimeID = request.OwnerRuntimeID,
                         Parent = context,
 
                         Player = em.GetComponentData<CardOwner>(actor).Player,
@@ -476,6 +477,7 @@ namespace Archeus.Battle.Scheduling
                             {
                                 Player = request.TargetPlayer,
                                 RequestedBy = request.Action.Source,
+                                IssuerRuntimeID = request.OwnerRuntimeID,
                                 ContextID = scope,
                                 Stages = mask,
                                 Validity = request.RequiredScope,
@@ -506,6 +508,7 @@ namespace Archeus.Battle.Scheduling
                             ContextID = data.ContextID,
                             Player = request.TargetPlayer,
                             RequestedBy = request.Action.Source,
+                            IssuerRuntimeID = request.OwnerRuntimeID,
                             PhaseEpoch = em.GetComponentData<BattlePhaseEpoch>(battle).Value,
                             Validity = request.RequiredScope,
                         }

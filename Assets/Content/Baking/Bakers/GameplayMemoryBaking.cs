@@ -33,7 +33,7 @@ public static class GameplayMemoryBaking
         int count = variables?.Count ?? 0;
         if (invocation && count > GameplayMemoryStore.MaximumLocals)
             throw new FormatException($"{content}: at most {GameplayMemoryStore.MaximumLocals} invocation variables are supported.");
-        var output = builder.Allocate(ref destination, count);
+        var declarations = new GameplayMemoryDeclaration[count];
         var names = new HashSet<uint>();
         for (int i = 0; i < count; i++)
         {
@@ -49,11 +49,26 @@ public static class GameplayMemoryBaking
                 Default = variable.Value(),
                 KeyCapacity = variable.KeyCapacity,
             };
-            if (!declaration.Default.IsValid || declaration.KeyCapacity > GameplayMemoryStore.MaximumKeys
+            bool nativeIdentity = variable.Type is GameplayValueType.Character or GameplayValueType.Runtime
+                or GameplayValueType.Action or GameplayValueType.Operation;
+            if (!declaration.Default.IsValid || (nativeIdentity && variable.ReferenceDefault != 0)
+                || declaration.KeyCapacity > GameplayMemoryStore.MaximumKeys
                 || (invocation && declaration.KeyCapacity != 0))
                 throw new FormatException($"{content}: invalid memory type, default, or capacity for '{variable.Name}'.");
-            output[i] = declaration;
+            declarations[i] = declaration;
         }
+        Array.Sort(declarations, (a, b) => a.NameID.CompareTo(b.NameID));
+        var output = builder.Allocate(ref destination, count);
+        for (int i = 0; i < count; i++)
+            output[i] = declarations[i];
+    }
+
+    public static void AddDeclarations(GameplayMemorySymbols symbols, List<GameplayMemoryVariable> variables, string content)
+    {
+        if (variables == null)
+            return;
+        foreach (var variable in variables)
+            symbols.Variable(variable?.Name, content);
     }
 
     public static void Validate(List<InstructionDefinition> instructions, uint binding,
@@ -83,10 +98,12 @@ public static class GameplayMemoryBaking
     {
         if (!Enum.IsDefined(typeof(OwnerLifecycleRequirement), trigger.OwnerLifecycle)
             || !Enum.IsDefined(typeof(ReactionTiming), trigger.Timing)
+            || !Enum.IsDefined(typeof(GameplaySourceSelection), trigger.GameplaySource)
             || (trigger.OwnerLifecycle == OwnerLifecycleRequirement.OwnCommittedDeath
                 && trigger.EventType != BattleEventType.EntityKilled)
             || (trigger.Timing != ReactionTiming.Default && bakedPhase != BattleEventPhase.PostResolution)
-            || (trigger.Timing == ReactionTiming.AfterExecution && trigger.EventType == BattleEventType.InterruptionOccurred))
+            || (trigger.Timing == ReactionTiming.AfterExecution
+                && trigger.EventType is BattleEventType.InterruptionOccurred or BattleEventType.ActionCompleted))
             throw new FormatException($"{content}: unsupported lifecycle eligibility or reaction timing.");
     }
 }

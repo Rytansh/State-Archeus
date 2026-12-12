@@ -22,6 +22,9 @@ namespace Archeus.Battle.Events.Resolvers
         public static bool IsDead(EntityManager entities, Entity character) =>
             entities.HasComponent<Dead>(character) && entities.IsComponentEnabled<Dead>(character);
 
+        public static uint DeathOrdinal(EntityManager entities, Entity character) =>
+            entities.HasComponent<Dead>(character) ? entities.GetComponentData<Dead>(character).LastDeath.DeathOrdinal : 0;
+
         public static void RecordLethalHit(ref BattleContext context, in BattleEvent hit)
         {
             var candidate = new BattleEvent
@@ -32,17 +35,21 @@ namespace Archeus.Battle.Events.Resolvers
                 Target = hit.Target,
                 StructuralData = hit.StructuralData,
                 ExecutionData = hit.ExecutionData,
+                Provider = hit.ExecutionProvider,
                 Payload = new EventPayload
                 {
                     Damage = hit.Payload.Damage,
                     Lifecycle = new LifecyclePayload
                     {
                         CharacterID = ActionOrderPublication.RuntimeID(context.Entities, hit.Target),
-                        ResponsibleCharacterID = ActionOrderPublication.RuntimeID(context.Entities, hit.Source),
+                        ResponsibleCardID = ActionOrderPublication.RuntimeID(context.Entities, hit.Source),
+                        ResponsibleCharacterID = context.Entities.HasComponent<Components.Tags.CharacterTag>(hit.Source)
+                            ? ActionOrderPublication.RuntimeID(context.Entities, hit.Source) : 0,
+                        CausalSourceID = ActionOrderPublication.RuntimeID(context.Entities, hit.CausalSource),
                         CausingAction = hit.ActionData,
                         CausingOperationID = hit.ExecutionData.OperationID,
                         BehaviourInstanceID = hit.BehaviourInstanceID,
-                        OriginInstanceID = hit.OriginInstanceID,
+                        ResponsibleProvider = hit.ExecutionProvider,
                     },
                 },
             };
@@ -51,9 +58,12 @@ namespace Archeus.Battle.Events.Resolvers
             {
                 if (context.DeathCandidates[i].Target != hit.Target)
                     continue;
+                context.Work.RemoveDeath(context.DeathCandidates[i].ExecutionData.BoundaryID);
+                context.Work.AddDeath(hit.ExecutionData.BoundaryID);
                 context.DeathCandidates[i] = candidate;
                 return;
             }
+            context.Work.AddDeath(hit.ExecutionData.BoundaryID);
             context.DeathCandidates.Add(candidate);
         }
 
@@ -84,9 +94,6 @@ namespace Archeus.Battle.Events.Resolvers
                 case BattleEventType.RevivalResolved:
                     if (HasHealth(ref context, evt.Target) && IsDead(context.Entities, evt.Target))
                         Revive(evt, ref context, in emission);
-                    break;
-                case BattleEventType.HealingRequested:
-                    Heal(evt, ref context);
                     break;
             }
         }
@@ -168,27 +175,13 @@ namespace Archeus.Battle.Events.Resolvers
                 entities.SetComponentData(player, new LeadCharacter { Value = evt.Target });
             context.HealthLookup[evt.Target] = new CurrentHealth { Value = health };
             entities.SetComponentEnabled<Dead>(evt.Target, false);
-            context.CommittedOperations.Add(evt.ExecutionData.OperationID);
+            context.OperationResults.Record(evt.ExecutionData.OperationID,
+                ActionOrderPublication.RuntimeID(entities, evt.Target), health);
             var payload = death.LastDeath;
             payload.Health = health;
             evt.Payload.Lifecycle = payload;
             EmitFact(evt, payload, Presentation.Facts.PresentationFactType.EntityRevived, ref context);
             ContinueAs(BattleEventType.EntityRevived, evt, ref context, in emission);
-        }
-
-        private static void Heal(BattleEvent evt, ref BattleContext context)
-        {
-            if (!HasHealth(ref context, evt.Target) || IsDead(context.Entities, evt.Target))
-                return;
-            float maximum = StatResolver.Resolve(evt.Target, StatType.MaxHealth, ref context);
-            float requested = evt.Payload.Lifecycle.Health;
-            float amount = evt.Payload.Lifecycle.HealthIsFraction ? requested * maximum : requested;
-            if (!float.IsFinite(amount) || amount <= 0f || !float.IsFinite(maximum) || maximum <= 0f)
-                return;
-            var health = context.HealthLookup[evt.Target];
-            health.Value = Math.Max(health.Value, Math.Min(maximum, health.Value + amount));
-            context.HealthLookup[evt.Target] = health;
-            context.CommittedOperations.Add(evt.ExecutionData.OperationID);
         }
 
         private static bool TryGetPlayer(EntityManager entities, Entity character, Entity battle, out Entity player)

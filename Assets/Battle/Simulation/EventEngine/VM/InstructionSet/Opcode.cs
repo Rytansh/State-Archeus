@@ -55,5 +55,8 @@ namespace Archeus.Battle.Data.VM
         NotEqual,
         PushOperationSucceeded,
         PushTargetStat,
+        PushOperationTargetSucceeded,
+        PushOperationHealthRestored,
+        PushOperationTargetHealthRestored,
     }
 }

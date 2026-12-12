@@ -11,6 +11,7 @@ namespace Archeus.Battle.Buffers.VM
         public int Priority;
         public int RegistrationIndex;
         public uint RegistrationRevision;
+        public uint OwnerDeathOrdinal;
         public bool IsActionProgram;
         public BattleEventPhase Phase;
         public float Initiative;

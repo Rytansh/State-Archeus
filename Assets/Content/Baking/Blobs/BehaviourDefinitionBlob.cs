@@ -14,6 +14,17 @@ namespace Archeus.Content.Blobs
         public uint GetID() => ID;
 
         public BlobArray<BehaviourTriggerBlob> Triggers;
+        public BlobArray<BehaviourTriggerRange> Dispatch;
+        public BlobArray<int> DispatchTriggerIndices;
+    }
+
+    public struct BehaviourTriggerRange
+    {
+        public int Key;
+        public int Start;
+        public int Count;
+
+        public static int EventKey(BattleEventType type, BattleEventPhase phase) => ((int)type << 3) | (int)phase;
     }
 
     public struct BehaviourTriggerBlob
@@ -23,6 +34,7 @@ namespace Archeus.Content.Blobs
         public TriggerOwnerType OwnerType;
         public OwnerLifecycleRequirement OwnerLifecycle;
         public ReactionTiming Timing;
+        public GameplaySourceSelection GameplaySource;
         public int VMProgramIndex;
         public BlobArray<EventConditionBlob> Conditions;
         public int Priority;

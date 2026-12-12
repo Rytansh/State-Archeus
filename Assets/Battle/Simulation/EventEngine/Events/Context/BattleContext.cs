@@ -25,11 +25,14 @@ namespace Archeus.Battle.Events.Context
         public DynamicBuffer<CausalScopeRecord> CausalScopes;
         public DynamicBuffer<BehaviourExecutionRequest> ExecutionRequests;
         public EntityManager Entities;
+        public ExecutionWork Work;
+        public NativeParallelHashMap<ulong, uint> SuspendedBehaviours;
+        public NativeParallelHashMap<uint, Entity> CharacterReferences;
         public NativeList<BattleEvent> DeathCandidates;
         public NativeList<BattleEvent> DeathNotifications;
         public NativeList<Entity> DeceasedOwners;
-        public NativeList<ActionDamageTotal> ActionDamage;
-        public NativeList<uint> CommittedOperations;
+        public NativeList<ActionTargetTotals> ActionTotals;
+        public OperationResults OperationResults;
 
         // Battle-owned presentation resources
         public DynamicBuffer<PresentationFact> PresentationFactQueue;

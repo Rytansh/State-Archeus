@@ -40,9 +40,11 @@ namespace Archeus.Testing.Battle.Scheduling
             );
         }
 
+        public int ProgramCount => programs.Count;
         public AbilityProgramDefinition ProgramDefinition(int index) => programs[index];
         public BehaviourDefinition Behaviour(int index) => behaviours[index];
         public int EffectBehaviour = -1;
+        public StackingBehaviour? EffectStacking;
         public readonly List<GameplayMemoryVariable> EffectMemory = new();
         public readonly List<GameplayMemoryVariable> SkillMemory = new();
         public int SkillBehaviour = -1;
@@ -104,7 +106,7 @@ namespace Archeus.Testing.Battle.Scheduling
                     "Assets/Content/Authoring/Effects/Attention.asset"
                 );
                 effects[0].ID = StableHash32.HashFromString(attention.ID);
-                effects[0].StackBehaviour = attention.StackBehaviour;
+                effects[0].StackBehaviour = EffectStacking ?? attention.StackBehaviour;
                 GameplayMemoryBaking.Write(ref effects[0].Memory, builder, EffectMemory, "test effect");
                 if (EffectBehaviour >= 0)
                 {

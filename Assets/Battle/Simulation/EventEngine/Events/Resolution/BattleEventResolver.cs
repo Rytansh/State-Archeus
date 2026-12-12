@@ -58,10 +58,12 @@ namespace Archeus.Battle.Events.Resolvers
                     break;
                 case BattleEventType.DeathRequested:
                 case BattleEventType.DeathResolved:
-                case BattleEventType.HealingRequested:
                 case BattleEventType.RevivalRequested:
                 case BattleEventType.RevivalResolved:
                     CharacterLifecycle.Resolve(evt, ref context, in emissionContext);
+                    break;
+                case BattleEventType.HealingRequested:
+                    HealingResolver.Resolve(evt, ref context, in emissionContext);
                     break;
                 default:
                     return;

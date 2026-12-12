@@ -274,7 +274,7 @@ namespace Archeus.Testing.Battle.Scheduling
             int apply = content.Add(BattleEventType.TestEvent, BattleEventPhase.PostResolution,
                 "PushConst 1\nPushConst 5\nApplyEffect Attention\nEnd", TriggerOwnerType.Source);
             int tally = content.Add(BattleEventType.EffectApplied, BattleEventPhase.PostResolution,
-                "PushConst 25\nStoreMemory Origin Tally Float\nEnd", TriggerOwnerType.Target, 0,
+                "PushConst 25\nStoreMemory Effect Tally Float\nEnd", TriggerOwnerType.Target, 0,
                 new EventConditionDefinition { Type = ConditionType.FromOwnOrigin });
             int expire = content.Add(BattleEventType.EffectExpired, BattleEventPhase.PostResolution,
                 "SelectTarget Self\nLoadMemory Origin Tally Float\nDealFlatDamage\nEnd", TriggerOwnerType.Target);
@@ -328,10 +328,16 @@ namespace Archeus.Testing.Battle.Scheduling
             Drain(f);
 
             ulong id = f.EM.GetComponentData<CardMemoryScope>(skill).ID;
+            f.EM.SetComponentData(f.Enemy, new CurrentHealth { Value = 25 });
             Assert.That(Store(f).ExpireSkill(skill), Is.True);
             Assert.That(Store(f).ExpireSkill(skill), Is.False);
             Drain(f);
-            Assert.That(f.HP(f.Enemy), Is.EqualTo(968));
+            Assert.That(CharacterLifecycle.IsDead(f.EM, f.Enemy), Is.True);
+            var death = f.EM.GetComponentData<Dead>(f.Enemy).LastDeath;
+            Assert.That(death.ResponsibleCardID, Is.EqualTo(901));
+            Assert.That(death.ResponsibleCharacterID, Is.Zero);
+            Assert.That(death.ResponsibleProvider.ID, Is.EqualTo(id));
+            Assert.That(death.ResponsibleProvider.Kind, Is.EqualTo(GameplayMemoryScopeKind.Skill));
             Assert.That(Store(f).TryGetScope(id, out _), Is.False);
         }
 

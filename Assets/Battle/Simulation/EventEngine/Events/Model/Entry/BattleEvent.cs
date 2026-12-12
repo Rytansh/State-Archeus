@@ -2,6 +2,7 @@ using Archeus.Battle.Data.Events;
 using Archeus.Battle.Events.Context;
 using Archeus.Battle.Events.Payloads;
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
 
 namespace Archeus.Battle.Buffers.Events
 {
@@ -20,8 +21,13 @@ namespace Archeus.Battle.Buffers.Events
         public CausalScope Validity;
 
         public Entity ExecutionOwner;
-        public bool AllowDeadExecution;
+        // A permission belongs to the execution owner and the death that authorized it.
+        public uint DeathAuthorizationOrdinal;
+        public Entity CausalSource;
         public ulong BehaviourInstanceID;
-        public ulong OriginInstanceID;
+        // Provider is the subject of this event. ExecutionProvider granted the invocation
+        // that produced it, and can be different (for instance when one effect applies another).
+        public GameplayProvider Provider;
+        public GameplayProvider ExecutionProvider;
     }
 }

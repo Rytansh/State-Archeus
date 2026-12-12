@@ -3,6 +3,7 @@ using Archeus.Battle.Buffers.VM;
 using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Data.Events;
 using Archeus.Battle.Events.Context;
+using Archeus.Battle.Events.Resolvers;
 using Archeus.Content.Blobs;
 using Archeus.Battle.Data.Effects;
 using Archeus.Battle.Stats;
@@ -81,8 +82,14 @@ namespace Archeus.Battle.VM.Execution
             ref NativeList<BehaviourExecutionRequest> results
         )
         {
-            for (int triggerIndex = 0; triggerIndex < behaviour.Triggers.Length; triggerIndex++)
+            bool indexed = behaviour.Dispatch.Length != 0;
+            int start = 0;
+            int count = behaviour.Triggers.Length;
+            if (indexed && !TryFindDispatch(ref behaviour, in evt, phase, out start, out count))
+                return;
+            for (int i = start; i < start + count; i++)
             {
+                int triggerIndex = indexed ? behaviour.DispatchTriggerIndices[i] : i;
                 ref BehaviourTriggerBlob trigger = ref behaviour.Triggers[triggerIndex];
 
                 if (!IsMatchingTrigger(ref trigger, in evt, phase))
@@ -96,7 +103,8 @@ namespace Archeus.Battle.VM.Execution
                     continue;
                 }
 
-                if (!BehaviourConditionEvaluator.Evaluate(entity, evt, ref ctx, ref trigger, behaviour.ID, registrationIndex))
+                if (!BehaviourConditionEvaluator.Evaluate(entity, in evt, ref ctx, ref trigger, behaviour.ID, ownerID,
+                    registrationIndex, in instance))
                 {
                     continue;
                 }
@@ -147,12 +155,10 @@ namespace Archeus.Battle.VM.Execution
                 };
 
                 emissionContext.ExecutionOwner = entity;
-                emissionContext.AllowDeadExecution = trigger.OwnerLifecycle != OwnerLifecycleRequirement.Alive;
+                emissionContext.CausalSource = evt.Source;
                 emissionContext.BehaviourInstanceID = BehaviourRegistration.Identity(ownerID, registrationIndex);
-                emissionContext.OriginInstanceID = instance.Origin.InstanceID;
-                bool defer = phase == BattleEventPhase.PostResolution
-                    && (trigger.Timing == ReactionTiming.AfterExecution || (trigger.Timing == ReactionTiming.Default
-                        && !IsOperationSettlement(evt.Type)));
+                emissionContext.ExecutionProvider = instance.Provider;
+                bool defer = IsDeferred(ref trigger, evt.Type);
                 results.Add(
                     new BehaviourExecutionRequest
                     {
@@ -167,6 +173,7 @@ namespace Archeus.Battle.VM.Execution
 
                         RegistrationIndex = registrationIndex,
                         RegistrationRevision = instance.Revision,
+                        OwnerDeathOrdinal = CharacterLifecycle.DeathOrdinal(ctx.Entities, entity),
                         WaitForBoundary = defer ? evt.ExecutionData.BoundaryID : 0,
 
                         Owner = entity,
@@ -181,6 +188,39 @@ namespace Archeus.Battle.VM.Execution
                 );
             }
         }
+
+        private static bool TryFindDispatch(ref BehaviourDefinitionBlob behaviour, in BattleEvent evt,
+            BattleEventPhase phase, out int start, out int count)
+        {
+            int key = BehaviourTriggerRange.EventKey(evt.Type, phase);
+            int first = 0;
+            int last = behaviour.Dispatch.Length - 1;
+            while (first <= last)
+            {
+                int mid = first + ((last - first) >> 1);
+                var range = behaviour.Dispatch[mid];
+                if (range.Key == key)
+                {
+                    start = range.Start;
+                    count = range.Count;
+                    return true;
+                }
+                if (range.Key < key)
+                    first = mid + 1;
+                else
+                    last = mid - 1;
+            }
+            start = count = 0;
+            return false;
+        }
+
+        internal static bool IsDeferred(ref BehaviourTriggerBlob trigger, BattleEventType type) =>
+            IsDeferred(trigger.Phase, trigger.Timing, type);
+
+        internal static bool IsDeferred(BattleEventPhase phase, ReactionTiming timing, BattleEventType type) =>
+            phase == BattleEventPhase.PostResolution && type != BattleEventType.ActionCompleted
+            && (timing == ReactionTiming.AfterExecution
+                || (timing == ReactionTiming.Default && !IsOperationSettlement(type)));
 
         private static bool IsOperationSettlement(BattleEventType type) => type is
             BattleEventType.DamageRequested or BattleEventType.DamageConfirmed or BattleEventType.DamageCalculated

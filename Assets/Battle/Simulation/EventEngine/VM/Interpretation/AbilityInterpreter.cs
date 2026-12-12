@@ -15,7 +15,9 @@ namespace Archeus.Battle.VM.Execution
 {
     public static class AbilityInterpreter
     {
-        private const int MAX_VM_STEPS = 256;
+        // One pass over 256 authored keys can take about 20 instructions per record.
+        // The independent event-drain budget still limits chains of gameplay operations.
+        private const int MAX_VM_STEPS = 8192;
 
         public static AbilityExecutionResult Execute(
             ref AbilityExecutionFrame frame,
@@ -97,6 +99,12 @@ namespace Archeus.Battle.VM.Execution
                             EventValueType.DamageBase => evt.Payload.Damage.BaseDamage,
                             EventValueType.DamageFinal => evt.Payload.Damage.FinalDamage,
                             EventValueType.HealthLost => evt.Payload.Damage.HealthLost,
+                            EventValueType.HealingRequested => evt.Payload.Healing.Requested,
+                            EventValueType.HealthRestored => evt.Payload.Healing.Restored,
+                            EventValueType.HealingUnapplied => evt.Payload.Healing.Unapplied,
+                            EventValueType.HealingHealthBefore => evt.Payload.Healing.HealthBefore,
+                            EventValueType.HealingHealthAfter => evt.Payload.Healing.HealthAfter,
+                            EventValueType.HealingMaxHealth => evt.Payload.Healing.MaxHealth,
                             EventValueType.DamageMultiplier => evt.Payload.Damage.AttackMultiplier,
                             _ => 0f,
                         };
@@ -269,16 +277,23 @@ namespace Archeus.Battle.VM.Execution
                         break;
                     }
                     case AbilityOpcode.PushOperationSucceeded:
+                    case AbilityOpcode.PushOperationTargetSucceeded:
+                    case AbilityOpcode.PushOperationHealthRestored:
+                    case AbilityOpcode.PushOperationTargetHealthRestored:
                     {
-                        bool committed = false;
-                        if (frame.LastOperationID != 0 && context.CommittedOperations.IsCreated)
-                            foreach (uint id in context.CommittedOperations)
-                                if (id == frame.LastOperationID)
-                                {
-                                    committed = true;
-                                    break;
-                                }
-                        PushValue(ref frame, GameplayValue.FromBoolean(committed));
+                        uint targetID = 0;
+                        if (instruction.Opcode is AbilityOpcode.PushOperationTargetSucceeded or AbilityOpcode.PushOperationTargetHealthRestored)
+                        {
+                            var target = PopValue(ref frame);
+                            if (target.Type != GameplayValueType.Character || target.ID == 0)
+                                return AbilityExecutionResult.Aborted;
+                            targetID = (uint)target.ID;
+                        }
+                        bool committed = context.OperationResults.TryRead(frame.LastOperationID, targetID, out var result);
+                        if (instruction.Opcode is AbilityOpcode.PushOperationSucceeded or AbilityOpcode.PushOperationTargetSucceeded)
+                            PushValue(ref frame, GameplayValue.FromBoolean(committed));
+                        else
+                            Push(ref frame, result.HealthRestored);
                         break;
                     }
                     case AbilityOpcode.PushTargetStat:
@@ -328,7 +343,7 @@ namespace Archeus.Battle.VM.Execution
                                 Type = instruction.Opcode == AbilityOpcode.Heal
                                     ? BattleEventType.HealingRequested : BattleEventType.RevivalRequested,
                                 Scope = BattleEventScope.Targeted,
-                                Source = frame.BehaviourOwner,
+                                Source = frame.GameplaySource,
                                 Target = target,
                                 Payload = new EventPayload
                                 {
@@ -365,7 +380,7 @@ namespace Archeus.Battle.VM.Execution
                                 {
                                     Type = BattleEventType.DamageRequested,
                                     Scope = BattleEventScope.Targeted,
-                                    Source = frame.GameplaySource == Entity.Null ? frame.Source : frame.GameplaySource,
+                                    Source = frame.GameplaySource,
                                     Target = target,
 
                                     Payload = new EventPayload
@@ -409,7 +424,7 @@ namespace Archeus.Battle.VM.Execution
                                 {
                                     Type = BattleEventType.EffectApplicationRequested,
                                     Scope = BattleEventScope.Targeted,
-                                    Source = frame.GameplaySource == Entity.Null ? frame.Source : frame.GameplaySource,
+                                    Source = frame.GameplaySource,
                                     Target = target,
                                     Payload = new EventPayload
                                     {

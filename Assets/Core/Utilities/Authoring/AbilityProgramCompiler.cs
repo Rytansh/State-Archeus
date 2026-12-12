@@ -51,6 +51,7 @@ public static class AbilityProgramCompiler
 
         // PASS 2: build instructions
         List<InstructionDefinition> instructions = new();
+        var memorySymbols = new GameplayMemorySymbols();
 
         foreach (var line in instructionLines)
         {
@@ -63,14 +64,18 @@ public static class AbilityProgramCompiler
                 if (parts.Length != 4 || !Enum.TryParse<GameplayValueType>(parts[3], out var type)
                     || type == GameplayValueType.Invalid || !Enum.IsDefined(typeof(GameplayValueType), type))
                     throw new FormatException($"{opcode} takes a binding, variable name and gameplay value type.");
-                uint name = StableHash32.HashFromString(parts[2]);
-                if (name == 0) throw new FormatException($"Invalid memory variable {parts[2]}.");
-                uint binding = GameplayMemoryOperands.Binding(parts[1]);
+                string location = $"Instruction {instructions.Count + 1}";
+                uint name = memorySymbols.Variable(parts[2], location);
+                uint binding = memorySymbols.Binding(parts[1], location);
+                if ((binding == GameplayMemoryOperands.Origin || binding == GameplayMemoryOperands.CausingAction)
+                    && GameplayMemoryOperands.IsWrite(opcode))
+                    throw new FormatException($"{parts[1]} is a read-only memory binding.");
                 if (binding == GameplayMemoryOperands.Local && GameplayMemoryOperands.IsKeyed(opcode))
                     throw new FormatException("Invocation memory has scalar slots.");
                 instructions.Add(new InstructionDefinition
                 {
                     Opcode = opcode, A = unchecked((int)name), B = unchecked((int)binding), C = (int)type,
+                    MemoryVariable = parts[2], MemoryBinding = parts[1],
                 });
                 continue;
             }
@@ -257,6 +262,8 @@ public class InstructionDefinition
     public int A;
     public int B;
     public int C;
+    public string MemoryVariable;
+    public string MemoryBinding;
     public AbilityInstructionFlags Flags;
     public RestrictedAttemptPolicy RestrictedAttempt;
 }

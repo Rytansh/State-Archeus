@@ -40,11 +40,11 @@ namespace Archeus.Battle.Events.Resolvers
             // Apply the damage
             hp.Value = Math.Max(0f, hp.Value - damageToApply);
             ctx.HealthLookup[target] = hp;
-            ctx.CommittedOperations.Add(evt.ExecutionData.OperationID);
             evt.Payload.Damage.HealthLost = oldHp - hp.Value;
             uint sourceRuntimeID = ActionOrderPublication.RuntimeID(ctx.Entities, evt.Source);
             uint targetRuntimeID = ActionOrderPublication.RuntimeID(ctx.Entities, target);
-            ActionDamageTotal.Add(ctx.ActionDamage, evt.ActionData.ActionExecutionID, targetRuntimeID,
+            ctx.OperationResults.Record(evt.ExecutionData.OperationID, targetRuntimeID);
+            ActionTargetTotals.AddDamage(ctx.ActionTotals, evt.ActionData.ActionExecutionID, targetRuntimeID,
                 damageToApply, evt.Payload.Damage.HealthLost);
             if (oldHp > 0 && hp.Value == 0)
                 CharacterLifecycle.RecordLethalHit(ref ctx, in evt);

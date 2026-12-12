@@ -61,7 +61,7 @@ namespace Archeus.Battle.Scheduling
         public CausalScope Validity;
         public CausalScope RequiredScope => Validity.Key != 0 ? Validity : CausalScope.Action(ExecutionID);
         // ExecutionID identifies the live action scope. A committed outcome may refer to a different cause.
-        public uint CausingExecutionID => Action.Interception.IsSet ? Action.CausingExecutionID : ExecutionID;
+        public uint CausingExecutionID => Action.CausingExecutionID != 0 ? Action.CausingExecutionID : ExecutionID;
         public int Priority;
         public uint OwnerRuntimeID;
         public int RegistrationIndex;
@@ -88,6 +88,7 @@ namespace Archeus.Battle.Scheduling
 
     public struct PendingContextTransition : IBufferElementData
     {
+        public uint IssuerRuntimeID;
         public uint CausingExecutionID;
         public ulong RequestID;
         public Entity Parent;
@@ -100,6 +101,7 @@ namespace Archeus.Battle.Scheduling
     public struct PendingStageSkip : IBufferElementData
     {
         public Entity RequestedBy;
+        public uint IssuerRuntimeID;
         public Entity Player;
         public uint ContextID;
         public BattleStageMask Stages;
@@ -109,6 +111,7 @@ namespace Archeus.Battle.Scheduling
     public struct PendingInterruptSelection : IBufferElementData
     {
         public Entity RequestedBy;
+        public uint IssuerRuntimeID;
         public uint SelectionID;
         public uint ContextID;
         public Entity Player;

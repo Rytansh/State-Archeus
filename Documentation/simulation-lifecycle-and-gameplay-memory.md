@@ -1,91 +1,132 @@
 # Simulation lifecycle and gameplay memory
 
-## Death and resurrection
+## Execution order
 
-Current HP can reach zero during execution. Battlefield queries use the enabled state of the character's `Dead` component and field membership. Hits that reach a zero-HP living character still resolve. Their actual HP loss is zero. Each damage fact carries its own HP before and after, and gameplay `DamageApplied` and `DamageReceived` events expose both `DamageFinal` and `HealthLost`.
+An authorized action owns its VM and the operations it starts. Each operation resolves its modifiers, commits its result, and settles the work that belongs to it before the waiting VM resumes. Pre-resolution hooks and post-resolution hooks authored as `DuringSettlement` are part of that work. Interruption outcomes remain part of the interrupted operation's settlement. An operation can be interrupted while the authorized VM continues.
 
-The event drain records the hit that crossed zero and tracks a boundary for the originating execution. An authorized attack's boundary includes the whole VM, its effects and damage operations, and interruption outcomes that settle those operations. Standalone events get a boundary, and independent post-resolution programs get a boundary of their own. `ReactionTiming.DuringSettlement` keeps a post-resolution trigger inside the originating operation. `AfterExecution` runs one after the originating boundary and its deaths. Defaults treat damage and effect pipeline stages, death decisions, action attempts, resurrection decisions, and interruption outcomes as settlement. Other post-resolution triggers default to independent execution.
+Use `DuringSettlement` on a committed result such as `DamageApplied` or `HealingApplied` when a behaviour contributes to the action's final state. The default post-resolution timing for these results is `AfterExecution`. The baker checks that a deferred trigger cannot access live `Action` memory. Direct operation stages, interruption outcomes, and death or revival decisions default to settlement. Priority orders otherwise eligible hooks within their scheduling boundary.
 
-Ready death candidates form a batch ordered by stable card runtime ID. Each `DeathRequested` runs pre-resolution prevention and rechecks current HP. For example, an eligible prevention program can select the dying target and run `PushConst 1` followed by `Heal Flat`. `DeathResolved` revalidates and commits, removes the character from field and reserve zones, and clears the lead pointer when applicable. The engine then cancels the character's ordinary pending source events, behaviour requests, VM tails, queued actions, and personal scheduler controls. Frame and operation dependencies are released by the drain. The battle keeps committed facts, damage, and effects. Death cancellations consume any action points already reserved for canceled actions.
+The VM runs through its remaining instructions even after a target reaches zero HP. Once its direct boundary settles, the drain resolves death candidates. It publishes the committed death notifications and then gives successful actions their `ActionCompleted` window. The original action ID, direct results, and settlement-time memory writes are available to completion hooks. These hooks can yield and resume, including when they initiate gameplay operations. Their new operations have independent execution metadata and do not contribute to the completed action's totals. Ordinary `AfterExecution` reactions run after the completion window. An unauthorized, interrupted-attempt, restricted, cancelled, or failed action publishes its own outcome instead.
 
-Once the batch settles, `EntityKilled` is published for each committed death. The lifecycle payload and the character's death component retain the last lethal crossing, stable victim and responsible-character IDs, original action and operation, granting instance when available, and the battle-wide death ordinal. The responsible character may be absent for environmental damage. A new lethal crossing after a heal supplies its own attribution.
+The originating program can write the `Action` scope and completion observers can read it. Death events provide an explicit read-only `CausingAction` binding when the causing action has an authored scope. Action memory and operation results are reclaimed at drain settlement after their observers finish. Stage snapshots are captured at supported settled boundaries.
 
-`Revive Flat` and `Revive FractionOfMax` emit `RevivalRequested`. After `RevivalResolved` validates health and placement, the character regains positive HP capped at their current Max HP and emits `EntityRevived`. The original slot is used if available. A character killed outside the field can use the first free attacking-force slot. If the required slot is occupied, revival leaves the character dead. The same entity, stable card ID, last death, and memory survive. Canceled work stays canceled. Ordinary healing applies only to living characters.
+### Example action tally
 
-The simulation supplies committed death and revival presentation facts plus the authoritative field and health state. Slot conflict alternatives, death-based effect expiration, Authority, and battle outcome policy remain content decisions.
+Declare `Applied Float` in the attack program's **Action Memory**. On `DamageApplied`, author the contributing trigger as `DuringSettlement` and use this program.
 
-## Behaviour registration and execution
+```text
+LoadMemory Action Applied Float
+PushEventValue HealthLost
+Add
+StoreMemory Action Applied Float
+End
+```
 
-A definition is an immutable baked list of triggers, declarations, and program references. A registration stores its definition index, origin kind and instance, activation state, memory scope, and monotonically assigned order. The owner's stable card ID and that order identify the instance across buffer compaction and snapshot restoration. Interception uses the existing effective Initiative ordering and stable owner, registration, and trigger tie-breaks.
+On `ActionCompleted`, use `LoadMemory Action Applied Float` to read the tally. The generic `PushActionTotal` instruction also supports `Damage`, `HealthLost`, `HealingRequested`, `HealthRestored`, `TargetsHit`, and `TargetsAffected`. `PushActionTargetTotal` consumes a stable character reference and selects that target's totals. The affected-target count combines committed damage and healing targets.
 
-`BehaviourRegistration.Register` returns an order for the new instance. `SetEnabled` retains its memory and changes its execution revision. `Unregister` releases a specific instance, and `UnregisterOrigin` removes grants from a specified provider. Queued requests and continuations resolve the current slot from the stable identity and revision. `Retire` keeps the instance available to the matching terminal trigger until the event drain settles. Effect expiry and the skill expiry API retire their grants and provider scopes together. Replacement instances initialize fresh state.
+## Source and provider attribution
 
-Set lifecycle eligibility per trigger. `Alive` is the default. `Dead` checks the current owner state at invocation. `Any` permits both. `OwnCommittedDeath` requires an `EntityKilled` event whose target is the owner. It remains eligible if an earlier reaction has revived the owner. Death-authorized invocations keep their permissions through a yield. Apply suppression where a particular reaction should stay dormant.
+A trigger sees the triggering event's `Source` and `Target`. Those fields remain available to relationship conditions, `PushRef Source`, `PushRef Target`, and existing source-stat instructions. An invocation's **Gameplay Source** selects who initiates its new damage, effect, healing or revival operation. The default is `Owner`. A trigger can explicitly select `EventSource`, `EventTarget`, or `InheritedSource`. Timing and owner lifecycle eligibility leave this selection intact. Automatic action controls still select the actor under their own rules.
 
-## Declaring and binding memory
+New operation events use the selected `Source` and retain the causal source and causing execution separately. A modifier edits the existing event and leaves that event's source intact. Standard damage uses the selected source's attack and critical stats. For an inherited or stored amount, obtain the stat with `PushInheritedStat`, `PushTargetStat`, or named memory, then use `DealFlatDamage`. The damage calculation can therefore use a captured or inherited value while the event still credits its authored source. For example, a passive whose **Gameplay Source** is `Owner` can use `PushConst 10` followed by `Heal Flat` to credit the healer for a reaction to enemy damage.
 
-Declare `Memory` on a behaviour, character, skill, or effect. Declare `InvocationMemory` or `ActionMemory` on an ability program. Choose a name, type, default and, for keyed fields, a positive key capacity up to 256. Each invocation supports up to 16 scalar variables. Integer values use signed 64-bit arithmetic. Character, turn, action, and operation identities use lossless IDs. Runtime IDs can use all 64 bits. `PushInt` accepts a signed 32-bit literal. `PushRef` reads stable event and battle identifiers. Numeric arithmetic requires matching types. `ToFloat` converts an integer explicitly. Overflow, division by zero, invalid binding/type, and exhausted capacity fail the instruction. Declared unset values return their defaults.
+The event's `Provider` identifies its subject when applicable. The `ExecutionProvider` identifies the skill or effect that granted the invocation. These can differ when one effect applies another. `PushRef Origin` reads the subject, `PushRef Grant` reads the grant, and `PushRef Effect` reads the validated effect instance on an effect result. These VM instructions return battle-local runtime IDs. Native provider handles also carry kind, owning card, and stable battle ID. A raw `BehaviourOrigin` tag describes registration provenance and carries no memory authority.
 
-The baker hashes author-facing names into operands and checks declared local and instance variables against each program that uses them. Runtime bindings are checked against the actual scope schema. Character actions can use a character's `Character` binding. A skill uses its `Skill` binding, and a granted effect behaviour can use its `Effect` binding. `Origin` identifies the provider scope attached to an event, and `Action` is available with an authored action schema. `Instance` denotes the current behaviour's private state and `Local` the current VM invocation's scratch state. Use `GameplayMemoryStore.Create` and `Bind` for another explicit relationship, such as a transformation or a summon contributing to a shared owner tally. `Unbind` ends that relationship, while disposing a scope also removes its bindings.
+## Death, prevention, and resurrection
 
-Battle-owned ECS buffers store sparse overrides, declarations, scopes, and bindings. Missing keyed entries use the declaration default and do not allocate. Multiple keyed fields with the same character key form a record. `NextKey` visits identities in ascending unsigned order, with zero as the first cursor and end sentinel. Memory refers to cards by stable identity. `SelectReference` resolves that identity against the current battle, and subsequent gameplay instructions validate the target for their own operation. To preserve a historical stat, select the reference, read `PushTargetStat` with its `StatType` ordinal, and store the numeric result.
+The enablement of the `Dead` component controls lifecycle eligibility. A death candidate records the hit that crossed zero. A later healing and lethal crossing replaces its attribution. The drain resolves ready candidates in ascending stable card ID order. `DeathRequested` runs prevention before `DeathResolved` revalidates and commits. Death removes the character from field and reserve zones, clears the lead pointer if needed, and cancels existing pending ordinary work. The entity, memory, and history remain available. Killing blows retain the responsible character and card IDs, causal source, action, operation, granting provider, and death ordinal. Environmental damage may leave the responsible card and character IDs empty.
 
-`LoadMemory`, `StoreMemory`, and `ResetMemory` take a binding, name, and type. `LoadKeyed`, `StoreKeyed`, `HasKey`, `RemoveKey`, `NextKey`, and `ClearKeys` take the same operands. Push the character key before a keyed access. For a keyed store push the value after the key. `ClearKeys` clears a single declared keyed field. For a structured record, remove each field that participates in the record.
+Pending requests carry the owner's death ordinal. A trigger authored as `Any` may collect work while dead. A request collected before the owner died is stale. An invocation started for a dead owner, or for its own committed death, can carry authorization tied to that owner and the current death ordinal. This authorization does not extend to other actors. Cancellation settles unstarted gates owned by canceled events and leaves committed gameplay facts and consequences intact. Pre-existing ordinary events, continuations, scheduler controls and queued work are removed or rejected before resurrection. Living observers of committed facts can initiate their own gameplay.
 
-Memory comparisons and key-existence conditions read these same schemas. They are checked when collecting and again before execution, so two queued requests cannot both spend a synchronously consumed final charge. A program that yields while attempting an operation can use `PushOperationSucceeded` after resumption to decide whether to consume a charge. The result means at least one target of the last VM operation entered its commit path. Interception can read memory and evaluate typed values under the existing read-only opcode policy. It cannot write or insert records.
+The drain publishes committed death events after the batch settles. Lethal damage generated during prevention is eligible for a following batch. The design leaves more specific simultaneous prevention, victory and defeat rules to gameplay.
 
-Settlement-safe snapshots capture alive/dead state, battlefield membership, stable registration and memory counters, scopes, values, and bindings. Invocation and action data settle before a stage snapshot. The snapshot encoder captures these types through the existing ECS catalog. Battle destruction disposes the battle-owned buffers. Runtime scans are linear within the battle's buffers. Capacity bounds memory per keyed field without requiring a fixed allocation for every registration.
+`Revive Flat` and `Revive FractionOfMax` require a dead target and positive HP. Revival uses the saved formation slot if free. An off-field death may use the first free attacking-force slot. An occupied required slot leaves the target dead. The original entity and card ID, intrinsic memory, and historical death persist after revival. Already reserved action points are spent on death cancellation under the isolated provisional refund policy.
 
-## Authoring examples
+### Example on-death behaviour
 
-### Once per turn and once per ally
+Set the trigger to `EntityKilled`, **Owner Type** `Target`, and **Owner Lifecycle** `OwnCommittedDeath`. The program may read a private tally and select a living target for its final operation. Its historical eligibility survives an earlier reaction resurrecting the owner. To revive the event target from an ally's reaction, use `SelectTarget PrimaryTarget`, `PushConst 0.25`, and `Revive FractionOfMax`. Self-revival selects `Self`.
 
-For a once-per-turn passive, declare a boolean `Used` with a false default. A `TurnStarted` program runs `ResetMemory Instance Used Boolean`. Another trigger uses `MemoryCompare` to require false and stores true when it consumes the activation. Use `ActiveTurnIsAlly` for a reset on an ally's turn. The turn event carries the authoritative turn and side. An Extra Action does not produce another turn start.
+## Committed healing and activation limits
 
-For a per-ally limit, declare `DispelCount` as an integer keyed field, with zero as its default. Use `MemoryKeyCompare` on the target to require a count below the limit. The following increments the selected record.
+`HealingRequested` uses the normal operation pipeline. A valid request updates health and publishes `HealingApplied` with source, target, requested amount, HP before and after, Max HP, actual restoration, and unapplied healing. A full-health recipient produces a result with zero restoration. A dead character rejects ordinary healing. During death prevention, an eligible zero-HP living character can receive `Heal Flat` and avert the transition.
+
+Use a `HealingApplied` trigger with **Owner Type** `Source` for healing performed or `Target` for healing received. The following accumulates actual restoration into an instance float named `Restored`.
+
+```text
+LoadMemory Instance Restored Float
+PushEventValue HealthRestored
+Add
+StoreMemory Instance Restored Float
+End
+```
+
+`PushOperationSucceeded` reports that the last VM operation committed a result on at least one target. Full-health healing and an effect refresh are committed results. Rejection and interruption produce no commit. The target-specific form `PushOperationTargetSucceeded` consumes a character reference. `PushOperationHealthRestored` and `PushOperationTargetHealthRestored` expose the actual HP restored by the operation, including revival. A charge requiring a positive heal can test the amount. A charge conditional on application can branch on `PushOperationSucceeded` before updating its counter.
+
+The engine reevaluates live memory conditions before execution. Independent reactions are serialized at their execution boundaries. A suspended ordinary invocation also holds its registration's execution slot across settlement, so another invocation of the same registration checks the remaining charge after its predecessor resumes. A reentrant request from an operation that the same registration is waiting on is settled without invoking the registration again. Interception remains read-only. Several registrations sharing one charge can reserve it with a synchronous memory write before yielding, then refund it if the operation fails. The engine does not automatically spend a charge on collection.
+
+## Registration and memory ownership
+
+A behaviour definition is immutable baked content. A registration has a stable order, identity, origin, activation revision, and optional private scope. The owner's card ID and monotonically increasing registration order identify the registration. An invocation holds the resolved registration, event context, VM stack, and invocation memory. Dynamic removal never redirects a queued request to a different registration. Suppression retains instance state and invalidates old revisions. Retirement retains final state for the matching terminal trigger until the drain settles.
+
+Declare `Memory` on a behaviour, character, skill or effect. Declare `InvocationMemory` or `ActionMemory` on an ability program. A declaration specifies a name, type, default, and a key capacity for keyed fields. Integers use signed 64-bit arithmetic. Character, turn, action, operation and runtime IDs retain their bits. Runtime references default to zero in baked content. Scalar record fields use a declared default until written. `PushInt` accepts a signed 32-bit literal. The VM checks types, numeric bounds, binding validity and capacity, and reports invalid accesses with the program ID and instruction. An aborted program does not report successful completion.
+
+- `Instance` is private to the current registration. `Local` belongs to the current invocation and survives a yield.
+- `Character`, `Skill`, and `Effect` are engine-bound where the definition owns an applicable scope. Native gameplay can explicitly `Bind` another alias with a read-only or read-write permission and an optional expected kind. Duplicate aliases must match their existing binding. Use `Unbind` to replace a binding.
+- `Origin` reads the verified subject provider only when it also granted the observing behaviour. Use `Effect` or another explicit writable alias for active provider updates. Retiring provider memory is read-only and reserved for matching terminal grants. Observing an effect event or registering an arbitrary tag with the same numeric ID does not grant access.
+- `Action` and `CausingAction` have the execution lifetimes described above. Native contexts own their own scope and can explicitly dispose it. Effect duration and `ExpireSkill` own effect and skill retirement. Effect refresh retains identity and memory. The gameplay layer owns skill placement, automatic expiration and zone transitions.
+
+The compiler and registry baker check exact authored spellings before storing stable numeric operands. They detect collisions and incompatible types, distinguish scalar and keyed declarations, and validate known schemas for program reuse. Dynamic shared aliases are checked against the actual scope on access. Existing numeric `LoadState` and `StoreState` remain supported for legacy assets with their compatibility buffer. New authored state should use names and types.
+
+### Per-ally and deferred records
+
+Use `MemoryKeyCompare` to require a per-ally count below its limit. The following updates the target's declared `Uses Integer` field.
 
 ```text
 PushRef Target
 PushRef Target
-LoadKeyed Instance DispelCount Integer
+LoadKeyed Instance Uses Integer
 PushInt 1
 Add
-StoreKeyed Instance DispelCount Integer
+StoreKeyed Instance Uses Integer
 End
 ```
 
-### Tallies and deferred records
+For deferred healing, key `Pending Float` and `QueuedTurn Turn` by the intended ally. Store the threshold or amount and `PushRef Turn` during collection. In an eligible `TurnStarted` trigger with `ActiveTurnIsAlly`, use `NextKey` to visit records whose stored turn is older, select the character via `SelectReference`, then heal and remove the consumed fields. The turn event carries the authoritative battle turn and side. Extra actions follow their existing context semantics. Use a default-zero local `Character` to initialize and test the iteration cursor. Keyed fields are flat columns with a shared character key. Native code can use `TryWriteRecord` to validate all columns and capacities before applying one logical record.
 
-On `DamageReceived`, use `PushEventValue HealthLost` to accumulate actual HP loss in a float. During `ActionCompleted`, `PushActionTotal HealthLost` reads the sum for the whole action. `PushActionTargetTotal HealthLost` consumes a character reference to read that target's share. `PushActionTotal TargetsHit` returns the count of unique targets. To spend a threshold while keeping overflow, subtract the threshold before storing. To clear the whole tally, use `ResetMemory`.
+A character passive and an action can share `Character AttackTally Integer`. A related summon or other card can be given an explicit alias to the same scope. An effect grant can write a tally via `Effect` and read `LoadMemory Origin Tally Float` at its matching `EffectExpired`. A placed skill can use the same pattern at `SkillExpired`. Shield-chain authoring can store the specific `PushRef Effect` value and compare it on the matching removal event.
 
-For a pending heal, declare keyed `PendingHealing Float` and `QueuedTurn Turn`. Store the amount and `PushRef Turn` under the affected character. A later matching action can look up its source key, apply the heal, and remove the record. For next-ally-turn activation, use `TurnStarted` with `ActiveTurnIsAlly`, iterate keys with `NextKey`, then consume entries whose queued turn is earlier than the incoming turn. `SelectReference` targets a remembered character. Extra Turns follow the engine's existing turn-flow events.
+## Storage and scaling
 
-For a shared tally, declare `AttackTally` on a character and access `LoadMemory Character AttackTally Integer` from both its passive and its action. Give a related entity an explicit binding to that scope. For an expiring skill, declare a float tally on the skill. Collect contributions while applicable, then use `LoadMemory Origin Tally Float` and `DealFlatDamage` from the skill's `SkillExpired` trigger. Call `ExpireSkill` at the skill's end-of-lifetime decision. The skill gameplay system owns its zone transition. For a shield chain, record `PushRef Effect` from its specific application, compare it to the removal event's `Effect` reference, and keep the saved strength, wait turn, and chain count in the skill scope.
+The original store scanned battle-wide scopes, declarations, bindings, and values on frequent reads and updates. Counts and next-key selection scanned all stored values. The refined store sorts scopes by ID, dynamic declarations by scope and variable, entries by scope, variable, and character key, and alias bindings by accessor, registration, and alias. Existing scalar rows update in place. Baked declarations are shared through a definition index rather than copied per runtime scope. The buffers themselves are authoritative and deterministic. Retirement releases contiguous owned ranges. Native memory uses ECS buffer capacity and can reuse it in later insertions. No persisted row contains a native pointer.
 
-### On-death reaction and resurrection
+| Operation | Original | Refined |
+| --- | --- | --- |
+| Resolve scope or binding | Linear in battle scope or alias count | Binary search in the relevant ordered buffer |
+| Read or update a stored scalar | Linear in declarations and stored values | Binary search for scope, schema and value |
+| Keyed count, lookup, next key | Linear in all stored values for each query | Binary field range or row search |
+| Insert or remove a value | Search plus array movement | Binary search plus contiguous array movement |
+| Retire a scope | Scan all values, declarations, and bindings | Locate owned ranges by binary search. Explicit shared-scope disposal compacts bindings, and drain retirement batches the alias sweep |
+| Find a behaviour registration | Linear in the owner's registrations | Binary search by stable order |
+| Find boundary or operation work | Repeated scans of frames and pending queues | Drain-local work counts and indexed frame IDs |
 
-Set the trigger to `EntityKilled`, `Target`, and `OwnCommittedDeath`. Read and consume the instance's accumulated state in that program. Another living character can react to the same event and revive its target with this program.
+Inserting into the middle of an ordered buffer still moves the suffix. Scope and binding changes are comparatively infrequent. This design keeps storage snapshot-friendly and avoids maintaining a second authoritative index. Per-target action summaries still scan the small result table. The scheduler still scans candidate frames and requests for generation and priority ordering, and sweeps pending work when a death actually commits.
 
-```text
-SelectTarget PrimaryTarget
-PushConst 0.25
-Revive FractionOfMax
-End
-```
+Targeted triggers collect only from their two participants. Global triggers still query battle registrations, but each baked definition indexes matching event and phase, preserving authored trigger IDs and Initiative arbitration. Character reference resolution uses a drain-local lookup. The VM packs its 15 operand values into 160 bytes and resumes suspended frames by reference. Invocation locals remain bounded to 16 and each keyed field to 256. The instruction limit of 8,192 supports a bounded pass over a keyed field, and the scheduler retains its independent execution safety limit.
 
-A self-revival uses `SelectTarget Self` and the same opcode. An authored once-per-battle flag persists across death and revival. Set it after `PushOperationSucceeded` reports a committed revival.
+At snapshot boundaries, the snapshot codec captures scopes, registrations, bindings, keyed values, allocator counters, lifecycle state, and battlefield membership. Frame work counts, operation results, suspension locks, and character lookup are disposable derived state built inside a drain.
 
-## Validation
+## Validation and local reproduction
 
-Open the project in Unity **6000.0.23f1**. In **Window → General → Test Runner**, choose **EditMode → Run All**. The focused fixtures are `SimulationLifecycleTests`, `GameplayMemoryIntegrationTests`, and `GameplayValueTests`. Run the existing scheduling, snapshots, and presentation fixtures too. They cover the interruption and authorization paths that the new boundaries share. Run the Play Mode suite for presentation and world bootstrapping checks.
-
-A licensed editor can run the same suites from the project root. Replace the editor path with the installed Unity executable. On Windows, use `Unity.exe`. On macOS the executable is inside the Unity app bundle.
+Use Unity **6000.0.23f1** and **Window → General → Test Runner → EditMode → Run All**. The refinement fixtures are `ExecutionRefinementTests`, `GameplayMemoryRefinementTests`, and `GameplayMemoryIndexTests`. Run the existing lifecycle, interception, scheduling, memory, snapshots and presentation fixtures alongside them. The memory stress fixture builds 10, 100, and 1,000 scopes with ten records each, checks updates, deterministic traversal and cleanup, and logs timing and operand stack size. To measure Unity runtime behavior, record the fixture in **Window → Analysis → Profiler** and inspect CPU time and GC allocations for the scripted workload. The test has no wall-clock assertions.
 
 ```sh
 "<Unity executable>" -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMode -testResults /tmp/archeus-editmode.xml -logFile /tmp/archeus-editmode.log
 "<Unity executable>" -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform PlayMode -testResults /tmp/archeus-playmode.xml -logFile /tmp/archeus-playmode.log
-dotnet run --project Tools/StageSnapshotValidation/StageSnapshotValidation.csproj
-dotnet run --project Tools/StageSnapshotValidation/StageSnapshotValidation.csproj -- --syntax-root "$PWD"
+dotnet run -c Release --project Tools/StageSnapshotValidation/StageSnapshotValidation.csproj
+dotnet run -c Release --project Tools/StageSnapshotValidation/StageSnapshotValidation.csproj -- --syntax-root "$PWD"
+DOTNET_TieredCompilation=0 dotnet run -c Release --project Tools/StageSnapshotValidation/StageSnapshotValidation.csproj -- --memory-benchmark
 ```
 
-The standalone suite checks C# syntax and pure algorithms, including interception policy, typed arithmetic, and memory operand compilation. ECS scheduling, baking, rollback, and presentation require Unity integration tests. The task environment's Unity editor reported that it had no valid license.
+For Windows, use `Unity.exe` and writable local result and log paths. The standalone suite passed 74 tests in the task workspace. C# syntax and snapshot catalog validation passed. A source-based compile audit used the Entities source generator and isolated stand-ins for unrelated Unity services. Unity itself stopped before compilation because the workspace lacks a valid editor license.
+
+The standalone benchmark used 20,000 seeded lookup queries, one warmup, and seven measured runs for each implementation. Median times were approximately 1.84 ms linear and 0.79 ms indexed at 100 rows, 15.07 ms and 1.19 ms at 1,000 rows, and 143.31 ms and 1.76 ms at 10,000 rows. This measures linear search and the production binary-search algorithm on array keys. Unity ECS allocation, frame throughput, and snapshot size still require local measurement.

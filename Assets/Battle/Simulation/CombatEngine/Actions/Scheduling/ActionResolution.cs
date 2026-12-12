@@ -102,8 +102,8 @@ namespace Archeus.Battle.Scheduling
                 if (schema.Length > 0)
                 {
                     var memory = new GameplayMemoryStore(em, ctx.Battle);
-                    state.MemoryScope = memory.Create(GameplayMemoryScopeKind.Action,
-                        ActionOrderPublication.RuntimeID(em, state.Source), state.ActionExecutionID, ref schema);
+                    state.MemoryScope = memory.CreateBaked(GameplayMemoryScopeKind.Action,
+                        ActionOrderPublication.RuntimeID(em, state.Source), state.ActionExecutionID, definition.ProgramIndex);
                 }
             }
             ctx.ActionExecutionStates[index] = state;
@@ -163,6 +163,7 @@ namespace Archeus.Battle.Scheduling
             }
             state.ProgramQueued = true;
             state.BoundaryID = emission.ExecutionData.BoundaryID;
+            state.PerformedFrameID = emission.CurrentFrameID;
             ctx.ActionExecutionStates[index] = state;
 
             UnityEngine.Debug.Log(
@@ -181,6 +182,7 @@ namespace Archeus.Battle.Scheduling
                         ProgramIndex = definition.ProgramIndex,
                         RegistrationIndex = -1,
                         Owner = state.Source,
+                        OwnerDeathOrdinal = Archeus.Battle.Events.Resolvers.CharacterLifecycle.DeathOrdinal(ctx.Entities, state.Source),
                         OwnerRuntimeID = ActionOrderPublication.RuntimeID(
                             ctx.Entities,
                             state.Source
@@ -192,6 +194,8 @@ namespace Archeus.Battle.Scheduling
                 );
                 return;
             }
+            if (state.PrimaryTarget == Entity.Null)
+                return;
             var operation = emission;
             operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(
                 ctx.OperationCounter,
@@ -221,6 +225,7 @@ namespace Archeus.Battle.Scheduling
                     ? 2f
                     : 1f;
             EmitDamage(state.PrimaryTarget, state.Source, multiplier, ref ctx, in operation);
+            MarkProgramFinished(ref ctx, state.ActionExecutionID);
         }
 
         private static void EmitDamage(
@@ -250,6 +255,16 @@ namespace Archeus.Battle.Scheduling
             );
         }
 
+        public static void MarkProgramFinished(ref BattleContext ctx, uint executionID)
+        {
+            int index = Find(ctx.ActionExecutionStates, executionID);
+            if (index < 0)
+                return;
+            var state = ctx.ActionExecutionStates[index];
+            state.ProgramFinished = true;
+            ctx.ActionExecutionStates[index] = state;
+        }
+
         public static void MarkApplied(ref BattleContext ctx, uint executionID)
         {
             int index = Find(ctx.ActionExecutionStates, executionID);
@@ -267,7 +282,7 @@ namespace Archeus.Battle.Scheduling
         {
             ActionOutcome outcome = state.Outcome;
             if (outcome == ActionOutcome.Authorized || outcome == ActionOutcome.ConsequencesApplied)
-                outcome = ActionOutcome.Completed;
+                outcome = state.CompletionPublished ? ActionOutcome.Completed : ActionOutcome.Failed;
             else if (outcome == ActionOutcome.AttemptStarted)
                 outcome = ActionOutcome.Failed;
             var em = ctx.Entities;

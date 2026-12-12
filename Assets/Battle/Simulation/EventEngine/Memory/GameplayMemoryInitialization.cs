@@ -51,7 +51,7 @@ namespace Archeus.Battle.Systems.Events
                             ref var skill = ref registry.Skills[i];
                             if (skill.ID != definition)
                                 continue;
-                            scope = store.Create(GameplayMemoryScopeKind.Skill, owner.ID, owner.ID, ref skill.Memory);
+                            scope = store.CreateBaked(GameplayMemoryScopeKind.Skill, owner.ID, owner.ID, i);
                             store.Bind(character, skillAlias, scope);
                             break;
                         }
@@ -65,14 +65,14 @@ namespace Archeus.Battle.Systems.Events
                                 continue;
                             if (authored.Memory.Length > 0)
                             {
-                                scope = store.Create(GameplayMemoryScopeKind.Character, owner.ID, owner.ID, ref authored.Memory);
+                                scope = store.CreateBaked(GameplayMemoryScopeKind.Character, owner.ID, owner.ID, i);
                                 store.Bind(character, characterAlias, scope);
                             }
                             break;
                         }
                     }
                     entities.SetComponentData(character, new CardMemoryScope { ID = scope, Initialized = true });
-                    if (scope != 0 && entities.HasComponent<SkillTag>(character))
+                    if (store.TryGetProvider(scope, GameplayMemoryScopeKind.Skill, out var provider))
                     {
                         var grants = entities.GetBuffer<BehaviourReference>(character);
                         for (int i = 0; i < grants.Length; i++)
@@ -81,6 +81,7 @@ namespace Archeus.Battle.Systems.Events
                             if (grant.Origin.Kind != BehaviourOriginKind.Skill || grant.Origin.InstanceID != owner.ID)
                                 continue;
                             grant.Origin.InstanceID = scope;
+                            grant.Provider = provider;
                             grants[i] = grant;
                         }
                     }
@@ -95,8 +96,8 @@ namespace Archeus.Battle.Systems.Events
                     ref var schema = ref registry.Behaviours[instance.BehaviourIndex].Memory;
                     if (schema.Length == 0)
                         continue;
-                    instance.MemoryScope = store.Create(GameplayMemoryScopeKind.Behaviour, owner.ID,
-                        BehaviourRegistration.Identity(owner.ID, BehaviourRegistration.Order(in instance, i)), ref schema);
+                    instance.MemoryScope = store.CreateBaked(GameplayMemoryScopeKind.Behaviour, owner.ID,
+                        BehaviourRegistration.Identity(owner.ID, BehaviourRegistration.Order(in instance, i)), instance.BehaviourIndex);
                     behaviours[i] = instance;
                 }
             }

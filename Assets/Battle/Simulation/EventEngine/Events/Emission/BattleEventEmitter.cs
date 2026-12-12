@@ -40,9 +40,12 @@ namespace Archeus.Battle.Events.Factory
             evt.ExecutionData = context.ExecutionData;
             evt.Validity = context.Validity;
             evt.ExecutionOwner = context.ExecutionOwner;
-            evt.AllowDeadExecution = context.AllowDeadExecution;
+            evt.DeathAuthorizationOrdinal = context.DeathAuthorizationOrdinal;
+            evt.CausalSource = context.CausalSource;
             evt.BehaviourInstanceID = context.BehaviourInstanceID;
-            evt.OriginInstanceID = context.OriginInstanceID;
+            evt.ExecutionProvider = context.ExecutionProvider;
+            if (!evt.Provider.IsSet)
+                evt.Provider = context.ExecutionProvider;
 
             queue.Add(new ChainedBattleEvent { Event = evt });
         }
@@ -64,9 +67,12 @@ namespace Archeus.Battle.Events.Factory
             evt.ExecutionData = context.ExecutionData;
             evt.Validity = context.Validity;
             evt.ExecutionOwner = context.ExecutionOwner;
-            evt.AllowDeadExecution = context.AllowDeadExecution;
+            evt.DeathAuthorizationOrdinal = context.DeathAuthorizationOrdinal;
+            evt.CausalSource = context.CausalSource;
             evt.BehaviourInstanceID = context.BehaviourInstanceID;
-            evt.OriginInstanceID = context.OriginInstanceID;
+            evt.ExecutionProvider = context.ExecutionProvider;
+            if (!evt.Provider.IsSet)
+                evt.Provider = context.ExecutionProvider;
 
             queue.Add(new ChainedBattleEvent { Event = evt });
         }

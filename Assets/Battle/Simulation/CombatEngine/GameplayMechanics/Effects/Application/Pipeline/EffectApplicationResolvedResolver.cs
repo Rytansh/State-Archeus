@@ -35,10 +35,11 @@ namespace Archeus.Battle.Events.Resolvers
             if ((uint)definition >= (uint)registry.Effects.Length)
                 return;
             ref var effectDef = ref registry.Effects[definition];
-            ulong instanceID = ApplyEffect(activeEffects, evt, ref effectDef, ref ctx);
-            if (instanceID == 0)
+            var provider = ApplyEffect(activeEffects, evt, ref effectDef, ref ctx);
+            if (!provider.IsSet)
                 return;
-            ctx.CommittedOperations.Add(evt.ExecutionData.OperationID);
+            ctx.OperationResults.Record(evt.ExecutionData.OperationID,
+                ActionOrderPublication.RuntimeID(ctx.Entities, target));
             Archeus.Battle.Scheduling.ActionResolution.MarkApplied(
                 ref ctx,
                 evt.ActionData.ActionExecutionID
@@ -70,64 +71,65 @@ namespace Archeus.Battle.Events.Resolvers
                     Effect = new EffectPayload
                     {
                         EffectIndex = evt.Payload.Effect.EffectIndex,
-                        InstanceID = instanceID,
+                        InstanceID = provider.ID,
                         Strength = evt.Payload.Effect.Strength,
                         Duration = evt.Payload.Effect.Duration,
                         IsPermanent = evt.Payload.Effect.IsPermanent,
                     },
                 },
                 StructuralData = evt.StructuralData,
+                Provider = provider,
             };
 
-            var effectEmission = emissionContext;
-            effectEmission.OriginInstanceID = instanceID;
-            BattleEventEmitter.EmitContinuationEvent(effectAppliedEvent, ref ctx.ChainedEventQueue, in effectEmission);
+            BattleEventEmitter.EmitContinuationEvent(effectAppliedEvent, ref ctx.ChainedEventQueue, in emissionContext);
         }
 
-        private static ulong ApplyEffect(DynamicBuffer<ActiveEffect> effects, BattleEvent evt,
+        private static GameplayProvider ApplyEffect(DynamicBuffer<ActiveEffect> effects, BattleEvent evt,
             ref Archeus.Content.Blobs.EffectBlob definition, ref BattleContext context)
         {
             int effectIndex = evt.Payload.Effect.EffectIndex;
             if (definition.StackBehaviour is not (StackingBehaviour.AddInstance or StackingBehaviour.RefreshDuration
                 or StackingBehaviour.IgnoreIfInstanceExists))
-                return 0;
-            if (definition.StackBehaviour != StackingBehaviour.AddInstance)
-            {
-                int existingIndex = FindExistingEffect(effects, effectIndex);
-                if (existingIndex >= 0)
-                {
-                    if (definition.StackBehaviour != StackingBehaviour.RefreshDuration)
-                        return 0;
-                    var existing = effects[existingIndex];
-                    existing.RemainingDuration = evt.Payload.Effect.Duration;
-                    effects[existingIndex] = existing;
-                    return existing.InstanceID;
-                }
-            }
+                return default;
 
-            var memory = new GameplayMemoryStore(context.Entities, context.Battle);
-            ulong instanceID = memory.Create(GameplayMemoryScopeKind.Effect,
-                ActionOrderPublication.RuntimeID(context.Entities, evt.Target), 0, ref definition.Memory);
-            effects.Add(new ActiveEffect
+            int existingIndex = definition.StackBehaviour == StackingBehaviour.AddInstance
+                ? -1 : FindExistingEffect(effects, effectIndex);
+            if (existingIndex >= 0 && definition.StackBehaviour != StackingBehaviour.RefreshDuration)
+                return default;
+
+            var effect = existingIndex >= 0 ? effects[existingIndex] : new ActiveEffect
             {
                 EffectIndex = effectIndex,
-                InstanceID = instanceID,
                 Stacks = 1,
                 Strength = evt.Payload.Effect.Strength,
-                RemainingDuration = evt.Payload.Effect.Duration,
                 IsPermanent = evt.Payload.Effect.IsPermanent,
                 Source = evt.Source,
-            });
-            for (int i = 0; i < definition.BehaviourIndices.Length; i++)
+            };
+            effect.RemainingDuration = evt.Payload.Effect.Duration;
+            var memory = new GameplayMemoryStore(context.Entities, context.Battle);
+            bool created = !effect.Provider.IsSet;
+            if (created)
             {
-                int behaviour = definition.BehaviourIndices[i];
-                if (behaviour < 0)
-                    continue;
-                int order = BehaviourRegistration.Register(context.Entities, context.Battle, evt.Target, behaviour,
-                    new BehaviourOrigin { Kind = BehaviourOriginKind.Effect, InstanceID = instanceID });
-                memory.Bind(evt.Target, GameplayMemoryOperands.Binding("Effect"), instanceID, order);
+                ulong id = memory.CreateBaked(GameplayMemoryScopeKind.Effect,
+                    ActionOrderPublication.RuntimeID(context.Entities, evt.Target), 0, effectIndex);
+                memory.TryGetProvider(id, GameplayMemoryScopeKind.Effect, out effect.Provider);
             }
-            return instanceID;
+            if (existingIndex >= 0)
+                effects[existingIndex] = effect;
+            else
+                effects.Add(effect);
+            if (created)
+                for (int i = 0; i < definition.BehaviourIndices.Length; i++)
+                {
+                    int behaviour = definition.BehaviourIndices[i];
+                    if (behaviour < 0)
+                        continue;
+                    int order = BehaviourRegistration.RegisterProvided(context.Entities, context.Battle,
+                        evt.Target, behaviour, effect.Provider);
+                    memory.Bind(evt.Target, GameplayMemoryOperands.Binding("Effect"), effect.Provider.ID, order,
+                        expectedKind: GameplayMemoryScopeKind.Effect);
+                }
+            return effect.Provider;
         }
 
         private static int FindExistingEffect(DynamicBuffer<ActiveEffect> effects, int effectIndex)

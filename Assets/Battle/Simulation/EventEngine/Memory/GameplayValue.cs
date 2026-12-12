@@ -13,11 +13,12 @@ namespace Archeus.Battle.Data.VM
     {
         Owner, Source, Target, Turn, Action, Operation, Behaviour, Origin, Effect, InterruptedOperation,
         DeathOrdinal, CausingAction, ResponsibleCharacter, CausingOperation, Phase, Grant,
+        GameplaySource, CausalSource,
     }
 
     public enum HealthAmount : byte { Flat, FractionOfMax }
 
-    public enum ActionTotal : byte { Damage, HealthLost, TargetsHit }
+    public enum ActionTotal : byte { Damage, HealthLost, TargetsHit, HealingRequested, HealthRestored, TargetsAffected }
 
     public struct GameplayValue
     {
@@ -44,7 +45,9 @@ namespace Archeus.Battle.Data.VM
             Type = GameplayValueType.Boolean, bits = value ? 1UL : 0UL,
         };
 
-        public static GameplayValue FromID(GameplayValueType type, ulong id) => new GameplayValue
+        public static GameplayValue FromID(GameplayValueType type, ulong id) => FromBits(type, id);
+
+        internal static GameplayValue FromBits(GameplayValueType type, ulong id) => new GameplayValue
         {
             Type = type, bits = id,
         };
@@ -131,10 +134,14 @@ namespace Archeus.Battle.Data.VM
         public const uint Instance = uint.MaxValue;
         public const uint Action = uint.MaxValue - 1;
         public const uint Origin = uint.MaxValue - 2;
+        public const uint CausingAction = uint.MaxValue - 3;
 
         public static bool IsKeyed(AbilityOpcode opcode) => opcode is
             AbilityOpcode.LoadKeyed or AbilityOpcode.StoreKeyed or AbilityOpcode.HasKey
             or AbilityOpcode.RemoveKey or AbilityOpcode.NextKey or AbilityOpcode.ClearKeys;
+
+        public static bool IsWrite(AbilityOpcode opcode) => opcode is AbilityOpcode.StoreMemory or AbilityOpcode.ResetMemory
+            or AbilityOpcode.StoreKeyed or AbilityOpcode.RemoveKey or AbilityOpcode.ClearKeys;
 
         public static bool IsAccess(AbilityOpcode opcode) =>
             IsKeyed(opcode) || opcode is AbilityOpcode.LoadMemory or AbilityOpcode.StoreMemory or AbilityOpcode.ResetMemory;
@@ -147,9 +154,10 @@ namespace Archeus.Battle.Data.VM
                 case "Instance": return Instance;
                 case "Action": return Action;
                 case "Origin": return Origin;
+                case "CausingAction": return CausingAction;
             }
             uint id = StableHash32.HashFromString(name);
-            if (id == 0 || id >= Origin)
+            if (id == 0 || id >= CausingAction)
                 throw new FormatException($"Reserved memory binding hash for {name}.");
             return id;
         }

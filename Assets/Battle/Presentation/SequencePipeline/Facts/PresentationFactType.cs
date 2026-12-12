@@ -18,5 +18,6 @@ namespace Archeus.Battle.Presentation.Facts
         PhaseChanged,
         ActionRestricted,
         EntityRevived,
+        HealingApplied,
     }
 }
