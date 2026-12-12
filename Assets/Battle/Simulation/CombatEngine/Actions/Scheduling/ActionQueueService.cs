@@ -12,6 +12,7 @@ using Archeus.Battle.Presentation.State;
 using Archeus.Battle.Runtime;
 using Archeus.Gameplay.Stats;
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
 using Archeus.Battle.Events.Context;
 
 namespace Archeus.Battle.Scheduling
@@ -48,6 +49,8 @@ namespace Archeus.Battle.Scheduling
                 }
             );
             ecb.AddComponent<ActionSchedulerState>(battle);
+            ecb.AddComponent<BattleDeathCounter>(battle);
+            GameplayMemoryStore.AddBattleData(ecb, battle);
             ecb.AddBuffer<ActionControlRequest>(battle);
             ecb.AddBuffer<ActionControlResult>(battle);
             ecb.AddBuffer<ArmedActionControl>(battle);
@@ -549,6 +552,44 @@ namespace Archeus.Battle.Scheduling
             return true;
         }
 
+        internal static void CancelActorWork(EntityManager em, Entity battle, Entity actor)
+        {
+            if (!em.HasComponent<ActionSchedulerState>(battle))
+                return;
+
+            if (TryActive(em, battle, out Entity context, out _))
+            {
+                while (AttackingStageExecutionManager.Context(em, context, battle, out var data))
+                {
+                    var pending = em.GetBuffer<PlannedAction>(context);
+                    for (int i = pending.Length - 1; i >= 0; i--)
+                    {
+                        var action = pending[i];
+                        if (action.Source != actor)
+                            continue;
+                        pending.RemoveAt(i);
+                        CancelPendingAction(em, battle, context, action, RefundReservedActionPointsOnDeath);
+                    }
+                    context = data.ParentContext;
+                }
+            }
+
+            ActionControlProcessor.RejectActorRequests(em, battle, actor);
+            uint issuer = ActionOrderPublication.RuntimeID(em, actor);
+            var transitions = em.GetBuffer<PendingContextTransition>(battle);
+            for (int i = transitions.Length - 1; i >= 0; i--)
+                if (transitions[i].Character == actor || (issuer != 0 && transitions[i].IssuerRuntimeID == issuer))
+                    transitions.RemoveAt(i);
+            var skips = em.GetBuffer<PendingStageSkip>(battle);
+            for (int i = skips.Length - 1; i >= 0; i--)
+                if (skips[i].RequestedBy == actor || (issuer != 0 && skips[i].IssuerRuntimeID == issuer))
+                    skips.RemoveAt(i);
+            var selections = em.GetBuffer<PendingInterruptSelection>(battle);
+            for (int i = selections.Length - 1; i >= 0; i--)
+                if (selections[i].RequestedBy == actor || (issuer != 0 && selections[i].IssuerRuntimeID == issuer))
+                    selections.RemoveAt(i);
+        }
+
         public static bool TryRemove(
             EntityManager em,
             Entity battle,
@@ -572,6 +613,16 @@ namespace Archeus.Battle.Scheduling
                 )
             )
                 return false;
+            CancelPendingAction(em, battle, context, removed, refund);
+            return true;
+        }
+
+        // Provisional gameplay policy. Keep it separate from queue removal and accounting.
+        private const bool RefundReservedActionPointsOnDeath = false;
+
+        private static void CancelPendingAction(EntityManager em, Entity battle, Entity context,
+            in PlannedAction removed, bool refund)
+        {
             if (refund && removed.Origin == ActionOrigin.PlayerPlanned)
             {
                 var data = em.GetComponentData<AttackingStageExecutionContext>(context);
@@ -588,7 +639,6 @@ namespace Archeus.Battle.Scheduling
                 removed,
                 ActionOutcome.Cancelled
             );
-            return true;
         }
     }
 }

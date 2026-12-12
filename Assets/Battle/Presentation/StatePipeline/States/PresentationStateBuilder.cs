@@ -39,7 +39,8 @@ namespace Archeus.Battle.Presentation.State
         public static CharacterPresentationState BuildCharacter(
             in CardRuntimeID runtimeID,
             in CharacterRuntimeStatBaseline stats,
-            in CurrentHealth currentHealth
+            in CurrentHealth currentHealth,
+            bool isAlive
         )
         {
             return new CharacterPresentationState
@@ -49,8 +50,7 @@ namespace Archeus.Battle.Presentation.State
                 CurrentHealth = currentHealth.Value,
                 MaxHealth = stats.MaxHealth,
 
-                // Temporary until explicit CharacterLife exists.
-                IsAlive = currentHealth.Value > 0,
+                IsAlive = isAlive,
             };
         }
 

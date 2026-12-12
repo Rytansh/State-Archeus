@@ -449,10 +449,7 @@ namespace Archeus.Testing.Battle.Scheduling
             f.Apply(f.Control(ActionControlKind.ExtraAction, f.Karathos));
             Assert.That(f.EM.GetBuffer<PendingContextTransition>(f.Battle).Length, Is.Zero);
             f.Apply(f.Control(ActionControlKind.ExtraAction, f.Mei));
-            f.EM.SetComponentData(
-                f.Mei,
-                new Archeus.Battle.Components.Stats.CurrentHealth { Value = 0 }
-            );
+            f.EM.SetComponentEnabled<Archeus.Battle.Components.Combat.Dead>(f.Mei, true);
             f.Phases.Update(f.World.Unmanaged);
             Assert.That(f.Context, Is.EqualTo(parent));
             Assert.That(f.EM.GetBuffer<PendingContextTransition>(f.Battle).Length, Is.Zero);

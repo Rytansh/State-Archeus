@@ -18,6 +18,20 @@ namespace Archeus.Battle.Data.Events
         InterruptedEventTypeEquals,
         OwnerIsActionTarget,
         SourceIsEnemy,
+        MemoryCompare,
+        MemoryKeyCompare,
+        MemoryHasKey,
+        MemoryMissingKey,
+        OwnerOnField,
+        ActiveTurnIsAlly,
+        ActiveTurnIsEnemy,
+        FromOwnOrigin,
+        FromOwnBehaviour,
+        FromOwnTrigger,
+        NotFromOwnBehaviour,
+        NotFromOwnTrigger,
+        FromBehaviourDefinition,
+        NotFromBehaviourDefinition,
     }
 
     public enum ConditionTarget

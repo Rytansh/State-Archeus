@@ -40,6 +40,16 @@ namespace Archeus.Testing.Battle.Scheduling
             );
         }
 
+        public int ProgramCount => programs.Count;
+        public AbilityProgramDefinition ProgramDefinition(int index) => programs[index];
+        public BehaviourDefinition Behaviour(int index) => behaviours[index];
+        public int EffectBehaviour = -1;
+        public StackingBehaviour? EffectStacking;
+        public readonly List<GameplayMemoryVariable> EffectMemory = new();
+        public readonly List<GameplayMemoryVariable> SkillMemory = new();
+        public int SkillBehaviour = -1;
+        public const uint TestSkillID = 7281;
+
         public int Program(string source)
         {
             var program = ScriptableObject.CreateInstance<AbilityProgramDefinition>();
@@ -60,21 +70,30 @@ namespace Archeus.Testing.Battle.Scheduling
         )
         {
             var def = ScriptableObject.CreateInstance<BehaviourDefinition>();
-            def.ID = "behaviour" + behaviours.Count;
-            def.Triggers.Add(
+            int definition = behaviours.Count;
+            def.ID = "behaviour" + definition;
+            temporary.Add(def);
+            behaviours.Add(def);
+            AddTrigger(definition, type, phase, source, owner, priority, conditions);
+            return definition;
+        }
+
+        public int AddTrigger(int definition, BattleEventType type, BattleEventPhase phase, string source,
+            TriggerOwnerType owner = TriggerOwnerType.Any, int priority = 0, params EventConditionDefinition[] conditions)
+        {
+            int program = Program(source);
+            behaviours[definition].Triggers.Add(
                 new BehaviourTriggerDefinition
                 {
                     EventType = type,
                     Phase = phase,
                     Priority = priority,
                     OwnerType = owner,
-                    VMProgramID = programs[Program(source)].ID,
+                    VMProgramID = programs[program].ID,
                     Conditions = new List<EventConditionDefinition>(conditions),
                 }
             );
-            temporary.Add(def);
-            behaviours.Add(def);
-            return behaviours.Count - 1;
+            return program;
         }
 
         public BlobAssetReference<ContentBlobRegistry> Bake()
@@ -83,12 +102,26 @@ namespace Archeus.Testing.Battle.Scheduling
             try
             {
                 ref var registry = ref builder.ConstructRoot<ContentBlobRegistry>();
+                var skills = builder.Allocate(ref registry.Skills, 1);
+                skills[0].ID = TestSkillID;
+                GameplayMemoryBaking.Write(ref skills[0].Memory, builder, SkillMemory, "test skill");
+                if (SkillBehaviour >= 0)
+                {
+                    var grants = builder.Allocate(ref skills[0].BehaviourIndices, 1);
+                    grants[0] = SkillBehaviour;
+                }
                 var effects = builder.Allocate(ref registry.Effects, 2);
                 var attention = AssetDatabase.LoadAssetAtPath<EffectDefinition>(
                     "Assets/Content/Authoring/Effects/Attention.asset"
                 );
                 effects[0].ID = StableHash32.HashFromString(attention.ID);
-                effects[0].StackBehaviour = attention.StackBehaviour;
+                effects[0].StackBehaviour = EffectStacking ?? attention.StackBehaviour;
+                GameplayMemoryBaking.Write(ref effects[0].Memory, builder, EffectMemory, "test effect");
+                if (EffectBehaviour >= 0)
+                {
+                    var grants = builder.Allocate(ref effects[0].BehaviourIndices, 1);
+                    grants[0] = EffectBehaviour;
+                }
                 var modifiers = builder.Allocate(ref effects[1].StatModifiers, 1);
                 modifiers[0] = new StatModifier
                 {

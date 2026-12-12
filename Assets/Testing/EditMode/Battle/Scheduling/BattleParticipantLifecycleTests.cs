@@ -102,7 +102,7 @@ namespace Archeus.Testing.Battle.Scheduling
 
         [TestCase(BattleSide.SideA)]
         [TestCase(BattleSide.SideB)]
-        public void TeamSelectionFiltersTypeHealthZoneAndBattleAndSortsByRuntimeID(BattleSide side)
+        public void TeamSelectionFiltersTypeLifecycleZoneAndBattleAndSortsByRuntimeID(BattleSide side)
         {
             using var f = new SchedulerTestFixture(false);
             Entity source = side == BattleSide.SideA ? f.Mei : f.Enemy;
@@ -110,7 +110,7 @@ namespace Archeus.Testing.Battle.Scheduling
             Entity deployed = f.Actor(350, 10, enemy);
             Entity earlier = f.Actor(300, 10, enemy);
             Entity dead = f.Actor(301, 10, enemy);
-            f.EM.SetComponentData(dead, new CurrentHealth { Value = 0 });
+            f.EM.SetComponentEnabled<Dead>(dead, true);
             Entity hand = AddHandCharacter(f, enemy, 302);
             Entity skill = AddSkill(f, enemy, 303);
             Entity foreign = f.Actor(304, 10, enemy);

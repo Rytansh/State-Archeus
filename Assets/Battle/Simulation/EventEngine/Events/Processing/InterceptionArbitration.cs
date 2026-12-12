@@ -107,17 +107,14 @@ namespace Archeus.Battle.Systems.Events
             for (int i = 0; i < candidates.Length; i++)
             {
                 var candidate = candidates[i];
-                if (++executions > MAX_EXECUTIONS)
-                {
-                    ActionQueueService.Fail(
-                        ctx.Entities,
-                        ctx.Battle,
-                        SchedulerFailure.EventEngineUnsettled
-                    );
-                    return;
-                }
                 var frame = frames[candidate.FrameIndex];
                 var behaviour = candidate.Behaviour;
+                if (++executions > MAX_EXECUTIONS)
+                {
+                    FailExecutionLimit(ref ctx, in frame.Event, behaviour.EmissionContext.OriginatingBehaviour,
+                        behaviour.Owner);
+                    return;
+                }
                 var origin = new InterceptionOrigin
                 {
                     InterruptedFrameID = frame.ID,
@@ -184,7 +181,7 @@ namespace Archeus.Battle.Systems.Events
                 CausalValidity.Decide(ctx.CausalScopes, frame.Event.Validity, outcome);
                 ref var interrupted = ref frames.ElementAt(candidate.FrameIndex);
                 interrupted.Outcome = outcome;
-                interrupted.Completed = true;
+                CompleteFrame(ref interrupted, ref ctx);
                 SettleInvalidFrames(ref ctx, ref frames);
                 ActionControlProcessor.RejectInvalidRequests(ctx.Entities, ctx.Battle);
                 if (!cancelled)
@@ -216,8 +213,6 @@ namespace Archeus.Battle.Systems.Events
             if (!behaviourStateLookup.HasBuffer(behaviour.Owner))
                 return AbilityExecutionStatus.Completed;
             var states = behaviourStateLookup[behaviour.Owner];
-            if ((uint)behaviour.RegistrationIndex >= (uint)states.Length)
-                return AbilityExecutionStatus.Completed;
             origin.BehaviourID = ctx.BattleRegistryReference
                 .Value
                 .Behaviours[behaviour.BehaviourIndex]
@@ -375,6 +370,8 @@ namespace Archeus.Battle.Systems.Events
             bool hasEnclosingFrame =
                 parent >= 0 && frames[parent].Event.Validity.Key == enclosingScope.Key;
             var outerOperation = hasEnclosingFrame ? frames[parent].Event.ExecutionData : default;
+            outerOperation.BoundaryID = evt.ExecutionData.BoundaryID;
+            outerOperation.DeathBatchID = evt.ExecutionData.DeathBatchID;
             if (scope == InterruptionScope.Operation)
                 outerOperation.SettlesOperationID = evt.ExecutionData.OperationID;
             var outerAction = hasEnclosingFrame ? frames[parent].Event.ActionData : default;
@@ -391,6 +388,7 @@ namespace Archeus.Battle.Systems.Events
                     Scope = BattleEventScope.Global,
                     Source = interrupter,
                     Target = evt.Target,
+                    OriginatingBehaviour = evt.OriginatingBehaviour,
                     Payload = new EventPayload
                     {
                         Interruption = new InterruptionPayload

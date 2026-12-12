@@ -9,6 +9,8 @@ using Archeus.Battle.Events.Payloads;
 using Archeus.Battle.Presentation.Factory;
 using Archeus.Battle.Presentation.Facts;
 using Archeus.Battle.Stats;
+using Archeus.Battle.Runtime;
+using Archeus.Battle.Scheduling;
 using Archeus.Core.Debugging;
 using Unity.Entities;
 
@@ -24,14 +26,28 @@ namespace Archeus.Battle.Events.Resolvers
         {
             Entity target = evt.Target;
 
+            if (!BattlefieldQueries.Belongs(ctx.Entities, target, ctx.Battle)
+                || !ctx.HealthLookup.HasComponent(target) || !ctx.StatsLookup.HasComponent(target)
+                || CharacterLifecycle.IsDead(ctx.Entities, target))
+                return;
             CurrentHealth hp = ctx.HealthLookup[target];
 
             float oldHp = hp.Value;
             float damageToApply = evt.Payload.Damage.FinalDamage;
+            if (!float.IsFinite(damageToApply) || damageToApply < 0)
+                return;
 
             // Apply the damage
             hp.Value = Math.Max(0f, hp.Value - damageToApply);
             ctx.HealthLookup[target] = hp;
+            evt.Payload.Damage.HealthLost = oldHp - hp.Value;
+            uint sourceRuntimeID = ActionOrderPublication.RuntimeID(ctx.Entities, evt.Source);
+            uint targetRuntimeID = ActionOrderPublication.RuntimeID(ctx.Entities, target);
+            ctx.OperationResults.Record(evt.ExecutionData.OperationID, targetRuntimeID);
+            ActionTargetTotals.AddDamage(ctx.ActionTotals, evt.ActionData.ActionExecutionID, targetRuntimeID,
+                damageToApply, evt.Payload.Damage.HealthLost);
+            if (oldHp > 0 && hp.Value == 0)
+                CharacterLifecycle.RecordLethalHit(ref ctx, in evt);
 
             Archeus.Battle.Scheduling.ActionResolution.MarkApplied(
                 ref ctx,
@@ -60,9 +76,6 @@ namespace Archeus.Battle.Events.Resolvers
                         + $"Current HP: {hpPercent:F1}%"
                 );
             }
-
-            uint sourceRuntimeID = ctx.CardRuntimeIDLookup[evt.Source].Value;
-            uint targetRuntimeID = ctx.CardRuntimeIDLookup[evt.Target].Value;
 
             PresentationHitPayload hitPayload = new PresentationHitPayload
             {
@@ -104,14 +117,7 @@ namespace Archeus.Battle.Events.Resolvers
                 Target = target,
                 Payload = new EventPayload
                 {
-                    Damage = new DamagePayload
-                    {
-                        AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
-                        BaseDamage = evt.Payload.Damage.BaseDamage,
-                        FinalDamage = evt.Payload.Damage.FinalDamage,
-                        DidCrit = evt.Payload.Damage.DidCrit,
-                        CritMultiplier = evt.Payload.Damage.CritMultiplier,
-                    },
+                    Damage = evt.Payload.Damage,
                 },
                 StructuralData = evt.StructuralData,
             };
@@ -124,14 +130,7 @@ namespace Archeus.Battle.Events.Resolvers
                 Target = target,
                 Payload = new EventPayload
                 {
-                    Damage = new DamagePayload
-                    {
-                        AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
-                        BaseDamage = evt.Payload.Damage.BaseDamage,
-                        FinalDamage = evt.Payload.Damage.FinalDamage,
-                        DidCrit = evt.Payload.Damage.DidCrit,
-                        CritMultiplier = evt.Payload.Damage.CritMultiplier,
-                    },
+                    Damage = evt.Payload.Damage,
                 },
                 StructuralData = evt.StructuralData,
             };

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Collections.Generic;
 using Archeus.Battle.Data.Actions;
 using Archeus.Battle.Data.Events;
@@ -50,6 +51,7 @@ public static class AbilityProgramCompiler
 
         // PASS 2: build instructions
         List<InstructionDefinition> instructions = new();
+        var memorySymbols = new GameplayMemorySymbols();
 
         foreach (var line in instructionLines)
         {
@@ -57,6 +59,32 @@ public static class AbilityProgramCompiler
 
             var opcode = Enum.Parse<AbilityOpcode>(parts[0]);
 
+            if (GameplayMemoryOperands.IsAccess(opcode))
+            {
+                if (parts.Length != 4 || !Enum.TryParse<GameplayValueType>(parts[3], out var type)
+                    || type == GameplayValueType.Invalid || !Enum.IsDefined(typeof(GameplayValueType), type))
+                    throw new FormatException($"{opcode} takes a binding, variable name and gameplay value type.");
+                string location = $"Instruction {instructions.Count + 1}";
+                uint name = memorySymbols.Variable(parts[2], location);
+                uint binding = memorySymbols.Binding(parts[1], location);
+                if ((binding == GameplayMemoryOperands.Origin || binding == GameplayMemoryOperands.CausingAction)
+                    && GameplayMemoryOperands.IsWrite(opcode))
+                    throw new FormatException($"{parts[1]} is a read-only memory binding.");
+                if (binding == GameplayMemoryOperands.Local && GameplayMemoryOperands.IsKeyed(opcode))
+                    throw new FormatException("Invocation memory has scalar slots.");
+                instructions.Add(new InstructionDefinition
+                {
+                    Opcode = opcode, A = unchecked((int)name), B = unchecked((int)binding), C = (int)type,
+                    MemoryVariable = parts[2], MemoryBinding = parts[1],
+                });
+                continue;
+            }
+
+            if (opcode is AbilityOpcode.PushInt or AbilityOpcode.PushBool or AbilityOpcode.PushRef
+                or AbilityOpcode.Heal or AbilityOpcode.Revive or AbilityOpcode.PushActionTotal or AbilityOpcode.PushActionTargetTotal
+                or AbilityOpcode.PushTargetStat
+                && parts.Length != 2)
+                throw new FormatException($"{opcode} takes one operand.");
             if (opcode == AbilityOpcode.TryInterrupt && parts.Length != 1)
                 throw new FormatException("TryInterrupt takes no arguments. Its trigger selects the scope.");
 
@@ -130,6 +158,13 @@ public static class AbilityProgramCompiler
         return phase;
     }
 
+    private static int ReadEnum<T>(string argument) where T : struct, Enum
+    {
+        if (!Enum.TryParse<T>(argument, out var value) || !Enum.IsDefined(typeof(T), value))
+            throw new FormatException($"Invalid {typeof(T).Name}: {argument}.");
+        return Convert.ToInt32(value, CultureInfo.InvariantCulture);
+    }
+
     private static int ParseArgument(
         AbilityOpcode opcode,
         string arg,
@@ -137,16 +172,16 @@ public static class AbilityProgramCompiler
         Dictionary<uint, int> effectMap
     )
     {
-        // labels always win
-        if (labels.ContainsKey(arg))
-            return labels[arg];
+        if ((opcode is AbilityOpcode.Jump or AbilityOpcode.JumpIfTrue or AbilityOpcode.JumpIfFalse)
+            && labels.TryGetValue(arg, out int destination))
+            return destination;
 
         switch (opcode)
         {
             // 🔵 FLOAT OPCODES
             case AbilityOpcode.PushConst:
             {
-                if (!float.TryParse(arg, out var f))
+                if (!float.TryParse(arg, NumberStyles.Float, CultureInfo.InvariantCulture, out var f) || !float.IsFinite(f))
                     throw new Exception($"PUSH_CONST requires float: {arg}");
 
                 return VMEncoding.EncodeFloat(f);
@@ -162,8 +197,21 @@ public static class AbilityProgramCompiler
                 return (int)ev;
             }
 
+            case AbilityOpcode.PushInt:
+                return int.Parse(arg, CultureInfo.InvariantCulture);
+            case AbilityOpcode.PushBool:
+                return bool.Parse(arg) ? 1 : 0;
+            case AbilityOpcode.PushRef:
+                return ReadEnum<GameplayReference>(arg);
+            case AbilityOpcode.Heal:
+            case AbilityOpcode.Revive:
+                return ReadEnum<HealthAmount>(arg);
+            case AbilityOpcode.PushActionTotal:
+            case AbilityOpcode.PushActionTargetTotal:
+                return ReadEnum<ActionTotal>(arg);
             case AbilityOpcode.RequestActionControl:
                 return (int)Enum.Parse<ActionControlKind>(arg);
+            case AbilityOpcode.PushTargetStat:
             case AbilityOpcode.PushInheritedStat:
             case AbilityOpcode.PushStat:
                 return int.Parse(arg);
@@ -214,6 +262,8 @@ public class InstructionDefinition
     public int A;
     public int B;
     public int C;
+    public string MemoryVariable;
+    public string MemoryBinding;
     public AbilityInstructionFlags Flags;
     public RestrictedAttemptPolicy RestrictedAttempt;
 }

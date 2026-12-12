@@ -1,4 +1,5 @@
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
 using Archeus.Content.Lookup;
 
 namespace Archeus.Content.Blobs
@@ -6,6 +7,7 @@ namespace Archeus.Content.Blobs
     public struct SkillDefinitionBlob : IHasID
     {
         public uint ID;
+        public BlobArray<GameplayMemoryDeclaration> Memory;
         public uint GetID() => ID;
         public byte Rarity;
         public byte Speciality; 

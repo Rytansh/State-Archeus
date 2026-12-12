@@ -18,8 +18,8 @@ namespace Archeus.Battle.VM.Execution
             if (ownerCompare != 0)
                 return ownerCompare;
 
-            // COMPARE REGISTRATIONINDEX
-            return a.RegistrationIndex.CompareTo(b.RegistrationIndex);
+            int registration = a.RegistrationIndex.CompareTo(b.RegistrationIndex);
+            return registration != 0 ? registration : a.TriggerIndex.CompareTo(b.TriggerIndex);
         }
     }
 }

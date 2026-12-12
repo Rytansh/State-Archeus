@@ -8,6 +8,8 @@ using Archeus.Battle.Components.Presentation;
 using Archeus.Battle.Components.Stats;
 using Archeus.Content.Registries;
 using Unity.Entities;
+using Unity.Collections;
+using Archeus.Battle.Runtime;
 
 namespace Archeus.Battle.Events.Context
 {
@@ -23,6 +25,13 @@ namespace Archeus.Battle.Events.Context
         public DynamicBuffer<CausalScopeRecord> CausalScopes;
         public DynamicBuffer<BehaviourExecutionRequest> ExecutionRequests;
         public EntityManager Entities;
+        public ExecutionWork Work;
+        public NativeParallelHashMap<uint, Entity> CharacterReferences;
+        public NativeList<BattleEvent> DeathCandidates;
+        public NativeList<BattleEvent> DeathNotifications;
+        public NativeList<Entity> DeceasedOwners;
+        public NativeList<ActionTargetTotals> ActionTotals;
+        public OperationResults OperationResults;
 
         // Battle-owned presentation resources
         public DynamicBuffer<PresentationFact> PresentationFactQueue;

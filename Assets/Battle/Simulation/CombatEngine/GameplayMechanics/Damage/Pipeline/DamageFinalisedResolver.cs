@@ -26,7 +26,7 @@ namespace Archeus.Battle.Events.Resolvers
             Entity target = evt.Target;
 
             // hook in final damage modifications within this event, and lead character damage reduction is guaranteed to take the highest priority of damage modification in the damage pipeline
-            float finalDamageDealt = Math.Max(
+            float finalDamageDealt = evt.Payload.Damage.IsFlat ? evt.Payload.Damage.FinalDamage : Math.Max(
                 1f, // eventually, replace this with a battle context initialised damage floor
                 evt.Payload.Damage.FinalDamage * (1 - ResolveLeadDamageReduction(target, ref ctx))
             );
@@ -42,6 +42,7 @@ namespace Archeus.Battle.Events.Resolvers
                     Damage = new DamagePayload
                     {
                         AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
+                        IsFlat = evt.Payload.Damage.IsFlat,
                         BaseDamage = evt.Payload.Damage.BaseDamage,
                         FinalDamage = finalDamageDealt,
                         DidCrit = evt.Payload.Damage.DidCrit,

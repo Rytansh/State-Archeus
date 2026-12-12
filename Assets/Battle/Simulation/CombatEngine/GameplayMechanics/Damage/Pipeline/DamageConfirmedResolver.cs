@@ -21,7 +21,8 @@ namespace Archeus.Battle.Events.Resolvers
             Entity attacker = evt.Source;
 
             //only resolve the base damage after the damage is confirmed - use the character's Attack as the baseline damage source (will be amplified in the damagecalculator)
-            float baseDamage = StatResolver.Resolve(attacker, StatType.Attack, ref ctx);
+            float baseDamage = evt.Payload.Damage.IsFlat
+                ? evt.Payload.Damage.BaseDamage : StatResolver.Resolve(attacker, StatType.Attack, ref ctx);
 
             BattleEvent damageCalaculatedEvent = new BattleEvent
             {
@@ -34,6 +35,7 @@ namespace Archeus.Battle.Events.Resolvers
                     Damage = new DamagePayload
                     {
                         AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
+                        IsFlat = evt.Payload.Damage.IsFlat,
                         BaseDamage = baseDamage,
                         FinalDamage = baseDamage,
                     },

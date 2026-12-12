@@ -10,6 +10,9 @@ namespace Archeus.Battle.Events.Payloads
         public uint OwnerRuntimeID;
         public uint BehaviourID;
         public int RegistrationIndex;
+        public ulong BehaviourInstanceID => BehaviourID != 0 && RegistrationIndex >= 0
+            ? ((ulong)OwnerRuntimeID << 32) | ((uint)RegistrationIndex + 1)
+            : 0;
         public int TriggerIndex;
 
         // Set on an action queued by another trigger of the winning behaviour.

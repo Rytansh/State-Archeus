@@ -26,7 +26,8 @@ namespace Archeus.Battle.Events.Context
             type switch
             {
                 BattleEventType.ActionAttemptStarted => InterruptionScope.Action,
-                BattleEventType.DamageRequested or BattleEventType.EffectApplicationRequested =>
+                BattleEventType.DamageRequested or BattleEventType.EffectApplicationRequested
+                    or BattleEventType.HealingRequested or BattleEventType.RevivalRequested =>
                     InterruptionScope.Operation,
                 _ => InterruptionScope.None,
             };

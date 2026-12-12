@@ -158,11 +158,30 @@ namespace Archeus.Battle.Systems.Events
                 NativeList<AbilityExecutionContinuation> continuations =
                     new NativeList<AbilityExecutionContinuation>(16, Allocator.Temp);
 
+                using var work = new ExecutionWork(Allocator.Temp);
+                ctx.Work = work;
+                using var characterReferences = new NativeParallelHashMap<uint, Entity>(16, Allocator.Temp);
+                ctx.CharacterReferences = characterReferences;
+                using var deathCandidates = new NativeList<BattleEvent>(Allocator.Temp);
+                using var deathNotifications = new NativeList<BattleEvent>(Allocator.Temp);
+                using var deceasedOwners = new NativeList<Entity>(Allocator.Temp);
+                using var operationResults = new OperationResults(Allocator.Temp);
+                ctx.OperationResults = operationResults;
+                using var actionDamage = new NativeList<ActionTargetTotals>(Allocator.Temp);
+                ctx.DeathCandidates = deathCandidates;
+                ctx.DeathNotifications = deathNotifications;
+                ctx.DeceasedOwners = deceasedOwners;
+                ctx.ActionTotals = actionDamage;
+
+                InitializeGameplayMemory(ref state, ref ctx);
+                CacheCharacterReferences(ref state, ref ctx);
                 SeedRootFrames(mainEventQueue, ref eventFrames, frameIDCounter, ref ctx);
                 ActionControlProcessor.RejectInvalidRequests(ctx.Entities, battle);
 
                 int safetyCounter = 0;
                 int previousGeneration = -1;
+                uint activeDeathBatch = 0;
+                uint independentBoundary = 0;
 
                 while (true)
                 {
@@ -171,16 +190,28 @@ namespace Archeus.Battle.Systems.Events
                         && !ActionQueueService.Healthy(ctx.Entities, battle)
                     )
                         break;
+                    if (ctx.DeceasedOwners.Length > 0)
+                        CancelDeceasedWork(ref ctx, ref eventFrames, ref continuations, activeDeathBatch);
                     if (!PromoteChainedEvents(chainedEventQueue, ref eventFrames, frameIDCounter, ref ctx))
                         break;
+                    if (AdvanceLifecycle(ref activeDeathBatch, ref ctx))
+                        continue;
+                    if (activeDeathBatch == 0)
+                    {
+                        if (independentBoundary != 0
+                            && !ctx.Work.HasBoundary(independentBoundary))
+                            independentBoundary = 0;
+                        if (independentBoundary == 0 && PublishActionCompletion(ref ctx, in eventFrames, frameIDCounter, ref independentBoundary))
+                            continue;
+                    }
 
                     if (
                         TryResumeReadyContinuation(
                             ref continuations,
                             ref eventFrames,
-                            chainedEventQueue,
-                            executionRequestQueue,
                             ref ctx,
+                            activeDeathBatch,
+                            independentBoundary,
                             ref safetyCounter
                         )
                     )
@@ -189,7 +220,9 @@ namespace Archeus.Battle.Systems.Events
                     if (
                         !TryGetLowestActiveGeneration(
                             in eventFrames,
-                            executionRequestQueue,
+                            activeDeathBatch,
+                            independentBoundary,
+                            ref ctx,
                             out ushort activeGeneration
                         )
                     )
@@ -216,25 +249,11 @@ namespace Archeus.Battle.Systems.Events
                         );
                     }
 
-                    if (++safetyCounter > MAX_EXECUTIONS)
-                    {
-                        Logging.Warn(
-                            LogCategory.Event,
-                            "[Battle] Event execution limit exceeded; scheduler halted."
-                        );
-
-                        ActionQueueService.Fail(
-                            state.EntityManager,
-                            battle,
-                            SchedulerFailure.EventEngineUnsettled
-                        );
-
-                        break;
-                    }
-
                     int requestIndex = FindBestExecutionRequestIndex(
-                        executionRequestQueue,
                         in eventFrames,
+                        activeDeathBatch,
+                        independentBoundary,
+                        ref ctx,
                         activeGeneration
                     );
 
@@ -242,6 +261,13 @@ namespace Archeus.Battle.Systems.Events
                     {
                         var request = executionRequestQueue[requestIndex];
                         int parent = FindFrameIndexByID(in eventFrames, request.EmissionContext.CurrentFrameID);
+                        if (++safetyCounter > MAX_EXECUTIONS)
+                        {
+                            var evt = parent >= 0 ? eventFrames.ElementAt(parent).Event : default;
+                            FailExecutionLimit(ref ctx, in evt, request.EmissionContext.OriginatingBehaviour,
+                                request.Owner, request.IsActionProgram ? request.ProgramIndex : -1);
+                            break;
+                        }
                         int gate = FindRequiredBoundary(in eventFrames, parent, ref ctx);
                         if (gate >= 0)
                         {
@@ -253,6 +279,8 @@ namespace Archeus.Battle.Systems.Events
                             request,
                             ref eventFrames,
                             ref continuations,
+                            frameIDCounter,
+                            ref independentBoundary,
                             ref ctx
                         );
                         continue;
@@ -260,6 +288,8 @@ namespace Archeus.Battle.Systems.Events
 
                     int frameIndex = FindTopFrameIndexForGeneration(
                         in eventFrames,
+                        activeDeathBatch,
+                        independentBoundary,
                         activeGeneration
                     );
 
@@ -276,6 +306,12 @@ namespace Archeus.Battle.Systems.Events
                     }
 
                     ref EventFrame frame = ref eventFrames.ElementAt(frameIndex);
+                    if (++safetyCounter > MAX_EXECUTIONS)
+                    {
+                        FailExecutionLimit(ref ctx, in frame.Event, frame.Event.OriginatingBehaviour,
+                            frame.Event.ExecutionOwner);
+                        break;
+                    }
                     int boundary = FindRequiredBoundary(in eventFrames, frameIndex, ref ctx);
                     if (boundary >= 0)
                     {
@@ -295,12 +331,18 @@ namespace Archeus.Battle.Systems.Events
                     continuations.Length != 0
                     || chainedEventQueue.Length != 0
                     || executionRequestQueue.Length != 0
+                    || ctx.DeathCandidates.Length != 0
+                    || activeDeathBatch != 0
                     || ActionQueueService.HasPendingFrameControls(ctx.Entities, battle);
                 for (int pending = 0; pending < eventFrames.Length; pending++)
                     if (!eventFrames[pending].Completed)
                         unsettled = true;
                 if (!unsettled && ActionQueueService.Healthy(ctx.Entities, battle))
+                {
                     unsettled = !CausalValidity.SettleDrain(ctx.CausalScopes);
+                    if (!unsettled)
+                        FinishBehaviourRetirements(ref state, ref ctx);
+                }
                 if (unsettled)
                     ActionQueueService.Fail(
                         ctx.Entities,
@@ -322,6 +364,15 @@ namespace Archeus.Battle.Systems.Events
                 continuations.Dispose();
                 eventFrames.Dispose();
             }
+        }
+
+        private void FinishBehaviourRetirements(ref SystemState state, ref BattleContext context)
+        {
+            foreach (var (owner, entity) in SystemAPI.Query<RefRO<OwnedBattle>>()
+                .WithAll<BehaviourReference>().WithEntityAccess())
+                if (owner.ValueRO.Battle == context.Battle)
+                    BehaviourRegistration.FinishRetirements(context.Entities, context.Battle, entity);
+            GameplayMemoryStore.FinishRetiredScopes(context.Entities, context.Battle);
         }
 
         private void SeedRootFrames(
@@ -384,7 +435,16 @@ namespace Archeus.Battle.Systems.Events
                 operation = CausalScope.Operation(evt.ExecutionData.OperationID);
             }
 
-            var frame = EventFrame.Start(RetrieveNextFrameID(frameIDCounter), evt);
+            if (!IsHistorical(in evt) && (InvalidDeadActor(ctx.Entities, in evt, evt.Source)
+                || InvalidDeadActor(ctx.Entities, in evt, evt.ExecutionOwner)))
+            {
+                CloseUnstartedGate(ref ctx, in evt);
+                return;
+            }
+            uint frameID = RetrieveNextFrameID(frameIDCounter);
+            if (evt.ExecutionData.BoundaryID == 0)
+                evt.ExecutionData.BoundaryID = frameID;
+            var frame = EventFrame.Start(frameID, evt);
             var boundary = interception == InterruptionScope.Action ? action : operation;
             if (frame.Phase == BattleEventPhase.Interception &&
                 (evt.Validity.Key != boundary.Key || !CausalValidity.OwnBoundaryPending(ctx.CausalScopes, boundary)))
@@ -399,6 +459,7 @@ namespace Archeus.Battle.Systems.Events
                         return;
             ValidateFrame(in frame);
             frames.Add(frame);
+            ctx.Work.AddFrame(in evt.ExecutionData);
         }
 
         private void SettleInvalidFrames(ref BattleContext ctx, ref NativeList<EventFrame> frames)
@@ -410,13 +471,13 @@ namespace Archeus.Battle.Systems.Events
                     && CausalValidity.State(ctx.Entities, ctx.Battle, CausalScope.Action(frame.Event.ActionData.ActionExecutionID)) != ValidityState.Invalid))
                     continue;
                 frame.Outcome = EventResolutionOutcome.Cancelled;
-                frame.Completed = true;
+                CompleteFrame(ref frame, ref ctx);
             }
         }
 
         private bool TryGetLowestActiveGeneration(
             in NativeList<EventFrame> eventFrames,
-            DynamicBuffer<BehaviourExecutionRequest> executionRequestQueue,
+            uint activeBatch, uint independentBoundary, ref BattleContext ctx,
             out ushort generation
         )
         {
@@ -426,9 +487,9 @@ namespace Archeus.Battle.Systems.Events
 
             for (int i = 0; i < eventFrames.Length; i++)
             {
-                EventFrame frame = eventFrames[i];
+                ref readonly EventFrame frame = ref eventFrames.ElementAt(i);
 
-                if (!frame.Runnable)
+                if (!frame.Runnable || !InActiveBoundary(activeBatch, independentBoundary, in frame.Event.ExecutionData))
                     continue;
 
                 ushort candidateGeneration = frame.Event.StructuralData.Generation;
@@ -440,11 +501,11 @@ namespace Archeus.Battle.Systems.Events
                 }
             }
 
-            for (int i = 0; i < executionRequestQueue.Length; i++)
+            foreach (var request in ctx.ExecutionRequests)
             {
-                BehaviourExecutionRequest request = executionRequestQueue[i];
-
-                if (IsExecutionRequestBlocked(in eventFrames, in request))
+                if (!InActiveBoundary(activeBatch, independentBoundary, in request.EmissionContext.ExecutionData)
+                    || IsExecutionRequestBlocked(in eventFrames, in request)
+                    || WaitsForBoundary(in request, activeBatch, ref ctx))
                 {
                     continue;
                 }
@@ -462,15 +523,15 @@ namespace Archeus.Battle.Systems.Events
         }
 
         private int FindTopFrameIndexForGeneration(
-            in NativeList<EventFrame> eventFrames,
+            in NativeList<EventFrame> eventFrames, uint activeBatch, uint independentBoundary,
             ushort generation
         )
         {
             for (int i = eventFrames.Length - 1; i >= 0; i--)
             {
-                EventFrame frame = eventFrames[i];
+                ref readonly EventFrame frame = ref eventFrames.ElementAt(i);
 
-                if (!frame.Runnable)
+                if (!frame.Runnable || !InActiveBoundary(activeBatch, independentBoundary, in frame.Event.ExecutionData))
                     continue;
                 if (frame.Event.StructuralData.Generation != generation)
                     continue;
@@ -482,20 +543,22 @@ namespace Archeus.Battle.Systems.Events
         }
 
         private int FindBestExecutionRequestIndex(
-            DynamicBuffer<BehaviourExecutionRequest> executionRequestQueue,
             in NativeList<EventFrame> eventFrames,
-            ushort generation
+            uint activeBatch, uint independentBoundary, ref BattleContext ctx, ushort generation
         )
         {
             int bestIndex = -1;
 
+            var executionRequestQueue = ctx.ExecutionRequests;
             BehaviourExecutionComparer comparer = new BehaviourExecutionComparer();
 
             for (int i = 0; i < executionRequestQueue.Length; i++)
             {
                 BehaviourExecutionRequest candidate = executionRequestQueue[i];
 
-                if (IsExecutionRequestBlocked(in eventFrames, in candidate))
+                if (!InActiveBoundary(activeBatch, independentBoundary, in candidate.EmissionContext.ExecutionData)
+                    || IsExecutionRequestBlocked(in eventFrames, in candidate)
+                    || WaitsForBoundary(in candidate, activeBatch, ref ctx))
                 {
                     continue;
                 }
@@ -526,6 +589,8 @@ namespace Archeus.Battle.Systems.Events
             BehaviourExecutionRequest request,
             ref NativeList<EventFrame> eventFrames,
             ref NativeList<AbilityExecutionContinuation> continuations,
+            RefRW<BattleEventFrameIDCounter> frameIDCounter,
+            ref uint independentBoundary,
             ref BattleContext ctx
         )
         {
@@ -548,9 +613,10 @@ namespace Archeus.Battle.Systems.Events
             }
 
             ref EventFrame parentFrame = ref eventFrames.ElementAt(parentFrameIndex);
-            if (request.Phase == BattleEventPhase.PostResolution)
+            bool deferred = request.WaitForBoundary != 0;
+            if (request.Phase == BattleEventPhase.PostResolution && !deferred)
                 parentFrame.PendingPostRequests--;
-            if (parentFrame.Completed
+            if ((parentFrame.Completed && !deferred) || parentFrame.Outcome == EventResolutionOutcome.Cancelled
                 || CausalValidity.State(ctx.Entities, ctx.Battle, request.EmissionContext.Validity) != ValidityState.Valid
                 || (!request.IsActionProgram &&
                 SuppressedReaction.Matches(ctx.Entities, request.Owner, parentFrame.Event.Type, request.Phase)))
@@ -569,6 +635,15 @@ namespace Archeus.Battle.Systems.Events
                 ? behaviourStateLookup[request.Owner]
                 : default;
 
+            if (deferred)
+            {
+                if (!CanAllocateFrames(frameIDCounter, 1, ref ctx)) return;
+                independentBoundary = RetrieveNextFrameID(frameIDCounter);
+                request.EmissionContext.ExecutionData = new EventExecutionData { BoundaryID = independentBoundary };
+                request.EmissionContext.ActionData = AsHistoricalAction(request.EmissionContext.ActionData);
+            }
+            if (parentFrame.Event.Type == BattleEventType.ActionCompleted)
+                request.EmissionContext.ActionData = AsHistoricalAction(request.EmissionContext.ActionData);
             AbilityExecutionResult result = BehaviourExecutor.Execute(
                 request,
                 ref parentFrame.Event,
@@ -583,9 +658,19 @@ namespace Archeus.Battle.Systems.Events
                     SchedulerFailure.EventEngineUnsettled
                 );
 
+            if (request.IsActionProgram && executionFrame.BehaviourOwner != Entity.Null
+                && result.Status == AbilityExecutionStatus.Completed)
+                ActionResolution.MarkProgramFinished(ref ctx, parentFrame.Event.ActionData.ActionExecutionID);
+
+            if (deferred && result.Status == AbilityExecutionStatus.Completed)
+                ActionControlProcessor.ApplyFrame(ctx.Entities, ctx.Battle, parentFrame.ID);
+
             if (result.Status == AbilityExecutionStatus.Yielded)
             {
+                request.EmissionContext.DeathAuthorizationOrdinal = executionFrame.DeathAuthorizationOrdinal;
                 parentFrame.PendingVMContinuations++;
+                if (deferred)
+                    ctx.Work.AddDetached(request.EmissionContext.ExecutionData.BoundaryID);
 
                 Logging.Info(
                     LogCategory.Event,
@@ -599,24 +684,39 @@ namespace Archeus.Battle.Systems.Events
                     new AbilityExecutionContinuation
                     {
                         Frame = executionFrame,
-                        BehaviourStateIndex = request.RegistrationIndex,
+                        Request = request,
                         BaseEmissionContext = request.EmissionContext,
                         ParentFrameID = parentFrame.ID,
+                        Detached = deferred,
                         WaitingOperationID = result.WaitingOperationID,
                     }
                 );
             }
         }
 
-        private int FindFrameIndexByID(in NativeList<EventFrame> eventFrames, uint frameID)
+        private static EventActionData AsHistoricalAction(EventActionData action)
         {
-            if (frameID == EventStructuralData.InvalidParentFrameID) return -1;
-            for (int i = eventFrames.Length - 1; i >= 0; i--)
-            {
-                if (eventFrames[i].ID == frameID)
-                    return i;
-            }
+            if (action.HasActionContext)
+                action.CausingExecutionID = action.ActionExecutionID;
+            action.ActionExecutionID = EventActionData.InvalidExecutionID;
+            return action;
+        }
 
+        private static int FindFrameIndexByID(in NativeList<EventFrame> eventFrames, uint frameID)
+        {
+            int first = 0;
+            int last = eventFrames.Length - 1;
+            while (first <= last && frameID != EventStructuralData.InvalidParentFrameID)
+            {
+                int mid = first + ((last - first) >> 1);
+                uint current = eventFrames.ElementAt(mid).ID;
+                if (current == frameID)
+                    return mid;
+                if (current < frameID)
+                    first = mid + 1;
+                else
+                    last = mid - 1;
+            }
             return -1;
         }
 
@@ -651,7 +751,7 @@ namespace Archeus.Battle.Systems.Events
                     if (ActionResolution.Suppress(ref ctx, frame.Event))
                     {
                         frame.Outcome = EventResolutionOutcome.Suppressed;
-                        frame.Completed = true;
+                        CompleteFrame(ref frame, ref ctx);
                         return;
                     }
                     frame.Phase = BattleEventPhase.Resolution;
@@ -672,6 +772,11 @@ namespace Archeus.Battle.Systems.Events
                             ExecutionData = frame.Event.ExecutionData,
                             Validity = frame.Event.Validity,
                             CurrentFrameID = frame.ID,
+                            ExecutionOwner = frame.Event.ExecutionOwner,
+                            DeathAuthorizationOrdinal = frame.Event.DeathAuthorizationOrdinal,
+                            CausalSource = frame.Event.CausalSource,
+                            OriginatingBehaviour = frame.Event.OriginatingBehaviour,
+                            ExecutionProvider = frame.Event.ExecutionProvider,
                         };
 
                         BattleEventResolver.Resolve(frame.Event, ref ctx, in emissionContext);
@@ -692,7 +797,7 @@ namespace Archeus.Battle.Systems.Events
                     if (ActionResolution.Suppress(ref ctx, frame.Event))
                     {
                         frame.Outcome = EventResolutionOutcome.Suppressed;
-                        frame.Completed = true;
+                        CompleteFrame(ref frame, ref ctx);
                         return;
                     }
                     frame.Phase = BattleEventPhase.PostResolution;
@@ -721,7 +826,7 @@ namespace Archeus.Battle.Systems.Events
                     }
 
                     ActionControlProcessor.ApplyFrame(ctx.Entities, ctx.Battle, frame.ID);
-                    frame.Completed = true;
+                    CompleteFrame(ref frame, ref ctx);
 
                     return;
                 }
@@ -743,12 +848,14 @@ namespace Archeus.Battle.Systems.Events
             CollectRequests(ref state, ref ctx, evt, currentFrameID, phase, ref executionList);
             executionList.Sort(new BehaviourExecutionComparer());
 
+            int count = 0;
             for (int i = 0; i < executionList.Length; i++)
             {
-                executionRequestQueue.Add(executionList[i]);
+                var request = executionList[i];
+                if (request.WaitForBoundary == 0) count++;
+                executionRequestQueue.Add(request);
             }
 
-            int count = executionList.Length;
             executionList.Dispose();
             return count;
         }
@@ -756,6 +863,13 @@ namespace Archeus.Battle.Systems.Events
         private void CollectRequests(ref SystemState state, ref BattleContext ctx, BattleEvent evt,
             uint currentFrameID, BattleEventPhase phase, ref NativeList<BehaviourExecutionRequest> executionList)
         {
+            if (evt.Scope == BattleEventScope.Targeted)
+            {
+                CollectTargetedOwner(evt.Source, ref ctx, in evt, currentFrameID, phase, ref executionList);
+                if (evt.Target != evt.Source)
+                    CollectTargetedOwner(evt.Target, ref ctx, in evt, currentFrameID, phase, ref executionList);
+                return;
+            }
             foreach (
                 var (behaviours, owner, entity) in SystemAPI
                     .Query<DynamicBuffer<BehaviourReference>, RefRO<OwnedBattle>>()
@@ -777,61 +891,26 @@ namespace Archeus.Battle.Systems.Events
 
         }
 
-        private bool HasPendingCausalOperationWork(
-            uint operationID,
-            in NativeList<EventFrame> eventFrames,
-            DynamicBuffer<ChainedBattleEvent> chainedEventQueue,
-            DynamicBuffer<BehaviourExecutionRequest> executionRequestQueue,
-            in NativeList<AbilityExecutionContinuation> continuations
-        )
+        private static void CollectTargetedOwner(Entity owner, ref BattleContext ctx, in BattleEvent evt,
+            uint frameID, BattleEventPhase phase, ref NativeList<BehaviourExecutionRequest> results)
         {
-            if (operationID == EventExecutionData.InvalidOperationID)
-            {
-                return false;
-            }
+            if (!ctx.Entities.HasBuffer<BehaviourReference>(owner)
+                || !BattlefieldQueries.Belongs(ctx.Entities, owner, ctx.Battle))
+                return;
+            TriggerCollector.CollectFromEntity(owner, ctx.Entities.GetBuffer<BehaviourReference>(owner, true),
+                ref ctx, in evt, frameID, phase, ref results);
+        }
 
-            for (int i = 0; i < eventFrames.Length; i++)
-            {
-                EventFrame frame = eventFrames[i];
-
-                if (frame.Completed)
-                    continue;
-
-                if (frame.Event.ExecutionData.HasSettlement(operationID))
+        private void CacheCharacterReferences(ref SystemState state, ref BattleContext context)
+        {
+            foreach (var (id, owner, entity) in SystemAPI.Query<RefRO<CardRuntimeID>, RefRO<OwnedBattle>>()
+                .WithAll<CharacterTag>().WithEntityAccess())
+                if (owner.ValueRO.Battle == context.Battle && id.ValueRO.Value != 0
+                    && !context.CharacterReferences.TryAdd(id.ValueRO.Value, entity))
                 {
-                    return true;
+                    ActionQueueService.Fail(context.Entities, context.Battle, SchedulerFailure.EventEngineUnsettled);
+                    return;
                 }
-            }
-
-            for (int i = 0; i < continuations.Length; i++)
-            {
-                AbilityExecutionContinuation continuation = continuations[i];
-
-                if (continuation.BaseEmissionContext.ExecutionData.HasSettlement(operationID))
-                {
-                    return true;
-                }
-            }
-
-            for (int i = 0; i < chainedEventQueue.Length; i++)
-            {
-                if (chainedEventQueue[i].Event.ExecutionData.HasSettlement(operationID))
-                {
-                    return true;
-                }
-            }
-
-            for (int i = 0; i < executionRequestQueue.Length; i++)
-            {
-                if (
-                    executionRequestQueue[i].EmissionContext.ExecutionData.HasSettlement(operationID)
-                )
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private bool HasPendingActionWork(
@@ -849,7 +928,7 @@ namespace Archeus.Battle.Systems.Events
 
             for (int i = 0; i < eventFrames.Length; i++)
             {
-                EventFrame frame = eventFrames[i];
+                ref readonly EventFrame frame = ref eventFrames.ElementAt(i);
 
                 if (frame.Completed)
                     continue;
@@ -898,15 +977,13 @@ namespace Archeus.Battle.Systems.Events
         private bool TryResumeReadyContinuation(
             ref NativeList<AbilityExecutionContinuation> continuations,
             ref NativeList<EventFrame> eventFrames,
-            DynamicBuffer<ChainedBattleEvent> chainedEventQueue,
-            DynamicBuffer<BehaviourExecutionRequest> executionRequestQueue,
-            ref BattleContext ctx,
+            ref BattleContext ctx, uint activeBatch, uint independentBoundary,
             ref int executions
         )
         {
             for (int i = continuations.Length - 1; i >= 0; i--)
             {
-                AbilityExecutionContinuation continuation = continuations[i];
+                ref AbilityExecutionContinuation continuation = ref continuations.ElementAt(i);
 
                 int parentFrameIndex = FindFrameIndexByID(
                     in eventFrames,
@@ -927,41 +1004,37 @@ namespace Archeus.Battle.Systems.Events
                         ctx.Battle,
                         SchedulerFailure.EventEngineUnsettled
                     );
-                    continuations.RemoveAt(i);
+                    RemoveContinuation(ref continuations, i, ref ctx);
                     return true;
                 }
 
                 ref EventFrame parentFrame = ref eventFrames.ElementAt(parentFrameIndex);
 
+                if (!InActiveBoundary(activeBatch, independentBoundary, in continuation.BaseEmissionContext.ExecutionData))
+                    continue;
                 Entity behaviourOwner = continuation.Frame.BehaviourOwner;
+                bool waiting = ctx.Work.HasOperation(continuation.WaitingOperationID);
 
                 // Waiting for an operation imposes ordering. The VM tail still belongs
                 // to the scope in which it started, regardless of that operation's verdict.
-                if (parentFrame.Completed
-                    || CausalValidity.State(ctx.Entities, ctx.Battle, continuation.BaseEmissionContext.Validity) == ValidityState.Invalid
-                    || (continuation.BehaviourStateIndex >= 0 && SuppressedReaction.Matches(
-                        ctx.Entities, behaviourOwner, parentFrame.Event.Type, continuation.Frame.Phase)))
+                // Revalidate the parent and registration even while the operation is pending.
+                if ((parentFrame.Completed && !continuation.Detached)
+                    || !BehaviourExecutor.TryResolve(continuation.Request, in parentFrame.Event, ref ctx, out int stateIndex, out var instance, resuming: true)
+                    || (!continuation.Request.IsActionProgram && SuppressedReaction.Matches(
+                        ctx.Entities, behaviourOwner, parentFrame.Event.Type, continuation.Frame.Phase))
+                    || (!waiting && CausalValidity.State(ctx.Entities, ctx.Battle,
+                        continuation.BaseEmissionContext.Validity) == ValidityState.Invalid))
                 {
                     UnblockVMContinuation(ref parentFrame);
-                    continuations.RemoveAt(i);
+                    RemoveContinuation(ref continuations, i, ref ctx);
                     return true;
                 }
 
-                if (
-                    HasPendingCausalOperationWork(
-                        continuation.WaitingOperationID,
-                        in eventFrames,
-                        chainedEventQueue,
-                        executionRequestQueue,
-                        in continuations
-                    )
-                )
-                {
+                if (waiting)
                     continue;
-                }
 
                 if (
-                    continuation.BehaviourStateIndex >= 0
+                    !continuation.Request.IsActionProgram
                     && !behaviourStateLookup.HasBuffer(behaviourOwner)
                 )
                 {
@@ -977,7 +1050,7 @@ namespace Archeus.Battle.Systems.Events
                     );
                     UnblockVMContinuation(ref parentFrame);
 
-                    continuations.RemoveAt(i);
+                    RemoveContinuation(ref continuations, i, ref ctx);
 
                     return true;
                 }
@@ -998,7 +1071,9 @@ namespace Archeus.Battle.Systems.Events
 
                 if (++executions > MAX_EXECUTIONS)
                 {
-                    ActionQueueService.Fail(ctx.Entities, ctx.Battle, SchedulerFailure.EventEngineUnsettled);
+                    FailExecutionLimit(ref ctx, in parentFrame.Event,
+                        continuation.BaseEmissionContext.OriginatingBehaviour, behaviourOwner,
+                        continuation.Frame.ProgramIndex, continuation.WaitingOperationID);
                     return true;
                 }
 
@@ -1006,7 +1081,9 @@ namespace Archeus.Battle.Systems.Events
                     ref continuation,
                     ref parentFrame.Event,
                     ref ctx,
-                    stateBuffer
+                    stateBuffer,
+                    stateIndex,
+                    in instance
                 );
 
                 if (result.Status == AbilityExecutionStatus.Yielded)
@@ -1020,8 +1097,6 @@ namespace Archeus.Battle.Systems.Events
 
                     continuation.WaitingOperationID = result.WaitingOperationID;
 
-                    continuations[i] = continuation;
-
                     return true;
                 }
                 if (result.Status == AbilityExecutionStatus.Aborted)
@@ -1030,6 +1105,10 @@ namespace Archeus.Battle.Systems.Events
                         ctx.Battle,
                         SchedulerFailure.EventEngineUnsettled
                     );
+                if (continuation.Request.IsActionProgram && result.Status == AbilityExecutionStatus.Completed)
+                    ActionResolution.MarkProgramFinished(ref ctx, parentFrame.Event.ActionData.ActionExecutionID);
+                if (continuation.Detached && result.Status == AbilityExecutionStatus.Completed)
+                    ActionControlProcessor.ApplyFrame(ctx.Entities, ctx.Battle, parentFrame.ID);
                 // Completed OR Aborted. Aborted execution halts the battle; it cannot report success.
                 UnblockVMContinuation(ref parentFrame);
 
@@ -1040,7 +1119,7 @@ namespace Archeus.Battle.Systems.Events
                         + $"Program={continuation.Frame.ProgramIndex}"
                 );
 
-                continuations.RemoveAt(i);
+                RemoveContinuation(ref continuations, i, ref ctx);
 
                 return true;
             }
@@ -1079,9 +1158,8 @@ namespace Archeus.Battle.Systems.Events
             }
         }
 
-        private bool IsExecutionRequestBlocked(
-            in NativeList<EventFrame> eventFrames,
-            in BehaviourExecutionRequest request
+        private static bool IsExecutionRequestBlocked(
+            in NativeList<EventFrame> eventFrames, in BehaviourExecutionRequest request
         )
         {
             int parentIndex = FindFrameIndexByID(
@@ -1092,8 +1170,11 @@ namespace Archeus.Battle.Systems.Events
             if (parentIndex < 0)
                 return false;
 
-            EventFrame parent = eventFrames[parentIndex];
-            return !parent.Completed && (parent.Phase == BattleEventPhase.Interception || parent.PendingVMContinuations > 0);
+            ref readonly EventFrame parent = ref eventFrames.ElementAt(parentIndex);
+            // Requests on this frame retain their existing phase order. Work on a nested
+            // event has its own frame, even when it uses the same behaviour registration.
+            return !parent.Completed
+                && (parent.Phase == BattleEventPhase.Interception || parent.PendingVMContinuations > 0);
         }
 
         private void UnblockVMContinuation(ref EventFrame parentFrame)
@@ -1111,6 +1192,30 @@ namespace Archeus.Battle.Systems.Events
             }
 
             parentFrame.PendingVMContinuations--;
+        }
+
+        private static void FailExecutionLimit(ref BattleContext ctx, in BattleEvent evt,
+            BehaviourProvenance behaviour, Entity owner, int programIndex = -1, uint waitingOperation = 0)
+        {
+            ref var registry = ref ctx.BattleRegistryReference.Value;
+            if (programIndex < 0 && behaviour.IsSet)
+                for (int i = 0; i < registry.Behaviours.Length; i++)
+                {
+                    ref var definition = ref registry.Behaviours[i];
+                    if (definition.ID != behaviour.DefinitionID || (uint)behaviour.TriggerIndex >= (uint)definition.Triggers.Length)
+                        continue;
+                    programIndex = definition.Triggers[behaviour.TriggerIndex].VMProgramIndex;
+                    break;
+                }
+            uint programID = (uint)programIndex < (uint)registry.AbilityPrograms.Length
+                ? registry.AbilityPrograms[programIndex].ID : 0;
+            Logging.Warn(LogCategory.Event, $"Event execution limit ({MAX_EXECUTIONS}) exceeded in battle {ctx.BattleID}. "
+                + $"Event={evt.Type}, owner={ActionOrderPublication.RuntimeID(ctx.Entities, owner)}, "
+                + $"behaviour={behaviour.DefinitionID:X8}, instance={behaviour.InstanceID}, "
+                + $"trigger={(behaviour.IsSet ? behaviour.TriggerIndex : -1)}, program={programID:X8}, "
+                + $"action={evt.ActionData.ActionExecutionID}, operation={evt.ExecutionData.OperationID}, "
+                + $"waitingOperation={waitingOperation}.");
+            ActionQueueService.Fail(ctx.Entities, ctx.Battle, SchedulerFailure.EventExecutionLimit);
         }
 
         private static bool CanAllocateFrames(RefRW<BattleEventFrameIDCounter> counter, int count, ref BattleContext ctx)

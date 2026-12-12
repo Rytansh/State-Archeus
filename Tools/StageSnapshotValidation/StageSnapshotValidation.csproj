@@ -6,6 +6,12 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="MemoryLookupBenchmark.cs" />
+    <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/GameplayMemoryIndexTests.cs" Link="GameplayMemoryIndexTests.cs" />
+    <Compile Include="../../Assets/Core/Utilities/Authoring/GameplayMemorySymbols.cs" Link="GameplayMemorySymbols.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/Memory/GameplayMemoryIndex.cs" Link="GameplayMemoryIndex.cs" />
+    <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/GameplayValueTests.cs" Link="GameplayValueTests.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/Memory/GameplayValue.cs" Link="GameplayValue.cs" />
     <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/InterceptionPolicyTests.cs" Link="InterceptionPolicyTests.cs" />
     <Compile Include="../../Assets/Battle/Simulation/EventEngine/Events/Processing/InterceptionPolicy.cs" Link="InterceptionPolicy.cs" />
     <Compile Include="../../Assets/Battle/Simulation/EventEngine/Events/Model/Data/BattleEventType.cs" Link="BattleEventType.cs" />

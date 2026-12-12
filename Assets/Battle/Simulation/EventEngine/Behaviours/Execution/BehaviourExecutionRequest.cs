@@ -10,10 +10,13 @@ namespace Archeus.Battle.Buffers.VM
         public int TriggerIndex;
         public int Priority;
         public int RegistrationIndex;
+        public uint RegistrationRevision;
+        public uint OwnerDeathOrdinal;
         public bool IsActionProgram;
         public BattleEventPhase Phase;
         public float Initiative;
         public int ProgramIndex;
+        public uint WaitForBoundary;
 
         public Entity Owner;
         public uint OwnerRuntimeID;

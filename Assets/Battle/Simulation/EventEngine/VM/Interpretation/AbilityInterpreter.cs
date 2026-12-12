@@ -15,7 +15,9 @@ namespace Archeus.Battle.VM.Execution
 {
     public static class AbilityInterpreter
     {
-        private const int MAX_VM_STEPS = 256;
+        // One pass over 256 authored keys can take about 20 instructions per record.
+        // The independent event-drain budget still limits chains of gameplay operations.
+        private const int MAX_VM_STEPS = 8192;
 
         public static AbilityExecutionResult Execute(
             ref AbilityExecutionFrame frame,
@@ -34,7 +36,12 @@ namespace Archeus.Battle.VM.Execution
                     return AbilityExecutionResult.Aborted;
                 if (++frame.StepsExecuted > MAX_VM_STEPS)
                 {
-                    Logging.Warn(LogCategory.VM, "VM exceeded maximum instruction count.");
+                    var source = context.EmissionContext.OriginatingBehaviour;
+                    Logging.Warn(LogCategory.VM, $"VM instruction limit ({MAX_VM_STEPS}) exceeded. "
+                        + $"Program={program.ID:X8}, instruction={frame.InstructionPointer + 1}, "
+                        + $"owner={frame.ControlOwnerID}, behaviour={source.DefinitionID:X8}, "
+                        + $"trigger={(source.IsSet ? source.TriggerIndex : -1)}, event={evt.Type}, "
+                        + $"action={evt.ActionData.ActionExecutionID}, operation={evt.ExecutionData.OperationID}.");
 
                     return AbilityExecutionResult.Aborted;
                 }
@@ -61,6 +68,8 @@ namespace Archeus.Battle.VM.Execution
                 );
 
                 if (frame.Faulted) return AbilityExecutionResult.Aborted;
+                if ((instruction.Flags & AbilityInstructionFlags.GameplayOperation) != 0)
+                    frame.LastOperationID = operationID;
 
                 switch (instruction.Opcode)
                 {
@@ -94,6 +103,13 @@ namespace Archeus.Battle.VM.Execution
                         {
                             EventValueType.DamageBase => evt.Payload.Damage.BaseDamage,
                             EventValueType.DamageFinal => evt.Payload.Damage.FinalDamage,
+                            EventValueType.HealthLost => evt.Payload.Damage.HealthLost,
+                            EventValueType.HealingRequested => evt.Payload.Healing.Requested,
+                            EventValueType.HealthRestored => evt.Payload.Healing.Restored,
+                            EventValueType.HealingUnapplied => evt.Payload.Healing.Unapplied,
+                            EventValueType.HealingHealthBefore => evt.Payload.Healing.HealthBefore,
+                            EventValueType.HealingHealthAfter => evt.Payload.Healing.HealthAfter,
+                            EventValueType.HealingMaxHealth => evt.Payload.Healing.MaxHealth,
                             EventValueType.DamageMultiplier => evt.Payload.Damage.AttackMultiplier,
                             _ => 0f,
                         };
@@ -101,6 +117,51 @@ namespace Archeus.Battle.VM.Execution
                         Push(ref frame, value);
                         break;
                     }
+
+                    case AbilityOpcode.PushInt:
+                        PushValue(ref frame, GameplayValue.FromInteger(instruction.A));
+                        break;
+                    case AbilityOpcode.PushBool:
+                        PushValue(ref frame, GameplayValue.FromBoolean(instruction.A != 0));
+                        break;
+                    case AbilityOpcode.PushRef:
+                        PushValue(ref frame, GameplayMemoryVm.ReadReference((GameplayReference)instruction.A, in frame, ref context, in evt));
+                        break;
+                    case AbilityOpcode.ToFloat:
+                    {
+                        var value = PopValue(ref frame);
+                        if (value.Type != GameplayValueType.Integer)
+                            return AbilityExecutionResult.Aborted;
+                        Push(ref frame, value.Integer);
+                        break;
+                    }
+                    case AbilityOpcode.SelectReference:
+                    {
+                        var reference = PopValue(ref frame);
+                        if (!GameplayMemoryVm.SelectReference(ref frame, ref context, reference))
+                            return AbilityExecutionResult.Aborted;
+                        break;
+                    }
+                    case AbilityOpcode.PushActionTotal:
+                    case AbilityOpcode.PushActionTargetTotal:
+                        PushValue(ref frame, GameplayMemoryVm.ReadActionTotal((ActionTotal)instruction.A,
+                            instruction.Opcode == AbilityOpcode.PushActionTargetTotal, in evt, ref frame, ref context));
+                        break;
+                    case AbilityOpcode.LoadMemory:
+                    case AbilityOpcode.StoreMemory:
+                    case AbilityOpcode.ResetMemory:
+                    case AbilityOpcode.LoadKeyed:
+                    case AbilityOpcode.StoreKeyed:
+                    case AbilityOpcode.HasKey:
+                    case AbilityOpcode.RemoveKey:
+                    case AbilityOpcode.NextKey:
+                    case AbilityOpcode.ClearKeys:
+                        if (!GameplayMemoryVm.Execute(in instruction, ref frame, ref context, in evt))
+                        {
+                            Logging.Warn(LogCategory.VM, $"Invalid memory access in program {program.ID:X8}, instruction {frame.InstructionPointer + 1}.");
+                            return AbilityExecutionResult.Aborted;
+                        }
+                        break;
 
                     case AbilityOpcode.LoadState:
                     {
@@ -176,88 +237,33 @@ namespace Archeus.Battle.VM.Execution
                         break;
                     }
 
-                    // MATH OPERATION OPCODES //
                     case AbilityOpcode.Add:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a + b);
-                        break;
-                    }
-
                     case AbilityOpcode.Sub:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a - b);
-                        break;
-                    }
-
                     case AbilityOpcode.Mul:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a * b);
-                        break;
-                    }
-
                     case AbilityOpcode.Div:
                     {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a / b);
+                        var b = PopValue(ref frame);
+                        var a = PopValue(ref frame);
+                        if (!GameplayValue.TryArithmetic(instruction.Opcode, a, b, out var value))
+                            return AbilityExecutionResult.Aborted;
+                        PushValue(ref frame, value);
                         break;
                     }
 
-                    // COMPARISON OPCODES //
                     case AbilityOpcode.Equal:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a == b ? 1f : 0f);
-                        break;
-                    }
-
+                    case AbilityOpcode.NotEqual:
                     case AbilityOpcode.Greater:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a > b ? 1f : 0f);
-                        break;
-                    }
-
                     case AbilityOpcode.GreaterEqual:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        float result = a >= b ? 1f : 0f;
-
-                        Push(ref frame, result);
-                        break;
-                    }
-
                     case AbilityOpcode.Less:
-                    {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a < b ? 1f : 0f);
-                        break;
-                    }
-
                     case AbilityOpcode.LessEqual:
                     {
-                        float b = Pop(ref frame);
-                        float a = Pop(ref frame);
-
-                        Push(ref frame, a <= b ? 1f : 0f);
+                        var b = PopValue(ref frame);
+                        var a = PopValue(ref frame);
+                        var comparison = instruction.Opcode == AbilityOpcode.NotEqual ? MemoryComparison.NotEqual
+                            : (MemoryComparison)(instruction.Opcode - AbilityOpcode.Equal);
+                        if (!a.TryCompare(b, comparison, out bool matched))
+                            return AbilityExecutionResult.Aborted;
+                        PushValue(ref frame, GameplayValue.FromBoolean(matched));
                         break;
                     }
 
@@ -275,6 +281,43 @@ namespace Archeus.Battle.VM.Execution
                         );
                         break;
                     }
+                    case AbilityOpcode.PushOperationSucceeded:
+                    case AbilityOpcode.PushOperationTargetSucceeded:
+                    case AbilityOpcode.PushOperationHealthRestored:
+                    case AbilityOpcode.PushOperationTargetHealthRestored:
+                    {
+                        uint targetID = 0;
+                        if (instruction.Opcode is AbilityOpcode.PushOperationTargetSucceeded or AbilityOpcode.PushOperationTargetHealthRestored)
+                        {
+                            var target = PopValue(ref frame);
+                            if (target.Type != GameplayValueType.Character || target.ID == 0)
+                                return AbilityExecutionResult.Aborted;
+                            targetID = (uint)target.ID;
+                        }
+                        bool committed = context.OperationResults.TryRead(frame.LastOperationID, targetID, out var result);
+                        if (instruction.Opcode is AbilityOpcode.PushOperationSucceeded or AbilityOpcode.PushOperationTargetSucceeded)
+                            PushValue(ref frame, GameplayValue.FromBoolean(committed));
+                        else
+                            Push(ref frame, result.HealthRestored);
+                        break;
+                    }
+                    case AbilityOpcode.PushTargetStat:
+                    {
+                        float value = 0f;
+                        if (frame.Targets.Length != 0 && context.CharacterStatsLookup.HasComponent(frame.Targets[0]))
+                        {
+                            var stats = new BattleContext
+                            {
+                                StatsLookup = context.CharacterStatsLookup,
+                                EffectLookup = context.EffectLookup,
+                                BattleRegistryReference = context.ContentRegistry,
+                            };
+                            value = Archeus.Battle.Stats.StatResolver.Resolve(frame.Targets[0],
+                                (Archeus.Battle.Data.Effects.StatType)instruction.A, ref stats);
+                        }
+                        Push(ref frame, value);
+                        break;
+                    }
                     case AbilityOpcode.PushInheritedStat:
                     {
                         float value = 0;
@@ -290,8 +333,40 @@ namespace Archeus.Battle.VM.Execution
                         break;
                     }
 
-                    case AbilityOpcode.DealDamage:
+                    case AbilityOpcode.Heal:
+                    case AbilityOpcode.Revive:
                     {
+                        float amount = Pop(ref frame);
+                        if (frame.Faulted || amount <= 0 || instruction.A is < 0 or > (int)HealthAmount.FractionOfMax)
+                            return AbilityExecutionResult.Aborted;
+                        foreach (Entity target in frame.Targets)
+                        {
+                            if (!AbilityInterpreterTooling.CanAffectTarget(in context, target, instruction.Opcode))
+                                continue;
+                            BattleEventEmitter.EmitContinuationEvent(new BattleEvent
+                            {
+                                Type = instruction.Opcode == AbilityOpcode.Heal
+                                    ? BattleEventType.HealingRequested : BattleEventType.RevivalRequested,
+                                Scope = BattleEventScope.Targeted,
+                                Source = frame.GameplaySource,
+                                Target = target,
+                                Payload = new EventPayload
+                                {
+                                    Lifecycle = new LifecyclePayload
+                                    {
+                                        Health = amount,
+                                        HealthIsFraction = instruction.A == (int)HealthAmount.FractionOfMax,
+                                    },
+                                },
+                            }, ref context.ChainedEventQueue, in instructionEmissionContext);
+                        }
+                        break;
+                    }
+
+                    case AbilityOpcode.DealDamage:
+                    case AbilityOpcode.DealFlatDamage:
+                    {
+                        bool flat = instruction.Opcode == AbilityOpcode.DealFlatDamage;
                         float multiplier = Pop(ref frame);
                         if (
                             frame.Faulted
@@ -303,19 +378,23 @@ namespace Archeus.Battle.VM.Execution
 
                         foreach (Entity target in frame.Targets)
                         {
+                            if (!AbilityInterpreterTooling.CanAffectTarget(in context, target, instruction.Opcode))
+                                continue;
                             BattleEventEmitter.EmitContinuationEvent(
                                 new BattleEvent
                                 {
                                     Type = BattleEventType.DamageRequested,
                                     Scope = BattleEventScope.Targeted,
-                                    Source = frame.Source,
+                                    Source = frame.GameplaySource,
                                     Target = target,
 
                                     Payload = new EventPayload
                                     {
                                         Damage = new DamagePayload
                                         {
-                                            AttackMultiplier = multiplier,
+                                            AttackMultiplier = flat ? 1 : multiplier,
+                                            BaseDamage = flat ? multiplier : 0,
+                                            IsFlat = flat,
                                         },
                                     },
                                 },
@@ -343,12 +422,14 @@ namespace Archeus.Battle.VM.Execution
 
                         foreach (Entity target in frame.Targets)
                         {
+                            if (!AbilityInterpreterTooling.CanAffectTarget(in context, target, instruction.Opcode))
+                                continue;
                             BattleEventEmitter.EmitContinuationEvent(
                                 new BattleEvent
                                 {
                                     Type = BattleEventType.EffectApplicationRequested,
                                     Scope = BattleEventScope.Targeted,
-                                    Source = frame.Source,
+                                    Source = frame.GameplaySource,
                                     Target = target,
                                     Payload = new EventPayload
                                     {
@@ -412,8 +493,9 @@ namespace Archeus.Battle.VM.Execution
 
                     case AbilityOpcode.JumpIfFalse:
                     {
-                        float cond = Pop(ref frame);
-                        if (cond == 0f)
+                        bool cond = PopCondition(ref frame);
+                        if (frame.Faulted) return AbilityExecutionResult.Aborted;
+                        if (!cond)
                         {
                             frame.InstructionPointer = instruction.A;
                             continue;
@@ -423,9 +505,10 @@ namespace Archeus.Battle.VM.Execution
 
                     case AbilityOpcode.JumpIfTrue:
                     {
-                        float cond = Pop(ref frame);
+                        bool cond = PopCondition(ref frame);
 
-                        if (cond != 0f)
+                        if (frame.Faulted) return AbilityExecutionResult.Aborted;
+                        if (cond)
                         {
                             frame.InstructionPointer = instruction.A;
                             continue;
@@ -471,47 +554,57 @@ namespace Archeus.Battle.VM.Execution
             return AbilityExecutionResult.Completed;
         }
 
-        private static void Push(ref AbilityExecutionFrame frame, float value)
+        private static void Push(ref AbilityExecutionFrame frame, float value) =>
+            PushValue(ref frame, GameplayValue.FromFloat(value));
+
+        internal static void PushValue(ref AbilityExecutionFrame frame, GameplayValue value)
         {
-            if (
-                frame.Stack.Length >= frame.Stack.Capacity
-                || float.IsNaN(value)
-                || float.IsInfinity(value)
-            )
+            if (frame.Stack.Length >= frame.Stack.Capacity || !value.IsValid)
             {
                 frame.Faulted = true;
-                Logging.Warn(LogCategory.VM, "VM stack overflow.");
+                Logging.Warn(LogCategory.VM, "VM stack overflow or invalid value.");
                 return;
             }
             frame.Stack.Add(value);
         }
 
-        private static float Pop(ref AbilityExecutionFrame frame)
+        internal static GameplayValue PopValue(ref AbilityExecutionFrame frame)
         {
             if (frame.Stack.Length == 0)
             {
                 frame.Faulted = true;
                 Logging.Warn(LogCategory.VM, "VM stack underflow.");
-                return 0;
+                return default;
             }
-
             int last = frame.Stack.Length - 1;
-            float value = frame.Stack[last];
+            var value = frame.Stack[last];
             frame.Stack.RemoveAt(last);
-
             return value;
         }
 
-        private static float Peek(ref AbilityExecutionFrame frame)
+        private static float Pop(ref AbilityExecutionFrame frame)
         {
-            if (frame.Stack.Length == 0)
-            {
-                frame.Faulted = true;
-                Logging.Warn(LogCategory.VM, "VM stack underflow.");
-                return 0;
-            }
+            var value = PopValue(ref frame);
+            if (value.Type == GameplayValueType.Float)
+                return value.Float;
+            // Existing float slots and programs can still consume comparison results.
+            if (value.Type == GameplayValueType.Boolean)
+                return value.ID != 0 ? 1f : 0f;
+            frame.Faulted = true;
+            return 0;
+        }
 
-            return frame.Stack[frame.Stack.Length - 1];
+        private static bool PopCondition(ref AbilityExecutionFrame frame)
+        {
+            var value = PopValue(ref frame);
+            if (value.Type == GameplayValueType.Boolean)
+                return value.ID != 0;
+            if (value.Type == GameplayValueType.Float)
+                return value.Float != 0;
+            if (value.Type == GameplayValueType.Integer)
+                return value.Integer != 0;
+            frame.Faulted = true;
+            return false;
         }
     }
 }

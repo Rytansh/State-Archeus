@@ -94,7 +94,8 @@ namespace Archeus.Battle.Scheduling
                         : (CharacterActionType)instruction.B == CharacterActionType.FollowUpAttack
                             ? ActionOrigin.FollowUp
                         : ActionOrigin.Passive,
-                    CausingExecutionID = interruption ? interrupted.OriginalAction.ActionExecutionID : evt.ActionData.ActionExecutionID,
+                    CausingExecutionID = interruption ? interrupted.OriginalAction.ActionExecutionID
+                        : evt.ActionData.HasActionContext ? evt.ActionData.ActionExecutionID : evt.ActionData.CausingExecutionID,
                 },
             };
             if (ActionQueueAlgorithms.InsertsAutomaticAttempt(kind))

@@ -1,4 +1,5 @@
 using Archeus.Battle.Data.Events;
+using Archeus.Battle.Events.Resolvers;
 using Archeus.Battle.Data.VM;
 using Archeus.Battle.Events.Context;
 using Archeus.Battle.Runtime;
@@ -21,7 +22,14 @@ namespace Archeus.Battle.VM.Execution
             operationID = EventExecutionData.InvalidOperationID;
             AbilityInstructionFlags flags = instruction.Flags;
             if ((flags & AbilityInstructionFlags.GameplayOperation) == 0) return false;
-            if (frame.Targets.Length == 0) return false;
+            bool hasTarget = false;
+            foreach (Entity target in frame.Targets)
+                if (CanAffectTarget(in context, target, instruction.Opcode))
+                {
+                    hasTarget = true;
+                    break;
+                }
+            if (!hasTarget) return false;
             operationID = OperationIDAllocator.Allocate(context.OperationCounter, context.CausalScopes, ref operationContext.Validity);
             if (operationID == EventExecutionData.InvalidOperationID)
             {
@@ -43,6 +51,14 @@ namespace Archeus.Battle.VM.Execution
             }
             operationContext.ExecutionData.OperationID = operationID;
             return true;
+        }
+
+        public static bool CanAffectTarget(in AbilityExecutionContext context, Entity target, AbilityOpcode opcode)
+        {
+            if (!BattlefieldQueries.Belongs(context.Entities, target, context.Battle))
+                return false;
+            bool dead = CharacterLifecycle.IsDead(context.Entities, target);
+            return opcode == AbilityOpcode.Revive ? dead : !dead;
         }
 
         public static void SelectTargets(ref AbilityExecutionFrame frame, ref AbilityExecutionContext context,

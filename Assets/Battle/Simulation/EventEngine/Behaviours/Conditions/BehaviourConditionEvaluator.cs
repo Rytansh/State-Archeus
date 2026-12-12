@@ -1,6 +1,8 @@
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Data.Events;
+using Archeus.Battle.Components.Ownership;
+using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Events.Context;
 using Archeus.Content.Blobs;
 using Archeus.Battle.Components.Combat;
@@ -17,9 +19,9 @@ namespace Archeus.Battle.VM.Execution
     {
         public static bool Evaluate(
             Entity conditionOwner,
-            BattleEvent tiedEvent,
+            in BattleEvent tiedEvent,
             ref BattleContext ctx,
-            ref BehaviourTriggerBlob trigger, uint behaviourID, int registrationIndex
+            ref BehaviourTriggerBlob trigger, uint behaviourID, uint ownerID, int registrationIndex, in BehaviourReference instance
         )
         {
             if (trigger.Conditions.Length == 0)
@@ -33,10 +35,8 @@ namespace Archeus.Battle.VM.Execution
                 ref EventConditionBlob condition = ref trigger.Conditions[i];
 
                 bool result = EvaluateSingleCondition(
-                    conditionOwner, behaviourID, registrationIndex,
-                    condition,
-                    tiedEvent,
-                    ref ctx
+                    conditionOwner, behaviourID, ownerID, registrationIndex, in instance,
+                    in condition, in tiedEvent, ref ctx, !TriggerCollector.IsDeferred(ref trigger, tiedEvent.Type)
                 );
                 Logging.Info(LogCategory.VM, $"Condition {condition.Type} → {result}");
                 if (!result)
@@ -47,15 +47,81 @@ namespace Archeus.Battle.VM.Execution
             return true;
         }
 
+        internal static bool EvaluateLiveMemory(Entity owner, uint ownerID, int order,
+            in BehaviourReference instance, in BattleEvent evt, ref BattleContext context, ref BehaviourTriggerBlob trigger)
+        {
+            for (int i = 0; i < trigger.Conditions.Length; i++)
+            {
+                ref var condition = ref trigger.Conditions[i];
+                if (IsMemory(condition.Type) && !EvaluateMemory(owner, ownerID, order, in instance, in condition,
+                    in evt, ref context, !TriggerCollector.IsDeferred(ref trigger, evt.Type)))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool IsMemory(ConditionType type) => type is ConditionType.MemoryCompare
+            or ConditionType.MemoryKeyCompare or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey;
+
+        private static bool EvaluateMemory(Entity owner, uint ownerID, int order, in BehaviourReference instance,
+            in EventConditionBlob condition, in BattleEvent evt, ref BattleContext context, bool useLiveAction)
+        {
+            var store = new GameplayMemoryStore(context.Entities, context.Battle);
+            ulong scope = GameplayMemoryVm.ResolveScope(store, context.ActionExecutionStates, ownerID, order,
+                in instance, condition.MemoryBinding, in evt, useLiveAction: useLiveAction);
+            bool keyed = condition.Type != ConditionType.MemoryCompare;
+            uint key = keyed ? ActionOrderPublication.RuntimeID(context.Entities, ResolveTargetEntity(owner, condition, evt)) : 0;
+            if (!store.TryRead(scope, condition.MemoryVariable, condition.MemoryType, key, keyed, out var value, out bool exists))
+                return false;
+            return condition.Type switch
+            {
+                ConditionType.MemoryHasKey => exists,
+                ConditionType.MemoryMissingKey => !exists,
+                _ => value.TryCompare(condition.MemoryOperand, condition.MemoryComparison, out bool result) && result,
+            };
+        }
+
         private static bool EvaluateSingleCondition(
-            Entity conditionOwner, uint behaviourID, int registrationIndex,
-            EventConditionBlob condition,
-            BattleEvent tiedEvent,
-            ref BattleContext ctx
+            Entity conditionOwner, uint behaviourID, uint ownerID, int registrationIndex, in BehaviourReference instance,
+            in EventConditionBlob condition, in BattleEvent tiedEvent,
+            ref BattleContext ctx, bool useLiveAction
         )
         {
+            if (IsMemory(condition.Type))
+                return EvaluateMemory(conditionOwner, ownerID, registrationIndex, in instance,
+                    in condition, in tiedEvent, ref ctx, useLiveAction);
             switch (condition.Type)
             {
+                case ConditionType.FromOwnOrigin:
+                    return tiedEvent.Provider.IsSet && instance.Provider.Equals(tiedEvent.Provider);
+                case ConditionType.FromOwnBehaviour:
+                case ConditionType.FromOwnTrigger:
+                case ConditionType.NotFromOwnBehaviour:
+                case ConditionType.NotFromOwnTrigger:
+                {
+                    var source = tiedEvent.OriginatingBehaviour;
+                    bool matches = source.IsSet && source.DefinitionID == behaviourID
+                        && source.InstanceID == BehaviourRegistration.Identity(ownerID, registrationIndex);
+                    if (condition.Type is ConditionType.FromOwnTrigger or ConditionType.NotFromOwnTrigger)
+                        matches &= (uint)source.TriggerIndex == condition.ReferenceID;
+                    return condition.Type is ConditionType.NotFromOwnTrigger or ConditionType.NotFromOwnBehaviour
+                        ? !matches : matches;
+                }
+                case ConditionType.FromBehaviourDefinition:
+                case ConditionType.NotFromBehaviourDefinition:
+                {
+                    var source = tiedEvent.OriginatingBehaviour;
+                    bool matches = source.IsSet && source.DefinitionID == condition.ReferenceID;
+                    return condition.Type == ConditionType.FromBehaviourDefinition ? matches : !matches;
+                }
+                case ConditionType.OwnerOnField:
+                    return BattlefieldQueries.IsParticipant(ctx.Entities, conditionOwner, ctx.Battle);
+                case ConditionType.ActiveTurnIsAlly:
+                case ConditionType.ActiveTurnIsEnemy:
+                    return (tiedEvent.Type is BattleEventType.TurnStarted or BattleEventType.TurnEnded)
+                        && tiedEvent.Payload.Flow.HasTurn
+                        && BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, conditionOwner, out var side)
+                        && (side == tiedEvent.Payload.Flow.TurnSide) == (condition.Type == ConditionType.ActiveTurnIsAlly);
                 case ConditionType.InterruptedEventTypeEquals:
                     return tiedEvent.Type == BattleEventType.InterruptionOccurred
                         && (uint)tiedEvent.Payload.Interruption.InterruptedType == condition.ReferenceID;
@@ -78,8 +144,7 @@ namespace Archeus.Battle.VM.Execution
                         && origin.RegistrationIndex == registrationIndex
                         && (condition.Type == ConditionType.FromInterceptionTrigger
                             ? origin.TriggerIndex : origin.ResponseTriggerIndex) == condition.ReferenceID
-                        && ctx.CardRuntimeIDLookup.HasComponent(conditionOwner)
-                        && ctx.CardRuntimeIDLookup[conditionOwner].Value == origin.OwnerRuntimeID;
+                        && ownerID == origin.OwnerRuntimeID;
                 case ConditionType.CanAttemptAutomaticAction:
                     var action = new PlannedAction
                     {
@@ -137,8 +202,13 @@ namespace Archeus.Battle.VM.Execution
                     return ctx.Entities.HasComponent<HeldSuperchargedEnergy>(targetEntity)
                         && ctx.Entities.GetComponentData<HeldSuperchargedEnergy>(targetEntity).Value >= condition.Value;
                 case ConditionType.ActionTypeEquals:
-                    var action = tiedEvent.Type == BattleEventType.InterruptionOccurred
-                        ? tiedEvent.Payload.Interruption.OriginalAction : tiedEvent.ActionData;
+                    var action = tiedEvent.Type switch
+                    {
+                        BattleEventType.InterruptionOccurred => tiedEvent.Payload.Interruption.OriginalAction,
+                        BattleEventType.DeathRequested or BattleEventType.DeathResolved or BattleEventType.EntityKilled
+                            => tiedEvent.Payload.Lifecycle.CausingAction,
+                        _ => tiedEvent.ActionData,
+                    };
                     return (uint)action.ActionType == condition.ReferenceID;
                 case ConditionType.HPBelowPercent:
                 {
@@ -217,7 +287,10 @@ namespace Archeus.Battle.VM.Execution
 
                 case ConditionTarget.Target:
                     if (tiedEvent.Scope == BattleEventScope.Global && tiedEvent.Type != BattleEventType.InterruptionOccurred
-                        && tiedEvent.Type != BattleEventType.ActionAttemptStarted)
+                        && tiedEvent.Type != BattleEventType.ActionAttemptStarted
+                        && tiedEvent.Type != BattleEventType.ActionCompleted
+                        && tiedEvent.Type != BattleEventType.DeathRequested && tiedEvent.Type != BattleEventType.DeathResolved
+                        && tiedEvent.Type != BattleEventType.EntityKilled && tiedEvent.Type != BattleEventType.EntityRevived)
                     {
                         Logging.Warn(
                             LogCategory.VM,

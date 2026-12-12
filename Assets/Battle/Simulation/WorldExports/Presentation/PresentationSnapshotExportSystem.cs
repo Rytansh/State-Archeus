@@ -12,6 +12,7 @@ using Archeus.Core.Debugging;
 using Archeus.Game.Bootstrap;
 using Unity.Collections;
 using Unity.Entities;
+using Archeus.Battle.Events.Resolvers;
 
 namespace Archeus.Battle.Systems.Presentation
 {
@@ -420,7 +421,8 @@ namespace Archeus.Battle.Systems.Presentation
             state = PresentationStateBuilder.BuildCharacter(
                 in runtimeID,
                 in stats,
-                in currentHealth
+                in currentHealth,
+                !CharacterLifecycle.IsDead(EntityManager, character)
             );
 
             return true;
