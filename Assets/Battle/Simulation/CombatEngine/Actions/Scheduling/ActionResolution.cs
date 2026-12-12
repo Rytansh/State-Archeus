@@ -71,7 +71,14 @@ namespace Archeus.Battle.Scheduling
                 ctx.ActionExecutionStates[index] = state;
                 return;
             }
-            if (ActionQueueService.IsRestricted(em, ctx.Battle, action, action.Origin == ActionOrigin.PlayerPlanned))
+            if (
+                ActionQueueService.IsRestricted(
+                    em,
+                    ctx.Battle,
+                    action,
+                    action.Origin == ActionOrigin.PlayerPlanned
+                )
+            )
             {
                 state.Outcome = ActionOutcome.Restricted;
                 ctx.ActionExecutionStates[index] = state;
@@ -129,7 +136,13 @@ namespace Archeus.Battle.Scheduling
             if (index < 0)
                 return;
             var state = ctx.ActionExecutionStates[index];
-            if (state.ProgramQueued || state.Outcome != ActionOutcome.Authorized)
+            if (
+                state.ProgramQueued
+                || (
+                    state.Outcome != ActionOutcome.Authorized
+                    && state.Outcome != ActionOutcome.ConsequencesApplied
+                )
+            )
                 return;
             if (!ActionQueueService.Definition(ctx.Entities, state.Action, out var definition))
             {
@@ -168,10 +181,18 @@ namespace Archeus.Battle.Scheduling
                 return;
             }
             var operation = emission;
-            operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(ctx.OperationCounter, ctx.CausalScopes, ref operation.Validity);
+            operation.ExecutionData.OperationID = OperationIDAllocator.Allocate(
+                ctx.OperationCounter,
+                ctx.CausalScopes,
+                ref operation.Validity
+            );
             if (!operation.ExecutionData.HasOperation)
             {
-                ActionQueueService.Fail(ctx.Entities, ctx.Battle, SchedulerFailure.IdentityExhausted);
+                ActionQueueService.Fail(
+                    ctx.Entities,
+                    ctx.Battle,
+                    SchedulerFailure.IdentityExhausted
+                );
                 return;
             }
             operation.ActionData.ActionResultGroupIndex = ActionResultGroupAllocator.Allocate(
@@ -286,7 +307,10 @@ namespace Archeus.Battle.Scheduling
                 em,
                 ctx.Battle,
                 outcome == ActionOutcome.Completed ? SchedulerFactKind.Completed
-                    : outcome is ActionOutcome.Interrupted or ActionOutcome.Cancelled or ActionOutcome.Restricted
+                    : outcome
+                        is ActionOutcome.Interrupted
+                            or ActionOutcome.Cancelled
+                            or ActionOutcome.Restricted
                         ? SchedulerFactKind.AttemptSettled
                     : SchedulerFactKind.Failed,
                 state.Action,

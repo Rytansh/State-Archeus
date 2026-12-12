@@ -11,20 +11,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 90bf8690acea5c94ab7279a17b329ec0, type: 3}
   m_Name: GainAttention
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   ID: GainAttention
-  Source: |-
-    SelectTarget Self
-    PushConst 5
-    PushConst 1
-    ApplyEffect Attention
-    PushConst 5
-    PushConst 1
-    ApplyEffect Attention
-    PushConst 5
-    PushConst 1
-    ApplyEffect Attention
-    PushConst 5
-    PushConst 1
-    ApplyEffect Attention
-    End
+  Source: "SelectTarget Self \nPushConst 5 \nPushConst 1 \nApplyEffect Attention
+    \nPushConst 5 \nPushConst 1 \nApplyEffect Attention \nPushConst 5 \nPushConst
+    1 \nApplyEffect Attention \nPushConst 5 \nPushConst 1 \nApplyEffect Attention
+    \nEnd"

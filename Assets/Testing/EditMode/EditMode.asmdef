@@ -8,7 +8,8 @@
         "Unity.Entities",
         "Unity.Collections",
         "Unity.Addressables",
-        "Unity.ResourceManager"
+        "Unity.ResourceManager",
+        "Unity.Entities.Hybrid"
     ],
     "includePlatforms": [
         "Editor"

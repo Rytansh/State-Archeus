@@ -157,9 +157,22 @@ namespace Archeus.Testing.Battle.Scheduling
 
         [TestCase(BattleEventType.ActionPerformed)]
         [TestCase(BattleEventType.DamageReceived)]
-        public void CommittedHooksCannotRetroactivelyInterruptAnAuthorizedAttack(BattleEventType type)
+        public void CommittedHooksCannotRetroactivelyInterruptAnAuthorizedAttack(
+            BattleEventType type
+        )
         {
-            using var f = new SchedulerTestFixture(reactionEvent: type);
+            using var f = new SchedulerTestFixture(
+                reaction: ActionControlKind.InterruptCurrent,
+                reactionEvent: type
+            );
+
+            if (type == BattleEventType.DamageReceived)
+            {
+                f.EM.AddBuffer<BehaviourReference>(f.Enemy)
+                    .Add(new BehaviourReference { BehaviourIndex = 0 });
+
+                f.EM.GetBuffer<BehaviourRuntimeState>(f.Enemy).Add(default);
+            }
             f.Plan(f.Toma, f.Enemy, CharacterActionType.SuperchargedAttack);
             f.Commit();
             f.RunAction();
@@ -169,7 +182,10 @@ namespace Archeus.Testing.Battle.Scheduling
             );
             Assert.That(f.HP(f.Enemy), Is.EqualTo(960));
             Assert.That(f.EM.GetBuffer<PlannedAction>(f.Context).Length, Is.Zero);
-            Assert.That(f.EM.GetBuffer<ActionControlResult>(f.Battle)[0].Accepted, Is.False);
+            var results = f.EM.GetBuffer<ActionControlResult>(f.Battle);
+
+            Assert.That(results.Length, Is.EqualTo(1));
+            Assert.That(results[0].Accepted, Is.False);
         }
 
         [Test]

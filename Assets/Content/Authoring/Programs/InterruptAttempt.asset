@@ -11,8 +11,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 90bf8690acea5c94ab7279a17b329ec0, type: 3}
   m_Name: InterruptAttempt
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   ID: InterruptAttempt
-  Source: |-
-    TryInterrupt
-    End
+  Source: 'TryInterrupt
+
+    End'
