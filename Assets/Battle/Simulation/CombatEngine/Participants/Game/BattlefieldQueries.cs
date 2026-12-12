@@ -1,4 +1,5 @@
 using Archeus.Battle.Components.Combat;
+using Archeus.Battle.Events.Resolvers;
 using Archeus.Battle.Components.Ownership;
 using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Components.Tags;
@@ -13,6 +14,20 @@ namespace Archeus.Battle.Runtime
         public static bool Belongs(EntityManager em, Entity entity, Entity battle) =>
             em.Exists(entity) && em.HasComponent<OwnedBattle>(entity)
             && em.GetComponentData<OwnedBattle>(entity).Battle == battle;
+
+        public static Entity ResolveCharacter(EntityManager entities, Entity battle, uint id)
+        {
+            if (id == 0)
+                return Entity.Null;
+            using var query = entities.CreateEntityQuery(ComponentType.ReadOnly<CharacterTag>(),
+                ComponentType.ReadOnly<OwnedBattle>(), ComponentType.ReadOnly<CardRuntimeID>());
+            using var cards = query.ToEntityArray(Allocator.Temp);
+            foreach (var card in cards)
+                if (entities.GetComponentData<OwnedBattle>(card).Battle == battle
+                    && entities.GetComponentData<CardRuntimeID>(card).Value == id)
+                    return card;
+            return Entity.Null;
+        }
 
         public static bool IsOnField(EntityManager em, Entity card, Entity player)
         {
@@ -63,9 +78,8 @@ namespace Archeus.Battle.Runtime
         private static bool LivingCharacter(EntityManager em, Entity card) =>
             em.HasComponent<CharacterTag>(card) && !em.HasComponent<SkillTag>(card)
             && em.HasComponent<CurrentHealth>(card)
-            && em.GetComponentData<CurrentHealth>(card).Value > 0f
-            && !float.IsInfinity(em.GetComponentData<CurrentHealth>(card).Value)
-            && !em.HasComponent<Dead>(card);
+            && float.IsFinite(em.GetComponentData<CurrentHealth>(card).Value)
+            && !CharacterLifecycle.IsDead(em, card);
 
         public static bool IsLivingCombatant(EntityManager em, Entity card, Entity battle) =>
             IsParticipant(em, card, battle) && LivingCharacter(em, card);

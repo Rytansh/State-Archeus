@@ -335,7 +335,7 @@ namespace Archeus.Testing.Battle.Scheduling
                 queue[0] = action;
             }
             else
-                f.EM.SetComponentData(f.Enemy, new CurrentHealth { Value = 0 });
+                f.EM.SetComponentEnabled<Dead>(f.Enemy, true);
             f.RunAction();
             Assert.That(
                 f.EM.GetBuffer<ActionOutcomeRecord>(f.Battle)[0].Outcome,

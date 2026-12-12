@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using Archeus.Battle.Data.Events;
+using Archeus.Battle.Data.VM;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "BehaviourDefinition", menuName = "Definition/Behaviour")]
 public class BehaviourDefinition : ScriptableObject
 {
     public string ID;
+    public List<GameplayMemoryVariable> Memory = new();
     public List<BehaviourTriggerDefinition> Triggers = new();
 }
 
@@ -15,6 +17,8 @@ public class BehaviourTriggerDefinition
     public BattleEventType EventType;
     public BattleEventPhase Phase;
     public TriggerOwnerType OwnerType;
+    public OwnerLifecycleRequirement OwnerLifecycle;
+    public ReactionTiming Timing;
 
     [Tooltip("VM Program ID to execute")]
     public string VMProgramID;
@@ -32,4 +36,9 @@ public class EventConditionDefinition
     public float Value;
     [Tooltip("Enum value for action/event filters, or the zero-based trigger index for interception provenance.")]
     public uint ReferenceID;
+    public string MemoryBinding = "Instance";
+    public string MemoryVariable;
+    public GameplayValueType MemoryType;
+    public MemoryComparison MemoryComparison;
+    public GameplayMemoryVariable MemoryOperand;
 }

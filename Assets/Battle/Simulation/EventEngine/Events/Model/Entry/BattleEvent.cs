@@ -18,5 +18,10 @@ namespace Archeus.Battle.Buffers.Events
         public EventActionData ActionData;
         public EventExecutionData ExecutionData;
         public CausalScope Validity;
+
+        public Entity ExecutionOwner;
+        public bool AllowDeadExecution;
+        public ulong BehaviourInstanceID;
+        public ulong OriginInstanceID;
     }
 }

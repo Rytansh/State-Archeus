@@ -42,6 +42,15 @@ namespace Archeus.Battle.Data.Events
         ActionAttemptStarted,
         ActionPerformed,
         InterruptionOccurred,
+        DeathRequested,
+        DeathResolved,
+        RevivalRequested,
+        RevivalResolved,
+        EntityRevived,
+        HealingRequested,
+        ActionCompleted,
+        BehaviourExpired,
+        SkillExpired,
     }
 
     public enum BattleEventScope : byte
@@ -58,10 +67,21 @@ namespace Archeus.Battle.Data.Events
         Interception,
     }
 
+    public enum OwnerLifecycleRequirement : byte
+    {
+        Alive, Dead, Any, OwnCommittedDeath,
+    }
+
+    public enum ReactionTiming : byte
+    {
+        Default, DuringSettlement, AfterExecution,
+    }
+
     public enum EventValueType
     {
         DamageBase,
         DamageFinal,
         DamageMultiplier,
+        HealthLost,
     }
 }

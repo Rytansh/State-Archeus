@@ -26,9 +26,11 @@ namespace Archeus.Battle.Events.Resolvers
 
             float mitigatedDamageToTarget = evt.Payload.Damage.FinalDamage;
 
-            float finalDefense = StatResolver.Resolve(target, StatType.Defense, ref ctx);
-
-            mitigatedDamageToTarget = Math.Max(1f, mitigatedDamageToTarget - finalDefense);
+            if (!evt.Payload.Damage.IsFlat)
+            {
+                float finalDefense = StatResolver.Resolve(target, StatType.Defense, ref ctx);
+                mitigatedDamageToTarget = Math.Max(1f, mitigatedDamageToTarget - finalDefense);
+            }
 
             // add stability interactions, a more complex defense and damage calculation formula, and a higher damage floor depending on gameplay
 
@@ -43,6 +45,7 @@ namespace Archeus.Battle.Events.Resolvers
                     Damage = new DamagePayload
                     {
                         AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
+                        IsFlat = evt.Payload.Damage.IsFlat,
                         BaseDamage = evt.Payload.Damage.BaseDamage,
                         FinalDamage = mitigatedDamageToTarget,
                         DidCrit = evt.Payload.Damage.DidCrit,

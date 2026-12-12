@@ -1,3 +1,5 @@
+using Archeus.Battle.Components.Ownership;
+using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Core;
 using Archeus.Battle.Components.Tags;
@@ -59,7 +61,15 @@ namespace Archeus.Battle.Systems.Turnflow
                         Scope = BattleEventScope.Global,
                         Source = battle,
                         Target = Entity.Null,
-                        Payload = new EventPayload { },
+                        Payload = new EventPayload
+                        {
+                            Flow = new FlowPayload
+                            {
+                                HasTurn = true,
+                                Turn = state.EntityManager.GetComponentData<TurnCounter>(battle).CurrentTurn,
+                                TurnSide = state.EntityManager.GetComponentData<BattleSideAssignment>(context.ActingPlayer).Side,
+                            },
+                        },
                     },
                     ref eventBuffer,
                     groupCounter

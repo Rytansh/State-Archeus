@@ -49,7 +49,7 @@ namespace Archeus.Battle.Runtime
             return true;
         }
 
-        private static bool Context(
+        internal static bool Context(
             EntityManager em,
             Entity entity,
             Entity battle,

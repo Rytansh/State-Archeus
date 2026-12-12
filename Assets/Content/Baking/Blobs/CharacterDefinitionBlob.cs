@@ -1,12 +1,14 @@
 using Archeus.Content.Lookup;
 using Archeus.Battle.Scheduling;
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
 
 namespace Archeus.Content.Blobs
 {
     public struct CharacterDefinitionBlob : IHasID
     {
         public uint ID;
+        public BlobArray<GameplayMemoryDeclaration> Memory;
 
         public uint GetID() => ID;
 

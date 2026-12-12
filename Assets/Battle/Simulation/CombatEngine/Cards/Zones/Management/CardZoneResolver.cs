@@ -131,7 +131,7 @@ namespace Archeus.Battle.Runtime
             return false;
         }
 
-        private static bool IsFieldPositionFree(
+        public static bool IsFieldPositionFree(
             FieldPosition position,
             DynamicBuffer<BattleParticipant> field
         )

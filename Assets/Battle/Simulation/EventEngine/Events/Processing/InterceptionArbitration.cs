@@ -216,7 +216,8 @@ namespace Archeus.Battle.Systems.Events
             if (!behaviourStateLookup.HasBuffer(behaviour.Owner))
                 return AbilityExecutionStatus.Completed;
             var states = behaviourStateLookup[behaviour.Owner];
-            if ((uint)behaviour.RegistrationIndex >= (uint)states.Length)
+            if (!BehaviourExecutor.TryResolve(behaviour, in frame.Event, ref ctx, out int index)
+                || (uint)index >= (uint)states.Length)
                 return AbilityExecutionStatus.Completed;
             origin.BehaviourID = ctx.BattleRegistryReference
                 .Value
@@ -375,6 +376,8 @@ namespace Archeus.Battle.Systems.Events
             bool hasEnclosingFrame =
                 parent >= 0 && frames[parent].Event.Validity.Key == enclosingScope.Key;
             var outerOperation = hasEnclosingFrame ? frames[parent].Event.ExecutionData : default;
+            outerOperation.BoundaryID = evt.ExecutionData.BoundaryID;
+            outerOperation.DeathBatchID = evt.ExecutionData.DeathBatchID;
             if (scope == InterruptionScope.Operation)
                 outerOperation.SettlesOperationID = evt.ExecutionData.OperationID;
             var outerAction = hasEnclosingFrame ? frames[parent].Event.ActionData : default;

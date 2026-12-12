@@ -9,5 +9,6 @@ namespace Archeus.Battle.Events.Payloads
         public StatusPayload Status;
         public CombatPayload Combat;
         public EffectPayload Effect;
+        public LifecyclePayload Lifecycle;
     }
 }

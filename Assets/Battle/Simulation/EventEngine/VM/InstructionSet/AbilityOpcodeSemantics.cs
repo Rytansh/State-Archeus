@@ -17,7 +17,11 @@ namespace Archeus.Battle.VM
                 or AbilityOpcode.Equal or AbilityOpcode.Greater or AbilityOpcode.GreaterEqual
                 or AbilityOpcode.Less or AbilityOpcode.LessEqual or AbilityOpcode.Jump
                 or AbilityOpcode.JumpIfFalse or AbilityOpcode.JumpIfTrue or AbilityOpcode.End
-                or AbilityOpcode.TryInterrupt => true,
+                or AbilityOpcode.TryInterrupt or AbilityOpcode.PushInt or AbilityOpcode.PushBool
+                or AbilityOpcode.PushRef or AbilityOpcode.ToFloat or AbilityOpcode.SelectReference
+                or AbilityOpcode.LoadMemory or AbilityOpcode.LoadKeyed or AbilityOpcode.HasKey
+                or AbilityOpcode.NextKey or AbilityOpcode.PushActionTotal or AbilityOpcode.PushActionTargetTotal
+                or AbilityOpcode.NotEqual or AbilityOpcode.PushTargetStat => true,
             AbilityOpcode.SelectTarget => a is (int)TargetSelectionType.PrimaryTarget or (int)TargetSelectionType.Self
                 or (int)TargetSelectionType.AllEnemies or (int)TargetSelectionType.AllAllies,
             AbilityOpcode.RequestActionControl => a >= 0 && a <= byte.MaxValue && IsCurrentControl((ActionControlKind)a),
@@ -28,10 +32,10 @@ namespace Archeus.Battle.VM
         {
             return opcode switch
             {
-                AbilityOpcode.DealDamage => AbilityInstructionFlags.GameplayOperation
+                AbilityOpcode.DealDamage or AbilityOpcode.DealFlatDamage => AbilityInstructionFlags.GameplayOperation
                     | AbilityInstructionFlags.StartsActionHit,
 
-                AbilityOpcode.ApplyEffect => AbilityInstructionFlags.GameplayOperation,
+                AbilityOpcode.ApplyEffect or AbilityOpcode.Heal or AbilityOpcode.Revive => AbilityInstructionFlags.GameplayOperation,
 
                 _ => AbilityInstructionFlags.None,
             };

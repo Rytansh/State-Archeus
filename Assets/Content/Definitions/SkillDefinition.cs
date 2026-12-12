@@ -6,6 +6,7 @@ using Archeus.Gameplay.Stats;
 public class SkillDefinition : ScriptableObject
 {
     public string ID;
+    public List<GameplayMemoryVariable> Memory = new();
     public string Name;
     public SkillRarity Rarity;
     public Speciality Speciality; 

@@ -5,7 +5,8 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "EffectDefinition", menuName = "Definition/Effect")]
 public class EffectDefinition : ScriptableObject
 {
-    public string ID;   
+    public string ID;
+    public List<GameplayMemoryVariable> Memory = new();
 
     public List<StatModifierDefinition> StatModifiers;
     public StackingBehaviour StackBehaviour;

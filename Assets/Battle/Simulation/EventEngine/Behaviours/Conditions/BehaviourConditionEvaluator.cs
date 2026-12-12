@@ -1,6 +1,8 @@
 using Archeus.Battle.Buffers.Events;
 using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Data.Events;
+using Archeus.Battle.Components.Ownership;
+using Archeus.Battle.Components.Turns;
 using Archeus.Battle.Events.Context;
 using Archeus.Content.Blobs;
 using Archeus.Battle.Components.Combat;
@@ -47,6 +49,42 @@ namespace Archeus.Battle.VM.Execution
             return true;
         }
 
+        internal static bool EvaluateLiveMemory(Entity owner, int order, in BattleEvent evt,
+            ref BattleContext context, ref BehaviourTriggerBlob trigger)
+        {
+            for (int i = 0; i < trigger.Conditions.Length; i++)
+            {
+                var condition = trigger.Conditions[i];
+                if (IsMemory(condition.Type) && !EvaluateMemory(owner, order, in condition, in evt, ref context))
+                    return false;
+            }
+            return true;
+        }
+
+        private static bool IsMemory(ConditionType type) => type is ConditionType.MemoryCompare
+            or ConditionType.MemoryKeyCompare or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey;
+
+        private static bool EvaluateMemory(Entity owner, int order, in EventConditionBlob condition,
+            in BattleEvent evt, ref BattleContext context)
+        {
+            var store = new GameplayMemoryStore(context.Entities, context.Battle);
+            if (!BehaviourRegistration.TryFind(context.Entities, owner, order, out _, out var instance))
+                return false;
+            uint ownerID = ActionOrderPublication.RuntimeID(context.Entities, owner);
+            ulong scope = GameplayMemoryVm.ResolveScope(store, context.ActionExecutionStates, ownerID, order,
+                instance.MemoryScope, condition.MemoryBinding, in evt);
+            bool keyed = condition.Type != ConditionType.MemoryCompare;
+            uint key = keyed ? ActionOrderPublication.RuntimeID(context.Entities, ResolveTargetEntity(owner, condition, evt)) : 0;
+            if (!store.TryRead(scope, condition.MemoryVariable, condition.MemoryType, key, keyed, out var value, out bool exists))
+                return false;
+            return condition.Type switch
+            {
+                ConditionType.MemoryHasKey => exists,
+                ConditionType.MemoryMissingKey => !exists,
+                _ => value.TryCompare(condition.MemoryOperand, condition.MemoryComparison, out bool result) && result,
+            };
+        }
+
         private static bool EvaluateSingleCondition(
             Entity conditionOwner, uint behaviourID, int registrationIndex,
             EventConditionBlob condition,
@@ -54,8 +92,22 @@ namespace Archeus.Battle.VM.Execution
             ref BattleContext ctx
         )
         {
+            if (IsMemory(condition.Type))
+                return EvaluateMemory(conditionOwner, registrationIndex, in condition, in tiedEvent, ref ctx);
             switch (condition.Type)
             {
+                case ConditionType.FromOwnOrigin:
+                    return tiedEvent.OriginInstanceID != 0 && BehaviourRegistration.TryFind(ctx.Entities,
+                        conditionOwner, registrationIndex, out _, out var grant)
+                        && grant.Origin.InstanceID == tiedEvent.OriginInstanceID;
+                case ConditionType.OwnerOnField:
+                    return BattlefieldQueries.IsParticipant(ctx.Entities, conditionOwner, ctx.Battle);
+                case ConditionType.ActiveTurnIsAlly:
+                case ConditionType.ActiveTurnIsEnemy:
+                    return (tiedEvent.Type is BattleEventType.TurnStarted or BattleEventType.TurnEnded)
+                        && tiedEvent.Payload.Flow.HasTurn
+                        && BattlefieldQueries.TryGetReferenceSide(ctx.Entities, ctx.Battle, conditionOwner, out var side)
+                        && (side == tiedEvent.Payload.Flow.TurnSide) == (condition.Type == ConditionType.ActiveTurnIsAlly);
                 case ConditionType.InterruptedEventTypeEquals:
                     return tiedEvent.Type == BattleEventType.InterruptionOccurred
                         && (uint)tiedEvent.Payload.Interruption.InterruptedType == condition.ReferenceID;
@@ -137,8 +189,13 @@ namespace Archeus.Battle.VM.Execution
                     return ctx.Entities.HasComponent<HeldSuperchargedEnergy>(targetEntity)
                         && ctx.Entities.GetComponentData<HeldSuperchargedEnergy>(targetEntity).Value >= condition.Value;
                 case ConditionType.ActionTypeEquals:
-                    var action = tiedEvent.Type == BattleEventType.InterruptionOccurred
-                        ? tiedEvent.Payload.Interruption.OriginalAction : tiedEvent.ActionData;
+                    var action = tiedEvent.Type switch
+                    {
+                        BattleEventType.InterruptionOccurred => tiedEvent.Payload.Interruption.OriginalAction,
+                        BattleEventType.DeathRequested or BattleEventType.DeathResolved or BattleEventType.EntityKilled
+                            => tiedEvent.Payload.Lifecycle.CausingAction,
+                        _ => tiedEvent.ActionData,
+                    };
                     return (uint)action.ActionType == condition.ReferenceID;
                 case ConditionType.HPBelowPercent:
                 {
@@ -217,7 +274,10 @@ namespace Archeus.Battle.VM.Execution
 
                 case ConditionTarget.Target:
                     if (tiedEvent.Scope == BattleEventScope.Global && tiedEvent.Type != BattleEventType.InterruptionOccurred
-                        && tiedEvent.Type != BattleEventType.ActionAttemptStarted)
+                        && tiedEvent.Type != BattleEventType.ActionAttemptStarted
+                        && tiedEvent.Type != BattleEventType.ActionCompleted
+                        && tiedEvent.Type != BattleEventType.DeathRequested && tiedEvent.Type != BattleEventType.DeathResolved
+                        && tiedEvent.Type != BattleEventType.EntityKilled && tiedEvent.Type != BattleEventType.EntityRevived)
                     {
                         Logging.Warn(
                             LogCategory.VM,

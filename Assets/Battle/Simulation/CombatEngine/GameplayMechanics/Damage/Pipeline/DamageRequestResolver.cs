@@ -3,6 +3,7 @@ using Archeus.Battle.Data.Events;
 using Archeus.Battle.Events.Context;
 using Archeus.Battle.Events.Factory;
 using Archeus.Battle.Events.Payloads;
+using Archeus.Battle.Runtime;
 using Unity.Entities;
 
 namespace Archeus.Battle.Events.Resolvers
@@ -18,10 +19,12 @@ namespace Archeus.Battle.Events.Resolvers
             Entity attacker = evt.Source;
             Entity target = evt.Target;
 
-            //missing stats or health immediately fails the pipeline
-            if (!ctx.StatsLookup.HasComponent(target) || !ctx.StatsLookup.HasComponent(attacker))
+            if (!BattlefieldQueries.Belongs(ctx.Entities, target, ctx.Battle)
+                || !ctx.StatsLookup.HasComponent(target) || !ctx.HealthLookup.HasComponent(target)
+                || CharacterLifecycle.IsDead(ctx.Entities, target))
                 return;
-            if (!ctx.HealthLookup.HasComponent(target) || !ctx.HealthLookup.HasComponent(attacker))
+            if (!evt.Payload.Damage.IsFlat && (!ctx.StatsLookup.HasComponent(attacker)
+                || !ctx.HealthLookup.HasComponent(attacker)))
                 return;
 
             // add evasion mechanics and other mechanics that could fail the hit here
@@ -34,10 +37,7 @@ namespace Archeus.Battle.Events.Resolvers
                 Target = target,
                 Payload = new EventPayload
                 {
-                    Damage = new DamagePayload
-                    {
-                        AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
-                    },
+                    Damage = evt.Payload.Damage,
                 },
                 StructuralData = evt.StructuralData,
             };

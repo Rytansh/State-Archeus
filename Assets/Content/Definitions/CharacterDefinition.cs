@@ -6,6 +6,7 @@ using UnityEngine;
 public class CharacterDefinition : ScriptableObject
 {
     public string ID;
+    public List<GameplayMemoryVariable> Memory = new();
     public string Name;
     public CharacterRarity Rarity;
     public BattleType BattleType;

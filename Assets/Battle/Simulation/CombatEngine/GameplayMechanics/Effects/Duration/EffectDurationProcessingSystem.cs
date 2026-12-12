@@ -11,6 +11,8 @@ using Archeus.Battle.Systems.Turnflow;
 using Archeus.Core.Debugging;
 using Unity.Collections;
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
+using Archeus.Battle.Events.Context;
 
 namespace Archeus.Battle.Systems.Effects
 {
@@ -106,6 +108,10 @@ namespace Archeus.Battle.Systems.Effects
                                 $"Effect {effect.EffectIndex} expired on entity {entity.Index}."
                             );
 
+                            var memory = new GameplayMemoryStore(entities, battle);
+                            memory.Retire(effect.InstanceID);
+                            BehaviourRegistration.RetireOrigin(entities, entity, BehaviourOriginKind.Effect, effect.InstanceID);
+                            var group = entities.GetComponentData<BattleEventGroupIDCounter>(battle);
                             battleEvents.Add(
                                 new BattleEvent
                                 {
@@ -113,11 +119,14 @@ namespace Archeus.Battle.Systems.Effects
                                     Scope = BattleEventScope.Targeted,
                                     Source = battle,
                                     Target = entity,
+                                    OriginInstanceID = effect.InstanceID,
+                                    StructuralData = new EventStructuralData { GroupID = group.NextID++ },
                                     Payload = new EventPayload
                                     {
                                         Effect = new EffectPayload
                                         {
                                             EffectIndex = effect.EffectIndex,
+                                            InstanceID = effect.InstanceID,
                                             Strength = effect.Strength,
                                             Duration = 0,
                                         },
@@ -125,6 +134,7 @@ namespace Archeus.Battle.Systems.Effects
                                 }
                             );
 
+                            entities.SetComponentData(battle, group);
                             activeEffects.RemoveAt(i);
                             continue;
                         }

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Archeus.Battle.Data.Effects;
 using Archeus.Battle.Data.VM;
+using Archeus.Battle.Data.Events;
 using Archeus.Content.Blobs;
 using Archeus.Content.Registries;
 using Archeus.Core.Debugging;
@@ -116,9 +117,15 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             foreach (var character in validCharacterDefinitions)
                 if (character.Actions != null)
                     foreach (var action in character.Actions)
+                    {
+                        var instructions = compiled[programIDToIndex[StableHash32.HashFromString(action.Program.ID)]];
+                        GameplayMemoryBaking.Validate(instructions, GameplayMemoryOperands.Instance, null, action.ID);
+                        GameplayMemoryBaking.Validate(instructions, GameplayMemoryOperands.Action, action.Program.ActionMemory, action.ID);
+                        GameplayMemoryBaking.Validate(instructions, GameplayMemoryOperands.Binding("Character"), character.Memory, action.ID);
                         AbilityProgramCompiler.ValidateTrigger(Archeus.Battle.Data.Events.BattleEventType.ActionPerformed,
                             Archeus.Battle.Data.Events.BattleEventPhase.Resolution,
-                            compiled[programIDToIndex[StableHash32.HashFromString(action.Program.ID)]], action.Program.ID);
+                            instructions, action.Program.ID);
+                    }
             BakeAllBehaviours(validBehaviourDefinitions, ref behavioursToBake, builder, programIDToIndex, compiled);
             BakeAllEffects(validEffectDefinitions, ref effectsToBake, builder, behaviourIDToIndex);
 
@@ -234,6 +241,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
+        GameplayMemoryBaking.Write(ref blob.Memory, builder, def.Memory, def.ID);
         blob.Rarity = (byte)def.Rarity;
         blob.BattleType = (byte)def.BattleType;
         blob.Speciality = (byte)def.Speciality;
@@ -287,6 +295,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
+        GameplayMemoryBaking.Write(ref blob.Memory, builder, def.Memory, def.ID);
         blob.Rarity = (byte)def.Rarity;
         blob.Speciality = (byte)def.Speciality;
 
@@ -329,6 +338,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
+        GameplayMemoryBaking.Write(ref blob.Memory, builder, def.Memory, def.ID);
         var triggers = builder.Allocate(ref blob.Triggers, def.Triggers.Count);
         for (int i = 0; i < def.Triggers.Count; i++)
         {
@@ -336,6 +346,8 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             ref var blobListener = ref triggers[i];
             blobListener.EventType = trigger.EventType;
             blobListener.OwnerType = trigger.OwnerType;
+            blobListener.OwnerLifecycle = trigger.OwnerLifecycle;
+            blobListener.Timing = trigger.Timing;
             uint programID = StableHash32.HashFromString(trigger.VMProgramID);
             if (!programMap.TryGetValue(programID, out int programIndex))
             {
@@ -343,6 +355,9 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             }
             blobListener.Phase = AbilityProgramCompiler.ValidateTrigger(trigger.EventType, trigger.Phase,
                 compiled[programIndex], trigger.VMProgramID);
+            GameplayMemoryBaking.ValidateTrigger(trigger, blobListener.Phase, $"{def.ID} trigger {i}");
+            GameplayMemoryBaking.Validate(compiled[programIndex], GameplayMemoryOperands.Instance,
+                def.Memory, $"{def.ID} / {trigger.VMProgramID}");
             blobListener.VMProgramIndex = programIndex;
             blobListener.Priority = trigger.Priority;
 
@@ -353,13 +368,35 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
             for (int j = 0; j < trigger.Conditions.Count; j++)
             {
                 var defCondition = trigger.Conditions[j];
-                conditions[j] = new EventConditionBlob
+                var bakedCondition = new EventConditionBlob
                 {
                     Type = defCondition.Type,
                     Target = defCondition.Target,
                     Value = defCondition.Value,
                     ReferenceID = defCondition.ReferenceID,
                 };
+                if (defCondition.Type is ConditionType.MemoryCompare or ConditionType.MemoryKeyCompare
+                    or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey)
+                {
+                    bakedCondition.MemoryBinding = GameplayMemoryOperands.Binding(defCondition.MemoryBinding);
+                    bakedCondition.MemoryVariable = StableHash32.HashFromString(defCondition.MemoryVariable);
+                    bakedCondition.MemoryType = defCondition.MemoryType;
+                    bakedCondition.MemoryComparison = defCondition.MemoryComparison;
+                    bakedCondition.MemoryOperand = defCondition.MemoryOperand?.Value() ?? default;
+                    if (bakedCondition.MemoryBinding == GameplayMemoryOperands.Local || bakedCondition.MemoryVariable == 0
+                        || !System.Enum.IsDefined(typeof(GameplayValueType), bakedCondition.MemoryType)
+                        || bakedCondition.MemoryType == GameplayValueType.Invalid)
+                        throw new System.FormatException($"{def.ID} trigger {i}: invalid memory condition.");
+                    if ((defCondition.Type is ConditionType.MemoryCompare or ConditionType.MemoryKeyCompare)
+                        && (bakedCondition.MemoryOperand.Type != bakedCondition.MemoryType
+                            || !bakedCondition.MemoryOperand.TryCompare(bakedCondition.MemoryOperand,
+                                bakedCondition.MemoryComparison, out _)))
+                        throw new System.FormatException($"{def.ID} trigger {i}: incompatible memory condition operand.");
+                    if (bakedCondition.MemoryBinding == GameplayMemoryOperands.Instance)
+                        GameplayMemoryBaking.ValidateSlot(def.Memory, bakedCondition.MemoryVariable,
+                            bakedCondition.MemoryType, defCondition.Type != ConditionType.MemoryCompare, def.ID);
+                }
+                conditions[j] = bakedCondition;
             }
         }
     }
@@ -372,6 +409,9 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
+        GameplayMemoryBaking.Write(ref blob.InvocationMemory, builder, def.InvocationMemory, def.ID, invocation: true);
+        GameplayMemoryBaking.Write(ref blob.ActionMemory, builder, def.ActionMemory, def.ID);
+        GameplayMemoryBaking.Validate(compiled, GameplayMemoryOperands.Local, def.InvocationMemory, def.ID);
 
         var instructions = builder.Allocate(ref blob.Instructions, compiled.Count);
 
@@ -401,6 +441,7 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
     )
     {
         blob.ID = StableHash32.HashFromString(def.ID);
+        GameplayMemoryBaking.Write(ref blob.Memory, builder, def.Memory, def.ID);
 
         blob.StackBehaviour = def.StackBehaviour;
 

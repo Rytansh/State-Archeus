@@ -99,6 +99,7 @@ namespace Archeus.Battle.Scheduling
 
     public struct PendingStageSkip : IBufferElementData
     {
+        public Entity RequestedBy;
         public Entity Player;
         public uint ContextID;
         public BattleStageMask Stages;
@@ -107,6 +108,7 @@ namespace Archeus.Battle.Scheduling
 
     public struct PendingInterruptSelection : IBufferElementData
     {
+        public Entity RequestedBy;
         public uint SelectionID;
         public uint ContextID;
         public Entity Player;

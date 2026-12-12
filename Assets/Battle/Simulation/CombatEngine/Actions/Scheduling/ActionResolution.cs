@@ -11,6 +11,7 @@ using Archeus.Battle.Presentation.Facts;
 using Archeus.Battle.Presentation.State;
 using Archeus.Battle.Runtime;
 using Unity.Entities;
+using Archeus.Battle.VM.Execution;
 
 namespace Archeus.Battle.Scheduling
 {
@@ -95,6 +96,16 @@ namespace Archeus.Battle.Scheduling
             state.PrimaryTarget = action.PrimaryTarget;
             state.ActionType = action.CharacterAction;
             state.Outcome = ActionOutcome.Authorized;
+            if (definition.ProgramIndex >= 0)
+            {
+                ref var schema = ref ctx.BattleRegistryReference.Value.AbilityPrograms[definition.ProgramIndex].ActionMemory;
+                if (schema.Length > 0)
+                {
+                    var memory = new GameplayMemoryStore(em, ctx.Battle);
+                    state.MemoryScope = memory.Create(GameplayMemoryScopeKind.Action,
+                        ActionOrderPublication.RuntimeID(em, state.Source), state.ActionExecutionID, ref schema);
+                }
+            }
             ctx.ActionExecutionStates[index] = state;
             if (action.TargetMode == ActionTargetMode.SingleEnemy)
                 em.GetBuffer<ActionTargetHistory>(context)
@@ -151,6 +162,7 @@ namespace Archeus.Battle.Scheduling
                 return;
             }
             state.ProgramQueued = true;
+            state.BoundaryID = emission.ExecutionData.BoundaryID;
             ctx.ActionExecutionStates[index] = state;
 
             UnityEngine.Debug.Log(

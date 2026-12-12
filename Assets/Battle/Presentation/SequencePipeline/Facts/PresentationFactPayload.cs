@@ -6,7 +6,14 @@ namespace Archeus.Battle.Presentation.Facts
     {
         public BattleVisibleState PhaseState;
         public PresentationHitPayload HitPayload;
+        public PresentationLifecyclePayload Lifecycle;
         public Archeus.Battle.Presentation.State.SchedulerFactPayload Scheduler;
+    }
+
+    public struct PresentationLifecyclePayload
+    {
+        public uint DeathOrdinal;
+        public float Health;
     }
 
     public struct PresentationHitPayload

@@ -40,6 +40,14 @@ namespace Archeus.Testing.Battle.Scheduling
             );
         }
 
+        public AbilityProgramDefinition ProgramDefinition(int index) => programs[index];
+        public BehaviourDefinition Behaviour(int index) => behaviours[index];
+        public int EffectBehaviour = -1;
+        public readonly List<GameplayMemoryVariable> EffectMemory = new();
+        public readonly List<GameplayMemoryVariable> SkillMemory = new();
+        public int SkillBehaviour = -1;
+        public const uint TestSkillID = 7281;
+
         public int Program(string source)
         {
             var program = ScriptableObject.CreateInstance<AbilityProgramDefinition>();
@@ -83,12 +91,26 @@ namespace Archeus.Testing.Battle.Scheduling
             try
             {
                 ref var registry = ref builder.ConstructRoot<ContentBlobRegistry>();
+                var skills = builder.Allocate(ref registry.Skills, 1);
+                skills[0].ID = TestSkillID;
+                GameplayMemoryBaking.Write(ref skills[0].Memory, builder, SkillMemory, "test skill");
+                if (SkillBehaviour >= 0)
+                {
+                    var grants = builder.Allocate(ref skills[0].BehaviourIndices, 1);
+                    grants[0] = SkillBehaviour;
+                }
                 var effects = builder.Allocate(ref registry.Effects, 2);
                 var attention = AssetDatabase.LoadAssetAtPath<EffectDefinition>(
                     "Assets/Content/Authoring/Effects/Attention.asset"
                 );
                 effects[0].ID = StableHash32.HashFromString(attention.ID);
                 effects[0].StackBehaviour = attention.StackBehaviour;
+                GameplayMemoryBaking.Write(ref effects[0].Memory, builder, EffectMemory, "test effect");
+                if (EffectBehaviour >= 0)
+                {
+                    var grants = builder.Allocate(ref effects[0].BehaviourIndices, 1);
+                    grants[0] = EffectBehaviour;
+                }
                 var modifiers = builder.Allocate(ref effects[1].StatModifiers, 1);
                 modifiers[0] = new StatModifier
                 {

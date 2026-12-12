@@ -23,21 +23,22 @@ namespace Archeus.Battle.Events.Resolvers
 
             float amplifiedDamage = evt.Payload.Damage.FinalDamage;
 
-            float criticalRate = StatResolver.Resolve(attacker, StatType.CritRate, ref ctx);
             float critMultiplier = 1f;
-
-            //apply multipliers, modifiers, etc all to amplifiedDamage.
-            amplifiedDamage *= evt.Payload.Damage.AttackMultiplier;
-
-            BattleRNG battleRNG = ctx.RNGLookup[ctx.Battle];
-            bool didCrit = BattleRNGService.RollChance(ref battleRNG, criticalRate);
-            ctx.RNGLookup[ctx.Battle] = battleRNG;
-
-            if (didCrit)
+            bool didCrit = false;
+            if (!evt.Payload.Damage.IsFlat)
             {
-                float criticalDamage = StatResolver.Resolve(attacker, StatType.CritDamage, ref ctx);
-                critMultiplier = 1 + criticalDamage / 100;
-                amplifiedDamage *= critMultiplier;
+                amplifiedDamage *= evt.Payload.Damage.AttackMultiplier;
+                float criticalRate = StatResolver.Resolve(attacker, StatType.CritRate, ref ctx);
+                BattleRNG battleRNG = ctx.RNGLookup[ctx.Battle];
+                didCrit = BattleRNGService.RollChance(ref battleRNG, criticalRate);
+                ctx.RNGLookup[ctx.Battle] = battleRNG;
+
+                if (didCrit)
+                {
+                    float criticalDamage = StatResolver.Resolve(attacker, StatType.CritDamage, ref ctx);
+                    critMultiplier = 1 + criticalDamage / 100;
+                    amplifiedDamage *= critMultiplier;
+                }
             }
 
             BattleEvent damageMitigatedEvent = new BattleEvent
@@ -51,6 +52,7 @@ namespace Archeus.Battle.Events.Resolvers
                     Damage = new DamagePayload
                     {
                         AttackMultiplier = evt.Payload.Damage.AttackMultiplier,
+                        IsFlat = evt.Payload.Damage.IsFlat,
                         BaseDamage = evt.Payload.Damage.BaseDamage,
                         FinalDamage = amplifiedDamage,
                         DidCrit = didCrit,

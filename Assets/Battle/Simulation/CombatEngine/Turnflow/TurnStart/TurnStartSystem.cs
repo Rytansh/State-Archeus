@@ -68,7 +68,7 @@ namespace Archeus.Battle.Systems.Turnflow
 
                 RefreshAllRetreatRestrictions(ref state, ecb, battle);
 
-                EmitTurnStartedEvent(ref state, battle);
+                EmitTurnStartedEvent(ref state, battle, player, turnCounter.ValueRO.CurrentTurn);
 
                 RefreshPlayerAP(ref state, player);
 
@@ -106,7 +106,7 @@ namespace Archeus.Battle.Systems.Turnflow
             SystemAPI.GetComponentRW<RemainingActionPoints>(player).ValueRW.Value = maxAP;
         }
 
-        private void EmitTurnStartedEvent(ref SystemState state, Entity battle)
+        private void EmitTurnStartedEvent(ref SystemState state, Entity battle, Entity player, int turn)
         {
             DynamicBuffer<BattleEvent> eventBuffer = SystemAPI.GetBuffer<BattleEvent>(battle);
             RefRW<BattleEventGroupIDCounter> groupCounter =
@@ -119,7 +119,14 @@ namespace Archeus.Battle.Systems.Turnflow
                     Scope = BattleEventScope.Global,
                     Source = battle,
                     Target = Entity.Null,
-                    Payload = new EventPayload { },
+                    Payload = new EventPayload
+                    {
+                        Flow = new FlowPayload
+                        {
+                            HasTurn = true, Turn = turn,
+                            TurnSide = state.EntityManager.GetComponentData<BattleSideAssignment>(player).Side,
+                        },
+                    },
                 },
                 ref eventBuffer,
                 groupCounter

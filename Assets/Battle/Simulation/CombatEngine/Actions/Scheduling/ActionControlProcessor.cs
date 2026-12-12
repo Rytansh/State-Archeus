@@ -140,6 +140,29 @@ namespace Archeus.Battle.Scheduling
         private static ValidityState RequestValidity(EntityManager em, Entity battle, ActionControlRequest request) =>
             CausalValidity.State(em, battle, request.RequiredScope);
 
+        internal static void RejectActorRequests(EntityManager em, Entity battle, Entity actor)
+        {
+            uint ownerID = ActionOrderPublication.RuntimeID(em, actor);
+            var requests = em.GetBuffer<ActionControlRequest>(battle);
+            for (int i = requests.Length - 1; i >= 0; i--)
+            {
+                var request = requests[i];
+                if (request.Action.Source != actor && (ownerID == 0 || request.OwnerRuntimeID != ownerID))
+                    continue;
+                requests.RemoveAt(i);
+                ApplyOnce(em, battle, request, false);
+            }
+            var armed = em.GetBuffer<ArmedActionControl>(battle);
+            for (int i = armed.Length - 1; i >= 0; i--)
+            {
+                var request = armed[i].Request;
+                if (request.Action.Source != actor && (ownerID == 0 || request.OwnerRuntimeID != ownerID))
+                    continue;
+                armed.RemoveAt(i);
+                ApplyOnce(em, battle, request, false);
+            }
+        }
+
         internal static void RejectInvalidRequests(EntityManager em, Entity battle)
         {
             if (!em.HasBuffer<ActionControlRequest>(battle)) return;
@@ -452,6 +475,7 @@ namespace Archeus.Battle.Scheduling
                             new PendingStageSkip
                             {
                                 Player = request.TargetPlayer,
+                                RequestedBy = request.Action.Source,
                                 ContextID = scope,
                                 Stages = mask,
                                 Validity = request.RequiredScope,
@@ -481,6 +505,7 @@ namespace Archeus.Battle.Scheduling
                             SelectionID = counter.NextSelectionID++,
                             ContextID = data.ContextID,
                             Player = request.TargetPlayer,
+                            RequestedBy = request.Action.Source,
                             PhaseEpoch = em.GetComponentData<BattlePhaseEpoch>(battle).Value,
                             Validity = request.RequiredScope,
                         }

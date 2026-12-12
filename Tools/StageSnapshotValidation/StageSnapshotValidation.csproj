@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/GameplayValueTests.cs" Link="GameplayValueTests.cs" />
+    <Compile Include="../../Assets/Battle/Simulation/EventEngine/Memory/GameplayValue.cs" Link="GameplayValue.cs" />
     <Compile Include="../../Assets/Testing/EditMode/Battle/Scheduling/InterceptionPolicyTests.cs" Link="InterceptionPolicyTests.cs" />
     <Compile Include="../../Assets/Battle/Simulation/EventEngine/Events/Processing/InterceptionPolicy.cs" Link="InterceptionPolicy.cs" />
     <Compile Include="../../Assets/Battle/Simulation/EventEngine/Events/Model/Data/BattleEventType.cs" Link="BattleEventType.cs" />

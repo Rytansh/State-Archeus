@@ -35,17 +35,29 @@ namespace Archeus.Battle.VM.Execution
                 return;
             }
 
+            if (!ctx.CardRuntimeIDLookup.HasComponent(entity))
+                return;
+            uint ownerID = ctx.CardRuntimeIDLookup[entity].Value;
             ref ContentBlobRegistry registry = ref ctx.BattleRegistryReference.Value;
 
             for (int i = 0; i < behaviours.Length; i++)
             {
-                int behaviourIndex = behaviours[i].BehaviourIndex;
-
+                var instance = behaviours[i];
+                int order = BehaviourRegistration.Order(in instance, i);
+                int behaviourIndex = instance.BehaviourIndex;
+                if ((uint)behaviourIndex >= (uint)registry.Behaviours.Length
+                    || !BehaviourRegistration.MatchesActivation(in instance, ownerID, order, in evt))
+                    continue;
+                if (evt.Type == BattleEventType.BehaviourExpired
+                    && evt.BehaviourInstanceID != BehaviourRegistration.Identity(ownerID, order))
+                    continue;
                 ref BehaviourDefinitionBlob behaviour = ref registry.Behaviours[behaviourIndex];
 
                 CollectFromBehaviour(
                     entity,
-                    i,
+                    order,
+                    ownerID,
+                    in instance,
                     behaviourIndex,
                     ref behaviour,
                     ref ctx,
@@ -59,7 +71,7 @@ namespace Archeus.Battle.VM.Execution
 
         private static void CollectFromBehaviour(
             Entity entity,
-            int registrationIndex,
+            int registrationIndex, uint ownerID, in BehaviourReference instance,
             int behaviourIndex,
             ref BehaviourDefinitionBlob behaviour,
             ref BattleContext ctx,
@@ -78,7 +90,8 @@ namespace Archeus.Battle.VM.Execution
                     continue;
                 }
 
-                if (!MatchesOwnerType(entity, trigger.OwnerType, in evt))
+                if (!MatchesOwnerType(entity, trigger.OwnerType, in evt)
+                    || !BehaviourRegistration.MatchesLifecycle(ctx.Entities, entity, trigger.OwnerLifecycle, in evt))
                 {
                     continue;
                 }
@@ -133,6 +146,13 @@ namespace Archeus.Battle.VM.Execution
                     CurrentFrameID = currentFrameID,
                 };
 
+                emissionContext.ExecutionOwner = entity;
+                emissionContext.AllowDeadExecution = trigger.OwnerLifecycle != OwnerLifecycleRequirement.Alive;
+                emissionContext.BehaviourInstanceID = BehaviourRegistration.Identity(ownerID, registrationIndex);
+                emissionContext.OriginInstanceID = instance.Origin.InstanceID;
+                bool defer = phase == BattleEventPhase.PostResolution
+                    && (trigger.Timing == ReactionTiming.AfterExecution || (trigger.Timing == ReactionTiming.Default
+                        && !IsOperationSettlement(evt.Type)));
                 results.Add(
                     new BehaviourExecutionRequest
                     {
@@ -146,9 +166,11 @@ namespace Archeus.Battle.VM.Execution
                         Priority = trigger.Priority,
 
                         RegistrationIndex = registrationIndex,
+                        RegistrationRevision = instance.Revision,
+                        WaitForBoundary = defer ? evt.ExecutionData.BoundaryID : 0,
 
                         Owner = entity,
-                        OwnerRuntimeID = ctx.CardRuntimeIDLookup[entity].Value,
+                        OwnerRuntimeID = ownerID,
 
                         Source = evt.Source,
 
@@ -159,6 +181,14 @@ namespace Archeus.Battle.VM.Execution
                 );
             }
         }
+
+        private static bool IsOperationSettlement(BattleEventType type) => type is
+            BattleEventType.DamageRequested or BattleEventType.DamageConfirmed or BattleEventType.DamageCalculated
+            or BattleEventType.DamageMitigated or BattleEventType.DamageFinalised or BattleEventType.DamageResolved
+            or BattleEventType.EffectApplicationRequested or BattleEventType.EffectApplicationResolved
+            or BattleEventType.HealingRequested or BattleEventType.RevivalRequested or BattleEventType.RevivalResolved
+            or BattleEventType.DeathRequested or BattleEventType.DeathResolved or BattleEventType.InterruptionOccurred
+            or BattleEventType.ActionAttemptStarted;
 
         private static bool IsMatchingTrigger(
             ref BehaviourTriggerBlob trigger,

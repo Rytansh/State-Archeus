@@ -6,6 +6,8 @@ using Archeus.Battle.Components.Stats;
 using Archeus.Battle.Events.Context;
 using Archeus.Content.Registries;
 using Unity.Entities;
+using Unity.Collections;
+using Archeus.Battle.Runtime;
 
 namespace Archeus.Battle.VM.Execution
 {
@@ -21,6 +23,11 @@ namespace Archeus.Battle.VM.Execution
         public BlobAssetReference<ContentBlobRegistry> ContentRegistry;
         public DynamicBuffer<BehaviourRuntimeState> StateBuffer;
         public int StateIndex;
+        public GameplayMemoryStore Memory;
+        public ulong InstanceMemoryScope;
+        public NativeList<ActionDamageTotal> ActionDamage;
+        public NativeList<uint> CommittedOperations;
+        public BufferLookup<ActiveEffect> EffectLookup;
         public EventEmissionContext EmissionContext;
         public EntityManager Entities;
         public Entity Battle;

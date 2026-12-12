@@ -120,10 +120,13 @@ namespace Archeus.Testing.Battle.Snapshots
             entities.AddComponentData(card, new CurrentHealth { Value = 100 });
             entities.AddComponentData(card, new HeldSuperchargedEnergy { Value = 3 });
             entities.AddComponent<Alive>(card);
+            entities.AddComponent<Dead>(card);
+            entities.SetComponentEnabled<Dead>(card, false);
             entities.AddBuffer<ActiveEffect>(card);
             entities.AddBuffer<BasicEffectInstance>(card);
             entities.AddBuffer<DOTEffectInstance>(card);
             entities.AddBuffer<BehaviourRuntimeState>(card);
+            entities.AddComponent<BehaviourRegistrationCounter>(card);
             return card;
         }
 
