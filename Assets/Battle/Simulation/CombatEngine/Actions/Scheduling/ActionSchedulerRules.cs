@@ -78,6 +78,7 @@ namespace Archeus.Battle.Scheduling
         OperationLimit,
         IdentityExhausted,
         EventEngineUnsettled,
+        EventExecutionLimit,
     }
 
     public interface IStableQueuedAction

@@ -42,9 +42,6 @@ namespace Archeus.Battle.Systems.Events
             ref var continuation = ref continuations.ElementAt(index);
             if (continuation.Detached)
                 context.Work.RemoveDetached(continuation.BaseEmissionContext.ExecutionData.BoundaryID);
-            ulong instanceID = continuation.Request.EmissionContext.BehaviourInstanceID;
-            if (instanceID != 0)
-                context.SuspendedBehaviours.Remove(instanceID);
             continuations.RemoveAt(index);
         }
 

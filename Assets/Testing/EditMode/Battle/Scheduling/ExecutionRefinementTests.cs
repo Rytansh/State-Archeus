@@ -251,36 +251,73 @@ namespace Archeus.Testing.Battle.Scheduling
             Assert.That(memory[2], Is.EqualTo(40));
         }
 
-        [Test]
-        public void TwoCollectedRequestsCannotSpendTheSameChargeWhileTheFirstYields()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AnAuthoredReservationProtectsTheChargeWhileAnUnrelatedTriggerRuns(bool interrupt)
         {
             using var content = new InterceptionTestContent();
-            const string program = "SelectTarget Self\nPushConst 5\nHeal Flat\nPushOperationSucceeded\n"
-                + "JumpIfFalse done\nPushInt 1\nStoreMemory Instance Used Integer\ndone:\nEnd";
+            const string program = "LoadMemory Instance Remaining Integer\nPushInt 1\nSub\nStoreMemory Instance Remaining Integer\n"
+                + "LoadState 2\nPushConst 1\nAdd\nStoreState 2\n"
+                + "SelectTarget Self\nPushConst 5\nHeal Flat\nPushOperationSucceeded\nJumpIfTrue done\n"
+                + "LoadMemory Instance Remaining Integer\nPushInt 1\nAdd\nStoreMemory Instance Remaining Integer\ndone:\nEnd";
             int behaviour = content.Add(BattleEventType.DamageReceived, BattleEventPhase.PostResolution, program,
                 TriggerOwnerType.Target, 0, new EventConditionDefinition
                 {
-                    Type = ConditionType.MemoryCompare, MemoryVariable = "Used", MemoryType = GameplayValueType.Integer,
-                    MemoryComparison = MemoryComparison.Equal,
+                    Type = ConditionType.MemoryCompare, MemoryVariable = "Remaining", MemoryType = GameplayValueType.Integer,
+                    MemoryComparison = MemoryComparison.Greater,
                     MemoryOperand = new GameplayMemoryVariable { Type = GameplayValueType.Integer },
                 });
+            const string observe = "LoadMemory Instance Remaining Integer\nToFloat\nStoreState 0\n"
+                + "LoadState 1\nPushConst 1\nAdd\nStoreState 1\nEnd";
+            content.AddTrigger(behaviour, BattleEventType.HealingApplied, BattleEventPhase.PostResolution, observe,
+                TriggerOwnerType.Target, 0, new EventConditionDefinition { Type = ConditionType.FromOwnTrigger, ReferenceID = 0 });
+            content.AddTrigger(behaviour, BattleEventType.InterruptionOccurred, BattleEventPhase.PostResolution, observe,
+                TriggerOwnerType.Target, 0, new EventConditionDefinition
+                {
+                    Type = ConditionType.InterruptedEventTypeEquals, ReferenceID = (uint)BattleEventType.HealingRequested,
+                }, new EventConditionDefinition { Type = ConditionType.FromOwnTrigger, ReferenceID = 0 });
             var definition = content.Behaviour(behaviour);
-            definition.Triggers[0].Timing = ReactionTiming.DuringSettlement;
-            definition.Memory.Add(new GameplayMemoryVariable { Name = "Used", Type = GameplayValueType.Integer });
-            var nested = new BehaviourTriggerDefinition
+            foreach (var trigger in definition.Triggers)
+                trigger.Timing = ReactionTiming.DuringSettlement;
+            definition.Memory.Add(new GameplayMemoryVariable
             {
-                EventType = BattleEventType.HealingApplied, Phase = BattleEventPhase.PostResolution,
-                Timing = ReactionTiming.DuringSettlement, OwnerType = TriggerOwnerType.Target,
-                VMProgramID = definition.Triggers[0].VMProgramID,
-            };
-            definition.Triggers.Add(nested);
+                Name = "Remaining", Type = GameplayValueType.Integer, IntegerDefault = 1,
+            });
+            int interceptor = content.Add(BattleEventType.HealingRequested, BattleEventPhase.Interception,
+                "TryInterrupt\nEnd", TriggerOwnerType.Target);
+
             using var f = new SchedulerTestFixture(false, contentFactory: content.Bake);
-            Attach(f, f.Enemy, behaviour);
+            int order = Attach(f, f.Enemy, behaviour);
+            int interceptorOrder = interrupt ? Attach(f, f.Enemy, interceptor) : -1;
+            Assert.That(BehaviourRegistration.TryFind(f.EM, f.Enemy, order, out _, out var registration), Is.True);
+            uint remaining = StableHash32.HashFromString("Remaining");
+            var store = new GameplayMemoryStore(f.EM, f.Battle);
             Damage(f, f.Toma, f.Enemy, 10);
             Damage(f, f.Mei, f.Enemy, 10);
             Drain(f);
-            Assert.That(Facts(f, PresentationFactType.HealingApplied), Has.Length.EqualTo(1));
-            Assert.That(f.HP(f.Enemy), Is.EqualTo(985));
+
+            // Both damage requests collect before either runs. Their live guard
+            // sees the reservation, while the result observer is free to run.
+            var observed = f.EM.GetBuffer<BehaviourRuntimeState>(f.Enemy)[0].Memory;
+            Assert.That(observed[0], Is.Zero, "The nested observer sees the held reservation.");
+            Assert.That(observed[1], Is.EqualTo(1), "The nested observer ran once.");
+            Assert.That(observed[2], Is.EqualTo(1), "Only one invocation attempted to spend the charge.");
+            Assert.That(Facts(f, PresentationFactType.HealingApplied), Has.Length.EqualTo(interrupt ? 0 : 1));
+            Assert.That(f.HP(f.Enemy), Is.EqualTo(interrupt ? 980 : 985));
+            Assert.That(store.TryRead(registration.MemoryScope, remaining, GameplayValueType.Integer, 0, false,
+                out var available, out _), Is.True);
+            Assert.That(available.Integer, Is.EqualTo(interrupt ? 1 : 0));
+
+            if (interrupt)
+            {
+                Assert.That(BehaviourRegistration.SetEnabled(f.EM, f.Enemy, interceptorOrder, false), Is.True);
+                Damage(f, f.Toma, f.Enemy, 10);
+                Drain(f);
+                Assert.That(Facts(f, PresentationFactType.HealingApplied), Has.Length.EqualTo(1));
+                Assert.That(store.TryRead(registration.MemoryScope, remaining, GameplayValueType.Integer, 0, false,
+                    out available, out _), Is.True);
+                Assert.That(available.Integer, Is.Zero);
+            }
         }
     }
 }

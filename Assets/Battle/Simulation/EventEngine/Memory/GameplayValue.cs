@@ -13,7 +13,7 @@ namespace Archeus.Battle.Data.VM
     {
         Owner, Source, Target, Turn, Action, Operation, Behaviour, Origin, Effect, InterruptedOperation,
         DeathOrdinal, CausingAction, ResponsibleCharacter, CausingOperation, Phase, Grant,
-        GameplaySource, CausalSource,
+        GameplaySource, CausalSource, OriginatingBehaviour, OriginatingTrigger,
     }
 
     public enum HealthAmount : byte { Flat, FractionOfMax }

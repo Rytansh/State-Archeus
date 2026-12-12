@@ -203,7 +203,11 @@ namespace Archeus.Battle.VM.Execution
                 case GameplayReference.InterruptedOperation:
                     return GameplayValue.FromID(GameplayValueType.Operation, evt.Payload.Interruption.OperationID);
                 case GameplayReference.Behaviour:
-                    return GameplayValue.FromID(GameplayValueType.Runtime, context.EmissionContext.BehaviourInstanceID);
+                    return GameplayValue.FromID(GameplayValueType.Runtime, context.EmissionContext.OriginatingBehaviour.InstanceID);
+                case GameplayReference.OriginatingBehaviour:
+                    return GameplayValue.FromID(GameplayValueType.Runtime, evt.OriginatingBehaviour.InstanceID);
+                case GameplayReference.OriginatingTrigger:
+                    return GameplayValue.FromInteger(evt.OriginatingBehaviour.IsSet ? evt.OriginatingBehaviour.TriggerIndex : -1);
                 case GameplayReference.Origin:
                     return GameplayValue.FromID(GameplayValueType.Runtime, evt.Provider.ID);
                 case GameplayReference.Grant:

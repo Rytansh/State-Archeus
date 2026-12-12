@@ -36,7 +36,12 @@ namespace Archeus.Battle.VM.Execution
                     return AbilityExecutionResult.Aborted;
                 if (++frame.StepsExecuted > MAX_VM_STEPS)
                 {
-                    Logging.Warn(LogCategory.VM, "VM exceeded maximum instruction count.");
+                    var source = context.EmissionContext.OriginatingBehaviour;
+                    Logging.Warn(LogCategory.VM, $"VM instruction limit ({MAX_VM_STEPS}) exceeded. "
+                        + $"Program={program.ID:X8}, instruction={frame.InstructionPointer + 1}, "
+                        + $"owner={frame.ControlOwnerID}, behaviour={source.DefinitionID:X8}, "
+                        + $"trigger={(source.IsSet ? source.TriggerIndex : -1)}, event={evt.Type}, "
+                        + $"action={evt.ActionData.ActionExecutionID}, operation={evt.ExecutionData.OperationID}.");
 
                     return AbilityExecutionResult.Aborted;
                 }

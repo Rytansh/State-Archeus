@@ -107,17 +107,14 @@ namespace Archeus.Battle.Systems.Events
             for (int i = 0; i < candidates.Length; i++)
             {
                 var candidate = candidates[i];
-                if (++executions > MAX_EXECUTIONS)
-                {
-                    ActionQueueService.Fail(
-                        ctx.Entities,
-                        ctx.Battle,
-                        SchedulerFailure.EventEngineUnsettled
-                    );
-                    return;
-                }
                 var frame = frames[candidate.FrameIndex];
                 var behaviour = candidate.Behaviour;
+                if (++executions > MAX_EXECUTIONS)
+                {
+                    FailExecutionLimit(ref ctx, in frame.Event, behaviour.EmissionContext.OriginatingBehaviour,
+                        behaviour.Owner);
+                    return;
+                }
                 var origin = new InterceptionOrigin
                 {
                     InterruptedFrameID = frame.ID,
@@ -391,6 +388,7 @@ namespace Archeus.Battle.Systems.Events
                     Scope = BattleEventScope.Global,
                     Source = interrupter,
                     Target = evt.Target,
+                    OriginatingBehaviour = evt.OriginatingBehaviour,
                     Payload = new EventPayload
                     {
                         Interruption = new InterruptionPayload

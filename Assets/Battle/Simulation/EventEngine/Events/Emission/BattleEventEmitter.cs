@@ -42,7 +42,7 @@ namespace Archeus.Battle.Events.Factory
             evt.ExecutionOwner = context.ExecutionOwner;
             evt.DeathAuthorizationOrdinal = context.DeathAuthorizationOrdinal;
             evt.CausalSource = context.CausalSource;
-            evt.BehaviourInstanceID = context.BehaviourInstanceID;
+            evt.OriginatingBehaviour = context.OriginatingBehaviour;
             evt.ExecutionProvider = context.ExecutionProvider;
             if (!evt.Provider.IsSet)
                 evt.Provider = context.ExecutionProvider;
@@ -69,7 +69,7 @@ namespace Archeus.Battle.Events.Factory
             evt.ExecutionOwner = context.ExecutionOwner;
             evt.DeathAuthorizationOrdinal = context.DeathAuthorizationOrdinal;
             evt.CausalSource = context.CausalSource;
-            evt.BehaviourInstanceID = context.BehaviourInstanceID;
+            evt.OriginatingBehaviour = context.OriginatingBehaviour;
             evt.ExecutionProvider = context.ExecutionProvider;
             if (!evt.Provider.IsSet)
                 evt.Provider = context.ExecutionProvider;

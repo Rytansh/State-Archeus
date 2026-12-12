@@ -471,6 +471,15 @@ public class ContentDefinitionBaker : Baker<ContentDefinitionAuthoring>
                     Value = defCondition.Value,
                     ReferenceID = defCondition.ReferenceID,
                 };
+                if (defCondition.Type is ConditionType.FromOwnTrigger or ConditionType.NotFromOwnTrigger
+                    && defCondition.ReferenceID >= def.Triggers.Count)
+                    throw new System.FormatException($"{hook}: trigger index {defCondition.ReferenceID} is outside {def.ID}.");
+                if (defCondition.Type is ConditionType.FromBehaviourDefinition or ConditionType.NotFromBehaviourDefinition)
+                {
+                    bakedCondition.ReferenceID = StableHash32.HashFromString(defCondition.OriginBehaviourID);
+                    if (string.IsNullOrWhiteSpace(defCondition.OriginBehaviourID) || bakedCondition.ReferenceID == 0)
+                        throw new System.FormatException($"{hook}: a valid Origin Behaviour ID is required.");
+                }
                 if (defCondition.Type is ConditionType.MemoryCompare or ConditionType.MemoryKeyCompare
                     or ConditionType.MemoryHasKey or ConditionType.MemoryMissingKey)
                 {

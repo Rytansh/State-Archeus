@@ -14,7 +14,7 @@ namespace Archeus.Battle.Events.Context
         // A permission belongs to the execution owner and the death that authorized it.
         public uint DeathAuthorizationOrdinal;
         public Entity CausalSource;
-        public ulong BehaviourInstanceID;
+        public BehaviourProvenance OriginatingBehaviour;
         public GameplayProvider ExecutionProvider;
     }
 }

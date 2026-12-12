@@ -70,21 +70,30 @@ namespace Archeus.Testing.Battle.Scheduling
         )
         {
             var def = ScriptableObject.CreateInstance<BehaviourDefinition>();
-            def.ID = "behaviour" + behaviours.Count;
-            def.Triggers.Add(
+            int definition = behaviours.Count;
+            def.ID = "behaviour" + definition;
+            temporary.Add(def);
+            behaviours.Add(def);
+            AddTrigger(definition, type, phase, source, owner, priority, conditions);
+            return definition;
+        }
+
+        public int AddTrigger(int definition, BattleEventType type, BattleEventPhase phase, string source,
+            TriggerOwnerType owner = TriggerOwnerType.Any, int priority = 0, params EventConditionDefinition[] conditions)
+        {
+            int program = Program(source);
+            behaviours[definition].Triggers.Add(
                 new BehaviourTriggerDefinition
                 {
                     EventType = type,
                     Phase = phase,
                     Priority = priority,
                     OwnerType = owner,
-                    VMProgramID = programs[Program(source)].ID,
+                    VMProgramID = programs[program].ID,
                     Conditions = new List<EventConditionDefinition>(conditions),
                 }
             );
-            temporary.Add(def);
-            behaviours.Add(def);
-            return behaviours.Count - 1;
+            return program;
         }
 
         public BlobAssetReference<ContentBlobRegistry> Bake()

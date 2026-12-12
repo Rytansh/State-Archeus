@@ -26,7 +26,6 @@ namespace Archeus.Battle.Events.Context
         public DynamicBuffer<BehaviourExecutionRequest> ExecutionRequests;
         public EntityManager Entities;
         public ExecutionWork Work;
-        public NativeParallelHashMap<ulong, uint> SuspendedBehaviours;
         public NativeParallelHashMap<uint, Entity> CharacterReferences;
         public NativeList<BattleEvent> DeathCandidates;
         public NativeList<BattleEvent> DeathNotifications;

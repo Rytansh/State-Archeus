@@ -50,7 +50,7 @@ namespace Archeus.Battle.VM.Execution
                     || !BehaviourRegistration.MatchesActivation(in instance, ownerID, order, in evt))
                     continue;
                 if (evt.Type == BattleEventType.BehaviourExpired
-                    && evt.BehaviourInstanceID != BehaviourRegistration.Identity(ownerID, order))
+                    && evt.TerminalBehaviourInstanceID != BehaviourRegistration.Identity(ownerID, order))
                     continue;
                 ref BehaviourDefinitionBlob behaviour = ref registry.Behaviours[behaviourIndex];
 
@@ -156,7 +156,12 @@ namespace Archeus.Battle.VM.Execution
 
                 emissionContext.ExecutionOwner = entity;
                 emissionContext.CausalSource = evt.Source;
-                emissionContext.BehaviourInstanceID = BehaviourRegistration.Identity(ownerID, registrationIndex);
+                emissionContext.OriginatingBehaviour = new BehaviourProvenance
+                {
+                    InstanceID = BehaviourRegistration.Identity(ownerID, registrationIndex),
+                    DefinitionID = behaviour.ID,
+                    TriggerIndex = triggerIndex,
+                };
                 emissionContext.ExecutionProvider = instance.Provider;
                 bool defer = IsDeferred(ref trigger, evt.Type);
                 results.Add(

@@ -24,7 +24,9 @@ namespace Archeus.Battle.Buffers.Events
         // A permission belongs to the execution owner and the death that authorized it.
         public uint DeathAuthorizationOrdinal;
         public Entity CausalSource;
-        public ulong BehaviourInstanceID;
+        public BehaviourProvenance OriginatingBehaviour;
+        // Retirement may address a registration without representing an operation it produced.
+        public ulong TerminalBehaviourInstanceID;
         // Provider is the subject of this event. ExecutionProvider granted the invocation
         // that produced it, and can be different (for instance when one effect applies another).
         public GameplayProvider Provider;

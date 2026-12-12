@@ -213,7 +213,7 @@ namespace Archeus.Battle.VM.Execution
                 Source = owner,
                 Target = owner,
                 StructuralData = new EventStructuralData { GroupID = counter.NextID++ },
-                BehaviourInstanceID = Identity(entities.GetComponentData<CardRuntimeID>(owner).Value, order),
+                TerminalBehaviourInstanceID = Identity(entities.GetComponentData<CardRuntimeID>(owner).Value, order),
                 Provider = instance.Provider,
             });
             entities.SetComponentData(battle, counter);
@@ -261,8 +261,8 @@ namespace Archeus.Battle.VM.Execution
             || (instance.Activation == BehaviourActivation.Retiring
                 && (evt.Type is BattleEventType.BehaviourExpired or BattleEventType.SkillExpired
                     or BattleEventType.EffectExpired or BattleEventType.EffectRemoved)
-                && (evt.BehaviourInstanceID == Identity(ownerID, order)
-                    || (evt.BehaviourInstanceID == 0 && evt.Provider.IsSet && evt.Provider.Equals(instance.Provider))));
+                && (evt.TerminalBehaviourInstanceID == Identity(ownerID, order)
+                    || (evt.TerminalBehaviourInstanceID == 0 && evt.Provider.IsSet && evt.Provider.Equals(instance.Provider))));
 
         internal static bool MatchesLifecycle(EntityManager entities, Entity owner,
             OwnerLifecycleRequirement requirement, in BattleEvent evt) =>

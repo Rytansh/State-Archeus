@@ -36,6 +36,7 @@ namespace Archeus.Battle.Events.Resolvers
                 StructuralData = hit.StructuralData,
                 ExecutionData = hit.ExecutionData,
                 Provider = hit.ExecutionProvider,
+                OriginatingBehaviour = hit.OriginatingBehaviour,
                 Payload = new EventPayload
                 {
                     Damage = hit.Payload.Damage,
@@ -48,7 +49,7 @@ namespace Archeus.Battle.Events.Resolvers
                         CausalSourceID = ActionOrderPublication.RuntimeID(context.Entities, hit.CausalSource),
                         CausingAction = hit.ActionData,
                         CausingOperationID = hit.ExecutionData.OperationID,
-                        BehaviourInstanceID = hit.BehaviourInstanceID,
+                        BehaviourInstanceID = hit.OriginatingBehaviour.InstanceID,
                         ResponsibleProvider = hit.ExecutionProvider,
                     },
                 },

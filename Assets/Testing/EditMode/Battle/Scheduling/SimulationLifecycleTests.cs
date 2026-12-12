@@ -46,7 +46,7 @@ namespace Archeus.Testing.Battle.Scheduling
         internal static void Emit(SchedulerTestFixture fixture, BattleEvent evt)
         {
             var counter = fixture.EM.GetComponentData<Archeus.Battle.Components.Core.BattleEventGroupIDCounter>(fixture.Battle);
-            evt.StructuralData = new EventStructuralData { GroupID = counter.NextID++ };
+            evt.StructuralData.GroupID = counter.NextID++;
             fixture.EM.SetComponentData(fixture.Battle, counter);
             fixture.EM.GetBuffer<BattleEvent>(fixture.Battle).Add(evt);
         }

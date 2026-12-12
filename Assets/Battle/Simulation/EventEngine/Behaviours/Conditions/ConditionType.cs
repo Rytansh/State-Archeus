@@ -26,6 +26,12 @@ namespace Archeus.Battle.Data.Events
         ActiveTurnIsAlly,
         ActiveTurnIsEnemy,
         FromOwnOrigin,
+        FromOwnBehaviour,
+        FromOwnTrigger,
+        NotFromOwnBehaviour,
+        NotFromOwnTrigger,
+        FromBehaviourDefinition,
+        NotFromBehaviourDefinition,
     }
 
     public enum ConditionTarget

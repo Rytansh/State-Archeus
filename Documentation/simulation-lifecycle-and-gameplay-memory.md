@@ -32,6 +32,43 @@ New operation events use the selected `Source` and retain the causal source and 
 
 The event's `Provider` identifies its subject when applicable. The `ExecutionProvider` identifies the skill or effect that granted the invocation. These can differ when one effect applies another. `PushRef Origin` reads the subject, `PushRef Grant` reads the grant, and `PushRef Effect` reads the validated effect instance on an effect result. These VM instructions return battle-local runtime IDs. Native provider handles also carry kind, owning card, and stable battle ID. A raw `BehaviourOrigin` tag describes registration provenance and carries no memory authority.
 
+Operations and their committed results carry the producing behaviour definition, registration, and zero-based authored trigger index. `FromOwnBehaviour` matches the observing registration. `FromOwnTrigger` also matches the zero-based **Reference ID** in that definition's trigger list. `FromBehaviourDefinition` matches any registration of the authored **Origin Behaviour ID**. The corresponding `NotFromOwnBehaviour`, `NotFromOwnTrigger`, and `NotFromBehaviourDefinition` conditions exclude those producers. An operation initiated by an action program or native gameplay has empty behaviour provenance unless it carries an authored producer from its emission context.
+
+`PushRef Behaviour` returns the invoking registration as a `Runtime` value. `PushRef OriginatingBehaviour` returns the triggering event's producer registration, using zero for an empty producer. `PushRef OriginatingTrigger` returns its trigger index as an `Integer`, using −1 for an empty producer. These identities are separate from the operation ID and the source and provider fields. Terminal `BehaviourExpired` events address a specific registration. `InterruptionOccurred` carries the interrupted operation's producer alongside the winning interception metadata.
+
+## Behaviour invocations and settlement
+
+A definition contains the triggers, programs, and memory schema. Each registration is a runtime instance of that definition with its own activation revision and persistent `Instance` memory. Each time a trigger starts, it gets a VM frame with its own instruction pointer, operand stack, invocation locals, selected targets, and operation result. Yielding saves that frame together with the parent event and the operation it is waiting on.
+
+Several invocations can be active for one registration. A `DuringSettlement` trigger can run while that registration is waiting for an operation, including when the new invocation uses the same trigger. A parent operation stays open while its result frame has pending work. If a child invocation yields on another operation, the operation results and VM tails settle from the innermost dependency outward. Requests on a single event retain their normal ordering. `AfterExecution` still waits for its boundary to finish, including relevant death resolution and the action completion window.
+
+All invocations of a registration see its current persistent instance memory and legacy state. When a program yields, a nested invocation can update either store. Load again after the yield for the latest value. Keep a value in `Local` across the yield when the program needs the value it read earlier. Use live `MemoryCompare` and `MemoryKeyCompare` conditions to check availability at invocation start. Historical event facts remain tied to the event that was collected.
+
+The engine validates each invocation's registration, revision, owner lifecycle, death ordinal, suppression, and causal scope. Removing or disabling a registration invalidates its stale work. Committed death discards existing ordinary work from the owner and leaves eligible new death reactions free to run. Cancellation releases the invocation's work accounting and preserves gameplay writes and facts that already committed. If a nested operation is interrupted, its eligible outcome reactions settle before its waiting VM resumes. The VM can read the failed operation result and continue when its enclosing scope is valid. Interception candidates remain read-only.
+
+### Two interacting triggers
+
+Declare `Absorbed Float` and `Observed Float` in one definition's **Instance Memory**. Author both triggers on `DamageReceived` with **Owner Type** `Target` and timing `DuringSettlement`. Give trigger 0 the `SourceIsEnemy` condition and this program to generate self-damage. Give trigger 1 the `FromOwnTrigger` condition with **Reference ID** 0.
+
+```text
+SelectTarget Self
+PushConst 10
+DealFlatDamage
+LoadMemory Instance Absorbed Float
+StoreMemory Instance Observed Float
+End
+```
+
+Trigger 1 adds actual HP lost. Trigger 0 records the updated tally in `Observed` when it resumes.
+
+```text
+LoadMemory Instance Absorbed Float
+PushEventValue HealthLost
+Add
+StoreMemory Instance Absorbed Float
+End
+```
+
 ## Death, prevention, and resurrection
 
 The enablement of the `Dead` component controls lifecycle eligibility. A death candidate records the hit that crossed zero. A later healing and lethal crossing replaces its attribution. The drain resolves ready candidates in ascending stable card ID order. `DeathRequested` runs prevention before `DeathResolved` revalidates and commits. Death removes the character from field and reserve zones, clears the lead pointer if needed, and cancels existing pending ordinary work. The entity, memory, and history remain available. Killing blows retain the responsible character and card IDs, causal source, action, operation, granting provider, and death ordinal. Environmental damage may leave the responsible card and character IDs empty.
@@ -62,7 +99,56 @@ End
 
 `PushOperationSucceeded` reports that the last VM operation committed a result on at least one target. Full-health healing and an effect refresh are committed results. Rejection and interruption produce no commit. The target-specific form `PushOperationTargetSucceeded` consumes a character reference. `PushOperationHealthRestored` and `PushOperationTargetHealthRestored` expose the actual HP restored by the operation, including revival. A charge requiring a positive heal can test the amount. A charge conditional on application can branch on `PushOperationSucceeded` before updating its counter.
 
-The engine reevaluates live memory conditions before execution. Independent reactions are serialized at their execution boundaries. A suspended ordinary invocation also holds its registration's execution slot across settlement, so another invocation of the same registration checks the remaining charge after its predecessor resumes. A reentrant request from an operation that the same registration is waiting on is settled without invoking the registration again. Interception remains read-only. Several registrations sharing one charge can reserve it with a synchronous memory write before yielding, then refund it if the operation fails. The engine does not automatically spend a charge on collection.
+### Finite recursion and a turn allowance
+
+Declare `Charges Integer` with default 3, then give a `DamageReceived` trigger **Owner Type** `Target`, timing `DuringSettlement`, and a `MemoryCompare` condition requiring `Charges` to be greater than zero. This program spends a charge before emitting self-damage, so each reentrant invocation sees one fewer charge. It stops when the condition fails.
+
+```text
+LoadMemory Instance Charges Integer
+PushInt 1
+Sub
+StoreMemory Instance Charges Integer
+SelectTarget Self
+PushConst 2
+DealFlatDamage
+End
+```
+
+For once-per-turn behavior, give `Charges` a default of 1. Author a separate `TurnStarted` trigger with the relevant turn condition, such as `ActiveTurnIsAlly`. Run `ResetMemory Instance Charges Integer` followed by `End` to replenish the allowance. Each additional request in that turn sees zero once the first invocation spends the charge.
+
+### Reserve a charge until an operation commits
+
+Declare `Remaining Integer` with default 1 and use a `MemoryCompare` guard for `Remaining > 0`. Decrement before the yielding instruction so another invocation finds the charge held. The program refunds it if the operation fails or is interrupted. Other eligible triggers can still read or update the registration's state.
+
+```text
+LoadMemory Instance Remaining Integer
+PushInt 1
+Sub
+StoreMemory Instance Remaining Integer
+SelectTarget Self
+PushConst 5
+Heal Flat
+PushOperationSucceeded
+JumpIfTrue done
+LoadMemory Instance Remaining Integer
+PushInt 1
+Add
+StoreMemory Instance Remaining Integer
+done:
+End
+```
+
+The reservation is an immediate gameplay write. The refund depends on the VM reaching the instructions after the yield. Invalidation of the whole invocation discards its remaining instructions and leaves the reservation write committed. Any cancellation-specific recovery belongs in an eligible authored or native lifecycle hook.
+
+### A nonterminating trigger
+
+A `HealingApplied` trigger with **Owner Type** `Target`, timing `DuringSettlement`, and the program below creates a cycle. Accepted healing at full HP still emits a result. The drain stops after 10,000 execution steps with `SchedulerFailure.EventExecutionLimit`. The editor log identifies the event, operation and producer. The failed drain publishes no successful action completion. An individual VM also has an independent 8,192-instruction limit across its resumes.
+
+```text
+PushConst 1
+Heal Flat
+End
+```
 
 ## Registration and memory ownership
 
@@ -113,11 +199,13 @@ Inserting into the middle of an ordered buffer still moves the suffix. Scope and
 
 Targeted triggers collect only from their two participants. Global triggers still query battle registrations, but each baked definition indexes matching event and phase, preserving authored trigger IDs and Initiative arbitration. Character reference resolution uses a drain-local lookup. The VM packs its 15 operand values into 160 bytes and resumes suspended frames by reference. Invocation locals remain bounded to 16 and each keyed field to 256. The instruction limit of 8,192 supports a bounded pass over a keyed field, and the scheduler retains its independent execution safety limit.
 
-At snapshot boundaries, the snapshot codec captures scopes, registrations, bindings, keyed values, allocator counters, lifecycle state, and battlefield membership. Frame work counts, operation results, suspension locks, and character lookup are disposable derived state built inside a drain.
+At snapshot boundaries, the snapshot codec captures scopes, registrations, bindings, keyed values, allocator counters, lifecycle state, and battlefield membership. Invocation continuations, frame work counts, operation results, and character lookup are disposable derived state built inside a drain.
 
 ## Validation and local reproduction
 
-Use Unity **6000.0.23f1** and **Window → General → Test Runner → EditMode → Run All**. The refinement fixtures are `ExecutionRefinementTests`, `GameplayMemoryRefinementTests`, and `GameplayMemoryIndexTests`. Run the existing lifecycle, interception, scheduling, memory, snapshots and presentation fixtures alongside them. The memory stress fixture builds 10, 100, and 1,000 scopes with ten records each, checks updates, deterministic traversal and cleanup, and logs timing and operand stack size. To measure Unity runtime behavior, record the fixture in **Window → Analysis → Profiler** and inspect CPU time and GC allocations for the scripted workload. The test has no wall-clock assertions.
+Use Unity **6000.0.23f1** and **Window → General → Test Runner → EditMode → Run All**. `BehaviourReentrancyTests` covers nested VM state, finite recursion, provenance, a Garrell-inspired defensive tally and deferred retaliation, reaction timing, death cancellation, interruption, and the production drain limit. `ExecutionRefinementTests` exercises successful reservation consumption and an authored refund after interruption. The previous charge regression expected a nested invocation to be skipped while the registration was suspended. The revised test expects the nested observer to run and the authored charge guard to reject a second spender.
+
+Run the existing lifecycle, interception, scheduling, gameplay memory, snapshot and presentation fixtures alongside them. The memory stress fixture builds 10, 100, and 1,000 scopes with ten records each, checks updates, deterministic traversal and cleanup, and logs timing and operand stack size. To measure Unity runtime behavior, record the fixture in **Window → Analysis → Profiler** and inspect CPU time and GC allocations for the scripted workload. The test has no wall-clock assertions.
 
 ```sh
 "<Unity executable>" -batchmode -nographics -projectPath "$PWD" -runTests -testPlatform EditMode -testResults /tmp/archeus-editmode.xml -logFile /tmp/archeus-editmode.log

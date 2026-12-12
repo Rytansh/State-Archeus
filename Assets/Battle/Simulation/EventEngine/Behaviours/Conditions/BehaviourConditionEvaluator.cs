@@ -94,6 +94,26 @@ namespace Archeus.Battle.VM.Execution
             {
                 case ConditionType.FromOwnOrigin:
                     return tiedEvent.Provider.IsSet && instance.Provider.Equals(tiedEvent.Provider);
+                case ConditionType.FromOwnBehaviour:
+                case ConditionType.FromOwnTrigger:
+                case ConditionType.NotFromOwnBehaviour:
+                case ConditionType.NotFromOwnTrigger:
+                {
+                    var source = tiedEvent.OriginatingBehaviour;
+                    bool matches = source.IsSet && source.DefinitionID == behaviourID
+                        && source.InstanceID == BehaviourRegistration.Identity(ownerID, registrationIndex);
+                    if (condition.Type is ConditionType.FromOwnTrigger or ConditionType.NotFromOwnTrigger)
+                        matches &= (uint)source.TriggerIndex == condition.ReferenceID;
+                    return condition.Type is ConditionType.NotFromOwnTrigger or ConditionType.NotFromOwnBehaviour
+                        ? !matches : matches;
+                }
+                case ConditionType.FromBehaviourDefinition:
+                case ConditionType.NotFromBehaviourDefinition:
+                {
+                    var source = tiedEvent.OriginatingBehaviour;
+                    bool matches = source.IsSet && source.DefinitionID == condition.ReferenceID;
+                    return condition.Type == ConditionType.FromBehaviourDefinition ? matches : !matches;
+                }
                 case ConditionType.OwnerOnField:
                     return BattlefieldQueries.IsParticipant(ctx.Entities, conditionOwner, ctx.Battle);
                 case ConditionType.ActiveTurnIsAlly:
